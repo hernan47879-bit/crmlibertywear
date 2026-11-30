@@ -4085,31 +4085,40 @@
                 const reader = new FileReader();
                 reader.onload = (event) => {
                     try {
-                        const imported = JSON.parse(event.target.result);
-                        if (imported.products) saveProducts(imported.products);
-                        if (imported.leads) saveLeads(imported.leads);
-                        if (imported.presupuestos) savePresupuestos(imported.presupuestos);
-                        if (imported.pedidosControl) saveOrdersControl(imported.pedidosControl);
-                        if (imported.ventas) saveVentas(imported.ventas);
-                        if (imported.users && typeof saveUsers === 'function') saveUsers(imported.users);
+                        const rawText = String(event.target.result || '').replace(/^\uFEFF/, '').trim();
+                        const imported = JSON.parse(rawText);
+                        const toArray = (v) => Array.isArray(v) ? v : (v && typeof v === 'object' ? [v] : []);
+                        if (imported.products) saveProducts(toArray(imported.products));
+                        if (imported.leads) saveLeads(toArray(imported.leads));
+                        if (imported.presupuestos) savePresupuestos(toArray(imported.presupuestos));
+                        if (imported.pedidosControl) saveOrdersControl(toArray(imported.pedidosControl));
+                        if (imported.ventas) saveVentas(toArray(imported.ventas));
+                        if (imported.users && typeof saveUsers === 'function') saveUsers(toArray(imported.users));
 
                         renderAgenda();
                         renderCRM();
+                        renderClientsDatabase();
                         renderDatabase();
                         renderProducts();
                         renderReports();
                         renderBudgetHistory();
                         renderOrdersControl();
                         if (typeof renderUsersSection === 'function') renderUsersSection();
+                        updateLocalStorageStatusUI();
                         alert('¡Copia de seguridad restaurada exitosamente con todos tus presupuestos, pedidos, clientes y productos!');
                     } catch (err) {
                         alert('El archivo seleccionado no es un respaldo válido de Liberty Wear.');
+                    } finally {
+                        importFileInput.value = '';
                     }
                 };
                 reader.readAsText(file);
             });
 
             function checkAndSeedSampleData() {
+                // Si estamos conectados al servidor web (Railway), NUNCA sembrar datos de ejemplo antes de sincronizar con la base de datos
+                if (canUseServerApi()) return;
+
                 let products = getProducts();
                 let leads = getLeads();
                 let presupuestos = getPresupuestos();
