@@ -17,6 +17,8 @@ const ALLOWED_KEYS = new Set([
   'liberty_wear_pedidos_control',
   'liberty_wear_order_notes',
   'liberty_wear_users',
+  'liberty_wear_team_tasks',
+  'liberty_wear_team_chat',
   'ventas',
   'liberty_wear_tercerizados_seeded_v1'
 ]);
@@ -212,12 +214,39 @@ app.post('/api/state', async (req, res) => {
     return res.json({ ok: true, savedKeys: [] });
   }
 
+  // Protección anti-sobrescritura accidental con los 2 clientes de demostración (lead_001 y lead_002)
+  function isDemoSampleLeadsOnly(arr) {
+    if (!Array.isArray(arr) || arr.length === 0 || arr.length > 2) return false;
+    return arr.every(item => item && (item.id === 'lead_001' || item.id === 'lead_002'));
+  }
+
+  function isDemoSampleBudgetsOnly(arr) {
+    if (!Array.isArray(arr) || arr.length === 0 || arr.length > 2) return false;
+    return arr.every(item => item && (item.id === 'pres_sample_001' || item.id === 'pres_sample_002'));
+  }
+
   try {
     if (pool) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        const existingRes = await client.query('SELECT key, value FROM liberty_wear_store WHERE key IN ($1, $2, $3)', ['crm_leads', 'liberty_wear_clientes', 'presupuestos']);
+        const existingMap = {};
+        for (const r of existingRes.rows) existingMap[r.key] = r.value;
+
         for (const [key, value] of entries) {
+          if ((key === 'crm_leads' || key === 'liberty_wear_clientes') && isDemoSampleLeadsOnly(value)) {
+            const prev = existingMap[key];
+            if (Array.isArray(prev) && prev.length > 0 && !isDemoSampleLeadsOnly(prev)) {
+              continue;
+            }
+          }
+          if (key === 'presupuestos' && isDemoSampleBudgetsOnly(value)) {
+            const prev = existingMap[key];
+            if (Array.isArray(prev) && prev.length > 0 && !isDemoSampleBudgetsOnly(prev)) {
+              continue;
+            }
+          }
           await client.query(
             `INSERT INTO liberty_wear_store (key, value, updated_at)
              VALUES ($1, $2::jsonb, NOW())
@@ -237,6 +266,18 @@ app.post('/api/state', async (req, res) => {
     } else {
       const current = readLocalFallback();
       for (const [key, value] of entries) {
+        if ((key === 'crm_leads' || key === 'liberty_wear_clientes') && isDemoSampleLeadsOnly(value)) {
+          const prev = current[key];
+          if (Array.isArray(prev) && prev.length > 0 && !isDemoSampleLeadsOnly(prev)) {
+            continue;
+          }
+        }
+        if (key === 'presupuestos' && isDemoSampleBudgetsOnly(value)) {
+          const prev = current[key];
+          if (Array.isArray(prev) && prev.length > 0 && !isDemoSampleBudgetsOnly(prev)) {
+            continue;
+          }
+        }
         current[key] = value;
       }
       writeLocalFallback(current);
@@ -251,6 +292,10 @@ app.post('/api/state', async (req, res) => {
 // Servir archivos estáticos y la aplicación principal LIBERTY WEAR - Sistema.html
 app.use('/css', express.static(path.join(__dirname, 'css')));
 app.use('/js', express.static(path.join(__dirname, 'js')));
+
+app.get('/liberty-wear-logo.png', (req, res) => {
+  res.sendFile(path.join(__dirname, 'liberty-wear-logo.png'));
+});
 
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'LIBERTY WEAR - Sistema.html'));
