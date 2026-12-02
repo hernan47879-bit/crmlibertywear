@@ -1738,6 +1738,14 @@
                                 <span class="sidebar-icon">🤝</span>
                                 <span>CRM</span>
                             </a>
+                            <a href="#tasksSection" class="sidebar-link" data-section="tasksSection">
+                                <span class="sidebar-icon">✅</span>
+                                <span>Tareas</span>
+                            </a>
+                            <a href="#teamChatSection" class="sidebar-link" data-section="teamChatSection">
+                                <span class="sidebar-icon">💬</span>
+                                <span>Chat Equipo</span>
+                            </a>
                             <a href="#reportsSection" class="sidebar-link" data-section="reportsSection">
                                 <span class="sidebar-icon">📊</span>
                                 <span>Reportes</span>
@@ -1790,6 +1798,9 @@
                     </span>
                     <div style="display: inline-flex; align-items: center; gap: 6px; background: #eef2ff; border: 1px solid #c7d2fe; padding: 4px 10px; border-radius: 999px;">
                         <span id="activeUserTopBadge" style="font-size: 0.78rem; font-weight: 800; color: #3730a3;">👤 Sin sesión</span>
+                        <button type="button" id="topOpenChatBtn" style="background: #ffffff; color: #0d9488; border: 1px solid #99f6e4; border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;" title="Chatear con los usuarios del sistema">
+                            💬 Chat
+                        </button>
                         <button type="button" id="topManageUsersBtn" style="background: #ffffff; color: #4f46e5; border: 1px solid #a5b4fc; border-radius: 999px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;" title="Crear o administrar usuarios y contraseñas">
                             🔐 Usuarios
                         </button>
@@ -3636,6 +3647,151 @@
             </div>
         </section>
 
+        <!-- SECCIÓN: TAREAS DEL EQUIPO (#tasksSection) -->
+        <section id="tasksSection" class="app-section">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">✅ Tareas del Equipo</h2>
+                    <p class="section-subtitle">Creá, asigná y hacé seguimiento de tareas internas entre los usuarios del sistema.</p>
+                </div>
+            </div>
+
+            <!-- KPIs DE TAREAS -->
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px;">
+                <div class="card" style="padding: 16px 20px; border-left: 4px solid #f59e0b;">
+                    <div style="font-size: 0.75rem; font-weight: 800; color: #b45309; text-transform: uppercase;">⏳ Pendientes</div>
+                    <div id="tasksKpiPending" style="font-size: 1.8rem; font-weight: 900; color: var(--color-secondary); margin-top: 4px;">0</div>
+                </div>
+                <div class="card" style="padding: 16px 20px; border-left: 4px solid #4f46e5;">
+                    <div style="font-size: 0.75rem; font-weight: 800; color: #4338ca; text-transform: uppercase;">🔄 En Proceso</div>
+                    <div id="tasksKpiInProgress" style="font-size: 1.8rem; font-weight: 900; color: var(--color-secondary); margin-top: 4px;">0</div>
+                </div>
+                <div class="card" style="padding: 16px 20px; border-left: 4px solid #0d9488;">
+                    <div style="font-size: 0.75rem; font-weight: 800; color: #0f766e; text-transform: uppercase;">✅ Completadas</div>
+                    <div id="tasksKpiDone" style="font-size: 1.8rem; font-weight: 900; color: var(--color-secondary); margin-top: 4px;">0</div>
+                </div>
+            </div>
+
+            <!-- FORMULARIO PARA AGREGAR TAREA -->
+            <div class="card" style="margin-bottom: 20px;">
+                <h3 id="taskFormTitle" style="margin: 0 0 14px 0; font-size: 1.05rem; font-weight: 800; color: var(--color-primary);">➕ Agregar Nueva Tarea</h3>
+                <form id="teamTaskForm" novalidate>
+                    <input type="hidden" id="teamTaskEditId" value="">
+                    <div class="crm-form-grid">
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label for="teamTaskTitle" class="form-label">Descripción de la Tarea *</label>
+                            <input type="text" id="teamTaskTitle" class="form-control" placeholder="Ej: Llamar a Club San José para confirmar talles..." required>
+                        </div>
+                        <div class="form-group">
+                            <label for="teamTaskAssignee" class="form-label">Asignar a Usuario</label>
+                            <select id="teamTaskAssignee" class="form-control">
+                                <option value="TODOS">👥 Todo el Equipo</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="teamTaskPriority" class="form-label">Prioridad</label>
+                            <select id="teamTaskPriority" class="form-control">
+                                <option value="Alta">🔴 Alta</option>
+                                <option value="Media" selected>🟡 Media</option>
+                                <option value="Baja">🟢 Baja</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="teamTaskDueDate" class="form-label">Fecha Límite</label>
+                            <input type="date" id="teamTaskDueDate" class="form-control">
+                        </div>
+                        <div class="form-group" style="grid-column: 1 / -1;">
+                            <label for="teamTaskNotes" class="form-label">Detalle / Notas Adicionales (Opcional)</label>
+                            <input type="text" id="teamTaskNotes" class="form-control" placeholder="Aclaraciones o pasos a seguir...">
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
+                        <button type="button" id="teamTaskCancelEditBtn" class="btn-secondary" style="display: none; background: #64748b;">Cancelar Edición</button>
+                        <button type="submit" id="teamTaskSubmitBtn" class="btn-submit" style="width: auto; margin-top: 0; padding: 10px 22px;">💾 Guardar Tarea</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- FILTROS Y TABLA DE TAREAS -->
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px;">
+                    <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800;">📋 Lista de Tareas</h3>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <select id="teamTaskFilterSelect" class="form-control" style="width: auto; min-width: 190px;">
+                            <option value="TODAS">Todas las Tareas</option>
+                            <option value="MIS_TAREAS">Solo Mis Tareas</option>
+                            <option value="Pendiente">⏳ Pendientes</option>
+                            <option value="En Proceso">🔄 En Proceso</option>
+                            <option value="Completada">✅ Completadas</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="teamTasksTableContainer" class="table-responsive">
+                    <table class="products-table">
+                        <thead>
+                            <tr>
+                                <th>Prioridad</th>
+                                <th>Tarea</th>
+                                <th>Asignado a</th>
+                                <th>Fecha Límite</th>
+                                <th>Estado</th>
+                                <th style="width: 210px; text-align: center;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teamTasksTableBody"></tbody>
+                    </table>
+                </div>
+                <div id="teamTasksEmptyState" class="empty-state" style="display: none; padding: 32px;">
+                    <div class="empty-state-icon">✅</div>
+                    <h3 class="empty-state-title">No hay tareas cargadas</h3>
+                    <p class="empty-state-text">Usá el formulario de arriba para agregar la primera tarea para vos o tu equipo.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECCIÓN: CHAT ENTRE USUARIOS DEL SISTEMA (#teamChatSection) -->
+        <section id="teamChatSection" class="app-section">
+            <div class="section-header">
+                <div>
+                    <h2 class="section-title">💬 Chat Interno del Equipo</h2>
+                    <p class="section-subtitle">Comunicate en tiempo real con los usuarios registrados en el sistema (sincronizado con la base de datos).</p>
+                </div>
+                <button type="button" id="chatManualRefreshBtn" class="btn-secondary" style="width: auto; padding: 9px 16px; font-weight: 800;">
+                    🔄 Actualizar Mensajes
+                </button>
+            </div>
+
+            <div class="card" style="padding: 0; overflow: hidden; display: grid; grid-template-columns: 270px 1fr; min-height: 540px; max-height: 74vh;">
+                <!-- LISTA DE CONVERSACIONES -->
+                <div style="background: #f8fafc; border-right: 1px solid var(--color-border); display: flex; flex-direction: column; overflow-y: auto;">
+                    <div style="padding: 14px 16px; border-bottom: 1px solid var(--color-border); font-size: 0.78rem; font-weight: 800; color: #4338ca; text-transform: uppercase; letter-spacing: 0.7px;">
+                        👥 Usuarios y Canales
+                    </div>
+                    <div id="chatContactsList" style="display: flex; flex-direction: column; gap: 4px; padding: 10px;"></div>
+                </div>
+
+                <!-- VENTANA DE CONVERSACIÓN -->
+                <div style="display: flex; flex-direction: column; height: 100%; max-height: 74vh; background: #ffffff;">
+                    <div id="chatActiveHeader" style="padding: 14px 20px; border-bottom: 1px solid var(--color-border); background: #eef2ff; display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div id="chatActiveTitle" style="font-weight: 800; font-size: 1rem; color: #1e1b4b;">📢 Canal General (Todo el Equipo)</div>
+                            <div id="chatActiveSubtitle" style="font-size: 0.78rem; color: #4f46e5; font-weight: 600;">Todos los usuarios del sistema ven estos mensajes</div>
+                        </div>
+                    </div>
+
+                    <div id="chatMessagesContainer" style="flex: 1; padding: 18px 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #f8fafc;"></div>
+
+                    <form id="chatSendForm" style="padding: 12px 16px; border-top: 1px solid var(--color-border); background: #ffffff; display: flex; gap: 10px; align-items: center;">
+                        <input type="text" id="chatMessageInput" class="form-control" placeholder="Escribí un mensaje para enviar..." autocomplete="off" style="flex: 1;">
+                        <button type="submit" class="btn-submit" style="width: auto; margin-top: 0; padding: 10px 20px; white-space: nowrap;">
+                            Enviar ➤
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
     </main>
 </div>
 
@@ -4218,6 +4374,8 @@
         const PRESUPUESTOS_STORAGE_KEY = 'presupuestos';
         const PEDIDOS_CONTROL_STORAGE_KEY = 'liberty_wear_pedidos_control';
         const USERS_STORAGE_KEY = 'liberty_wear_users';
+        const TEAM_TASKS_STORAGE_KEY = 'liberty_wear_team_tasks';
+        const TEAM_CHAT_STORAGE_KEY = 'liberty_wear_team_chat';
         const LAST_SAVED_STORAGE_KEY = 'liberty_wear_last_saved';
 
         const PIPELINE_STAGES = [
@@ -9725,6 +9883,12 @@
                 if (targetId === 'usersSection' && typeof renderUsersSection === 'function') {
                     renderUsersSection();
                 }
+                if (targetId === 'tasksSection' && typeof renderTeamTasksSection === 'function') {
+                    renderTeamTasksSection();
+                }
+                if (targetId === 'teamChatSection' && typeof renderTeamChatSection === 'function') {
+                    renderTeamChatSection();
+                }
             }
 
             // ==========================================
@@ -12118,6 +12282,8 @@
                     renderReports();
                     renderUsersSection();
                     renderAgenda();
+                    if (typeof renderTeamTasksSection === 'function') renderTeamTasksSection();
+                    if (typeof renderTeamChatSection === 'function') renderTeamChatSection();
                     updateLocalStorageStatusUI();
                     updateActiveUserUI();
 
@@ -12253,6 +12419,438 @@
                 });
             }
 
+            // ==========================================
+            // LÓGICA DE TAREAS DEL EQUIPO (#tasksSection) Y CHAT INTERNO (#teamChatSection)
+            // ==========================================
+            const topOpenChatBtn = document.getElementById('topOpenChatBtn');
+            if (topOpenChatBtn) {
+                topOpenChatBtn.addEventListener('click', () => {
+                    switchSection('teamChatSection');
+                });
+            }
+
+            // --- TAREAS DEL EQUIPO ---
+            const teamTaskForm = document.getElementById('teamTaskForm');
+            const teamTaskEditId = document.getElementById('teamTaskEditId');
+            const taskFormTitle = document.getElementById('taskFormTitle');
+            const teamTaskTitle = document.getElementById('teamTaskTitle');
+            const teamTaskAssignee = document.getElementById('teamTaskAssignee');
+            const teamTaskPriority = document.getElementById('teamTaskPriority');
+            const teamTaskDueDate = document.getElementById('teamTaskDueDate');
+            const teamTaskNotes = document.getElementById('teamTaskNotes');
+            const teamTaskCancelEditBtn = document.getElementById('teamTaskCancelEditBtn');
+            const teamTaskSubmitBtn = document.getElementById('teamTaskSubmitBtn');
+            const teamTaskFilterSelect = document.getElementById('teamTaskFilterSelect');
+            const teamTasksTableBody = document.getElementById('teamTasksTableBody');
+            const teamTasksTableContainer = document.getElementById('teamTasksTableContainer');
+            const teamTasksEmptyState = document.getElementById('teamTasksEmptyState');
+            const tasksKpiPending = document.getElementById('tasksKpiPending');
+            const tasksKpiInProgress = document.getElementById('tasksKpiInProgress');
+            const tasksKpiDone = document.getElementById('tasksKpiDone');
+
+            function getTeamTasks() {
+                try {
+                    const raw = localStorage.getItem(TEAM_TASKS_STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveTeamTasks(arr) {
+                try {
+                    localStorage.setItem(TEAM_TASKS_STORAGE_KEY, JSON.stringify(arr));
+                    updateLocalStorageStatusUI();
+                    pushStateToServerDatabase({ [TEAM_TASKS_STORAGE_KEY]: arr });
+                } catch (e) {}
+            }
+
+            function populateTeamTaskAssignees() {
+                if (!teamTaskAssignee) return;
+                const current = teamTaskAssignee.value || 'TODOS';
+                const users = getUsers();
+                teamTaskAssignee.innerHTML = '<option value="TODOS">👥 Todo el Equipo</option>';
+                users.forEach(u => {
+                    const opt = document.createElement('option');
+                    opt.value = u.id;
+                    opt.textContent = `👤 ${u.firstName} ${u.lastName} (@${u.username})`;
+                    teamTaskAssignee.appendChild(opt);
+                });
+                if (current === 'TODOS' || users.some(u => String(u.id) === String(current))) {
+                    teamTaskAssignee.value = current;
+                }
+            }
+
+            function resetTeamTaskForm() {
+                if (!teamTaskForm) return;
+                teamTaskForm.reset();
+                if (teamTaskEditId) teamTaskEditId.value = '';
+                if (taskFormTitle) taskFormTitle.textContent = '➕ Agregar Nueva Tarea';
+                if (teamTaskSubmitBtn) teamTaskSubmitBtn.textContent = '💾 Guardar Tarea';
+                if (teamTaskCancelEditBtn) teamTaskCancelEditBtn.style.display = 'none';
+            }
+
+            if (teamTaskCancelEditBtn) {
+                teamTaskCancelEditBtn.addEventListener('click', resetTeamTaskForm);
+            }
+
+            if (teamTaskForm) {
+                teamTaskForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const title = teamTaskTitle ? teamTaskTitle.value.trim() : '';
+                    if (!title) {
+                        if (teamTaskTitle) teamTaskTitle.focus();
+                        return;
+                    }
+
+                    const editId = teamTaskEditId ? teamTaskEditId.value : '';
+                    const assigneeId = teamTaskAssignee ? teamTaskAssignee.value : 'TODOS';
+                    const users = getUsers();
+                    const assignedUser = assigneeId === 'TODOS' ? null : users.find(u => String(u.id) === String(assigneeId));
+                    const assigneeName = assignedUser
+                        ? `${assignedUser.firstName} ${assignedUser.lastName} (@${assignedUser.username})`
+                        : 'Todo el Equipo';
+                    const creatorName = currentLoggedUser
+                        ? `${currentLoggedUser.firstName} ${currentLoggedUser.lastName}`
+                        : 'Sistema';
+
+                    const tasks = getTeamTasks();
+                    if (editId) {
+                        const idx = tasks.findIndex(t => String(t.id) === String(editId));
+                        if (idx !== -1) {
+                            tasks[idx] = {
+                                ...tasks[idx],
+                                title,
+                                assigneeId,
+                                assigneeName,
+                                priority: teamTaskPriority ? teamTaskPriority.value : 'Media',
+                                dueDate: teamTaskDueDate ? teamTaskDueDate.value : '',
+                                notes: teamTaskNotes ? teamTaskNotes.value.trim() : '',
+                                updatedAt: new Date().toISOString()
+                            };
+                        }
+                        saveTeamTasks(tasks);
+                        showSaveNotification('✅ Tarea Actualizada', `Se actualizó "${title}".`, 'success');
+                    } else {
+                        tasks.unshift({
+                            id: 'tsk_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                            title,
+                            assigneeId,
+                            assigneeName,
+                            priority: teamTaskPriority ? teamTaskPriority.value : 'Media',
+                            dueDate: teamTaskDueDate ? teamTaskDueDate.value : '',
+                            notes: teamTaskNotes ? teamTaskNotes.value.trim() : '',
+                            status: 'Pendiente',
+                            createdBy: creatorName,
+                            createdAt: new Date().toISOString()
+                        });
+                        saveTeamTasks(tasks);
+                        showSaveNotification('✅ Tarea Creada', `Se agregó la tarea "${title}" para ${assigneeName}.`, 'success');
+                    }
+
+                    resetTeamTaskForm();
+                    renderTeamTasksSection();
+                });
+            }
+
+            window.cycleTeamTaskStatus = function(taskId, nextStatus) {
+                const tasks = getTeamTasks();
+                const idx = tasks.findIndex(t => String(t.id) === String(taskId));
+                if (idx === -1) return;
+                tasks[idx].status = nextStatus;
+                tasks[idx].updatedAt = new Date().toISOString();
+                saveTeamTasks(tasks);
+                renderTeamTasksSection();
+            };
+
+            window.editTeamTask = function(taskId) {
+                const tasks = getTeamTasks();
+                const task = tasks.find(t => String(t.id) === String(taskId));
+                if (!task) return;
+                populateTeamTaskAssignees();
+                if (teamTaskEditId) teamTaskEditId.value = task.id;
+                if (teamTaskTitle) teamTaskTitle.value = task.title || '';
+                if (teamTaskAssignee) teamTaskAssignee.value = task.assigneeId || 'TODOS';
+                if (teamTaskPriority) teamTaskPriority.value = task.priority || 'Media';
+                if (teamTaskDueDate) teamTaskDueDate.value = task.dueDate || '';
+                if (teamTaskNotes) teamTaskNotes.value = task.notes || '';
+                if (taskFormTitle) taskFormTitle.textContent = '✏️ Editando Tarea';
+                if (teamTaskSubmitBtn) teamTaskSubmitBtn.textContent = '💾 Actualizar Tarea';
+                if (teamTaskCancelEditBtn) teamTaskCancelEditBtn.style.display = 'inline-flex';
+                if (teamTaskTitle) teamTaskTitle.focus();
+            };
+
+            window.deleteTeamTask = function(taskId) {
+                if (!confirm('¿Eliminar esta tarea?')) return;
+                const updated = getTeamTasks().filter(t => String(t.id) !== String(taskId));
+                saveTeamTasks(updated);
+                renderTeamTasksSection();
+                showSaveNotification('🗑️ Tarea Eliminada', 'La tarea fue quitada de la lista.', 'warning');
+            };
+
+            function renderTeamTasksSection() {
+                populateTeamTaskAssignees();
+                if (!teamTasksTableBody) return;
+
+                const tasks = getTeamTasks();
+                const pendingCount = tasks.filter(t => t.status === 'Pendiente').length;
+                const progressCount = tasks.filter(t => t.status === 'En Proceso').length;
+                const doneCount = tasks.filter(t => t.status === 'Completada').length;
+
+                if (tasksKpiPending) tasksKpiPending.textContent = pendingCount;
+                if (tasksKpiInProgress) tasksKpiInProgress.textContent = progressCount;
+                if (tasksKpiDone) tasksKpiDone.textContent = doneCount;
+
+                const filterVal = teamTaskFilterSelect ? teamTaskFilterSelect.value : 'TODAS';
+                const filtered = tasks.filter(t => {
+                    if (filterVal === 'MIS_TAREAS') {
+                        if (!currentLoggedUser) return true;
+                        return t.assigneeId === 'TODOS' || String(t.assigneeId) === String(currentLoggedUser.id);
+                    }
+                    if (filterVal === 'Pendiente' || filterVal === 'En Proceso' || filterVal === 'Completada') {
+                        return t.status === filterVal;
+                    }
+                    return true;
+                });
+
+                teamTasksTableBody.innerHTML = '';
+                if (filtered.length === 0) {
+                    if (teamTasksTableContainer) teamTasksTableContainer.style.display = 'none';
+                    if (teamTasksEmptyState) teamTasksEmptyState.style.display = 'block';
+                    return;
+                }
+
+                if (teamTasksTableContainer) teamTasksTableContainer.style.display = 'block';
+                if (teamTasksEmptyState) teamTasksEmptyState.style.display = 'none';
+
+                filtered.forEach(t => {
+                    const prioBadge = t.priority === 'Alta'
+                        ? '<span class="badge-stage" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5;">🔴 Alta</span>'
+                        : (t.priority === 'Baja'
+                            ? '<span class="badge-stage" style="background:#dcfce7; color:#166534; border:1px solid #86efac;">🟢 Baja</span>'
+                            : '<span class="badge-stage" style="background:#fef9c3; color:#854d0e; border:1px solid #fde047;">🟡 Media</span>');
+
+                    const statusBadge = t.status === 'Completada'
+                        ? '<span class="badge-stage" style="background:#ccfbf1; color:#0f766e; border:1px solid #5eead4;">✅ Completada</span>'
+                        : (t.status === 'En Proceso'
+                            ? '<span class="badge-stage" style="background:#e0e7ff; color:#3730a3; border:1px solid #a5b4fc;">🔄 En Proceso</span>'
+                            : '<span class="badge-stage" style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d;">⏳ Pendiente</span>');
+
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${prioBadge}</td>
+                        <td>
+                            <strong style="${t.status === 'Completada' ? 'text-decoration: line-through; opacity: 0.65;' : ''}">${escapeHTML(t.title)}</strong>
+                            ${t.notes ? `<div style="font-size:0.8rem; color:var(--color-text-muted); margin-top:2px;">📝 ${escapeHTML(t.notes)}</div>` : ''}
+                            <div style="font-size:0.72rem; color:#64748b; margin-top:2px;">Creada por: ${escapeHTML(t.createdBy || 'Sistema')}</div>
+                        </td>
+                        <td><strong>${escapeHTML(t.assigneeName || 'Todo el Equipo')}</strong></td>
+                        <td>${t.dueDate ? `📅 ${formatDateAR(t.dueDate)}` : '<span style="color:#94a3b8;">Sin fecha</span>'}</td>
+                        <td>${statusBadge}</td>
+                        <td style="text-align: center;">
+                            <div class="actions-cell">
+                                ${t.status !== 'En Proceso' && t.status !== 'Completada' ? `<button type="button" class="btn-edit" onclick="window.cycleTeamTaskStatus('${t.id}', 'En Proceso')" title="Marcar En Proceso">🔄</button>` : ''}
+                                ${t.status !== 'Completada' ? `<button type="button" class="btn-edit" style="background:#ecfdf5; color:#047857; border-color:#6ee7b7;" onclick="window.cycleTeamTaskStatus('${t.id}', 'Completada')" title="Marcar Completada">✅</button>` : `<button type="button" class="btn-edit" onclick="window.cycleTeamTaskStatus('${t.id}', 'Pendiente')" title="Reabrir Tarea">↩️</button>`}
+                                <button type="button" class="btn-edit" onclick="window.editTeamTask('${t.id}')" title="Editar">✏️</button>
+                                <button type="button" class="btn-delete" onclick="window.deleteTeamTask('${t.id}')" title="Eliminar">✕</button>
+                            </div>
+                        </td>
+                    `;
+                    teamTasksTableBody.appendChild(tr);
+                });
+            }
+
+            if (teamTaskFilterSelect) {
+                teamTaskFilterSelect.addEventListener('change', renderTeamTasksSection);
+            }
+
+            // --- CHAT INTERNO ENTRE USUARIOS ---
+            const chatContactsList = document.getElementById('chatContactsList');
+            const chatActiveTitle = document.getElementById('chatActiveTitle');
+            const chatActiveSubtitle = document.getElementById('chatActiveSubtitle');
+            const chatMessagesContainer = document.getElementById('chatMessagesContainer');
+            const chatSendForm = document.getElementById('chatSendForm');
+            const chatMessageInput = document.getElementById('chatMessageInput');
+            const chatManualRefreshBtn = document.getElementById('chatManualRefreshBtn');
+
+            let activeChatTargetId = 'GENERAL'; // 'GENERAL' o user.id
+
+            function getTeamChatMessages() {
+                try {
+                    const raw = localStorage.getItem(TEAM_CHAT_STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function saveTeamChatMessages(arr) {
+                try {
+                    localStorage.setItem(TEAM_CHAT_STORAGE_KEY, JSON.stringify(arr));
+                    updateLocalStorageStatusUI();
+                    pushStateToServerDatabase({ [TEAM_CHAT_STORAGE_KEY]: arr });
+                } catch (e) {}
+            }
+
+            function getDirectChannelKey(userIdA, userIdB) {
+                return [String(userIdA), String(userIdB)].sort().join('__');
+            }
+
+            window.selectChatTarget = function(targetId) {
+                activeChatTargetId = targetId || 'GENERAL';
+                renderTeamChatSection();
+                if (chatMessageInput) chatMessageInput.focus();
+            };
+
+            function renderTeamChatSection() {
+                if (!chatContactsList || !chatMessagesContainer) return;
+
+                const users = getUsers();
+                const messages = getTeamChatMessages();
+                const myId = currentLoggedUser ? String(currentLoggedUser.id) : 'ANON';
+
+                // Renderizar lista de contactos / canales
+                let contactsHtml = `
+                    <button type="button" onclick="window.selectChatTarget('GENERAL')" style="width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid ${activeChatTargetId === 'GENERAL' ? '#6366f1' : 'transparent'}; background: ${activeChatTargetId === 'GENERAL' ? '#e0e7ff' : 'transparent'}; cursor: pointer; font-family: inherit;">
+                        <div style="font-weight: 800; font-size: 0.88rem; color: #1e1b4b;">📢 Canal General</div>
+                        <div style="font-size: 0.74rem; color: #4f46e5; font-weight: 600;">Todo el equipo</div>
+                    </button>
+                `;
+
+                const otherUsers = users.filter(u => String(u.id) !== myId);
+                otherUsers.forEach(u => {
+                    const isSelected = String(activeChatTargetId) === String(u.id);
+                    const dmKey = getDirectChannelKey(myId, u.id);
+                    const dmCount = messages.filter(m => m.channelKey === dmKey).length;
+                    contactsHtml += `
+                        <button type="button" onclick="window.selectChatTarget('${u.id}')" style="width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid ${isSelected ? '#6366f1' : 'transparent'}; background: ${isSelected ? '#e0e7ff' : 'transparent'}; cursor: pointer; font-family: inherit; display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="font-weight: 800; font-size: 0.86rem; color: #0f172a;">👤 ${escapeHTML(u.firstName + ' ' + u.lastName)}</div>
+                                <div style="font-size: 0.74rem; color: #64748b; font-weight: 600;">@${escapeHTML(u.username)}</div>
+                            </div>
+                            ${dmCount > 0 ? `<span style="background: #4f46e5; color: #ffffff; border-radius: 999px; font-size: 0.7rem; font-weight: 800; padding: 2px 7px;">${dmCount}</span>` : ''}
+                        </button>
+                    `;
+                });
+
+                chatContactsList.innerHTML = contactsHtml;
+
+                // Actualizar encabezado y filtrar mensajes de la conversación activa
+                let currentChannelKey = 'GENERAL';
+                if (activeChatTargetId !== 'GENERAL') {
+                    const targetUser = users.find(u => String(u.id) === String(activeChatTargetId));
+                    if (targetUser) {
+                        currentChannelKey = getDirectChannelKey(myId, targetUser.id);
+                        if (chatActiveTitle) chatActiveTitle.textContent = `👤 ${targetUser.firstName} ${targetUser.lastName} (@${targetUser.username})`;
+                        if (chatActiveSubtitle) chatActiveSubtitle.textContent = `Chat privado directo • Tel: ${targetUser.phone || '-'}`;
+                    } else {
+                        activeChatTargetId = 'GENERAL';
+                    }
+                }
+                if (activeChatTargetId === 'GENERAL') {
+                    if (chatActiveTitle) chatActiveTitle.textContent = '📢 Canal General (Todo el Equipo)';
+                    if (chatActiveSubtitle) chatActiveSubtitle.textContent = 'Todos los usuarios del sistema ven estos mensajes';
+                }
+
+                const filteredMsgs = messages.filter(m => (m.channelKey || 'GENERAL') === currentChannelKey);
+                if (filteredMsgs.length === 0) {
+                    chatMessagesContainer.innerHTML = `
+                        <div style="margin: auto; text-align: center; color: #64748b; padding: 30px;">
+                            <div style="font-size: 2rem; margin-bottom: 8px;">💬</div>
+                            <div style="font-weight: 700;">No hay mensajes en esta conversación todavía.</div>
+                            <div style="font-size: 0.82rem; margin-top: 4px;">Escribí abajo para enviar el primer mensaje.</div>
+                        </div>
+                    `;
+                } else {
+                    chatMessagesContainer.innerHTML = filteredMsgs.map(m => {
+                        const isMine = currentLoggedUser && String(m.senderId) === String(currentLoggedUser.id);
+                        return `
+                            <div style="display: flex; flex-direction: column; align-items: ${isMine ? 'flex-end' : 'flex-start'};">
+                                <div style="max-width: 75%; padding: 10px 14px; border-radius: ${isMine ? '14px 14px 4px 14px' : '14px 14px 14px 4px'}; background: ${isMine ? 'linear-gradient(135deg, #4f46e5, #4338ca)' : '#ffffff'}; color: ${isMine ? '#ffffff' : '#0f172a'}; border: ${isMine ? 'none' : '1px solid #e2e8f0'}; box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);">
+                                    ${!isMine ? `<div style="font-size: 0.72rem; font-weight: 800; color: #4f46e5; margin-bottom: 3px;">${escapeHTML(m.senderName || 'Usuario')} (@${escapeHTML(m.senderUsername || '')})</div>` : ''}
+                                    <div style="font-size: 0.9rem; line-height: 1.4; white-space: pre-wrap; word-break: break-word;">${escapeHTML(m.text || '')}</div>
+                                    <div style="font-size: 0.68rem; opacity: 0.75; text-align: right; margin-top: 4px;">${escapeHTML(m.timeLabel || '')}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                    chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+                }
+            }
+
+            if (chatSendForm) {
+                chatSendForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    if (!currentLoggedUser) {
+                        showSaveNotification('🔐 Iniciá Sesión', 'Debés iniciar sesión con tu usuario para enviar mensajes.', 'error');
+                        return;
+                    }
+                    const text = chatMessageInput ? chatMessageInput.value.trim() : '';
+                    if (!text) return;
+
+                    const myId = String(currentLoggedUser.id);
+                    const channelKey = activeChatTargetId === 'GENERAL'
+                        ? 'GENERAL'
+                        : getDirectChannelKey(myId, activeChatTargetId);
+
+                    const now = new Date();
+                    const timeLabel = now.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) + ' ' + now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+
+                    const messages = getTeamChatMessages();
+                    messages.push({
+                        id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                        channelKey,
+                        senderId: myId,
+                        senderName: `${currentLoggedUser.firstName} ${currentLoggedUser.lastName}`,
+                        senderUsername: currentLoggedUser.username,
+                        text,
+                        timeLabel,
+                        createdAt: now.toISOString()
+                    });
+
+                    // Conservar últimos 300 mensajes para mantener liviano el almacenamiento
+                    const trimmed = messages.length > 300 ? messages.slice(messages.length - 300) : messages;
+                    saveTeamChatMessages(trimmed);
+
+                    if (chatMessageInput) chatMessageInput.value = '';
+                    renderTeamChatSection();
+                });
+            }
+
+            if (chatManualRefreshBtn) {
+                chatManualRefreshBtn.addEventListener('click', async () => {
+                    if (canUseServerApi()) {
+                        await syncStateWithServerOnStartup();
+                    }
+                    renderTeamChatSection();
+                    showSaveNotification('💬 Chat Actualizado', 'Se sincronizaron los mensajes más recientes.', 'success');
+                });
+            }
+
+            // Auto-sincronización suave de mensajes cada 8 segundos cuando el usuario está en la pestaña Chat
+            setInterval(async () => {
+                const chatSec = document.getElementById('teamChatSection');
+                if (chatSec && chatSec.classList.contains('active-section') && canUseServerApi() && currentLoggedUser) {
+                    try {
+                        const res = await fetch('/api/state', { cache: 'no-store' });
+                        if (res.ok) {
+                            const payload = await res.json();
+                            if (payload && payload.ok && payload.data && payload.data[TEAM_CHAT_STORAGE_KEY]) {
+                                const remoteMsgs = payload.data[TEAM_CHAT_STORAGE_KEY];
+                                const localRaw = localStorage.getItem(TEAM_CHAT_STORAGE_KEY) || '[]';
+                                const remoteRaw = JSON.stringify(remoteMsgs);
+                                if (remoteRaw !== localRaw) {
+                                    isApplyingRemoteState = true;
+                                    localStorage.setItem(TEAM_CHAT_STORAGE_KEY, remoteRaw);
+                                    isApplyingRemoteState = false;
+                                    renderTeamChatSection();
+                                }
+                            }
+                        }
+                    } catch (e) {}
+                }
+            }, 8000);
+
             // CARGA INICIAL COMPLETA DE TODAS LAS SECCIONES Y PANTALLA PRINCIPAL EN AGENDA
             checkAndSeedSampleData();
             resetBudgetForm();
@@ -12260,6 +12858,8 @@
             populateOrderSelectors();
             resetOcForm();
             populateOcQuickClientSelect();
+            renderTeamTasksSection();
+            renderTeamChatSection();
             renderOrdersControl();
             renderDatabase();
             renderClientsDatabase();
