@@ -1787,12 +1787,25 @@
             <div id="topUtilitiesBar" class="no-print" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 22px; background-color: rgba(255, 255, 255, 0.94); backdrop-filter: blur(12px); padding: 12px 20px; border-radius: 16px; border: 1px solid rgba(199, 210, 254, 0.6); box-shadow: 0 6px 20px -6px rgba(30, 27, 75, 0.08);">
                 <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                     <span style="display: inline-flex; align-items: center; gap: 6px; background-color: #ecfdf5; color: #047857; font-weight: 700; font-size: 0.78rem; padding: 5px 12px; border-radius: 999px; border: 1px solid #a7f3d0;">
-                        ● Autoguardado Activo
+                        ● En Vivo
                     </span>
                     <button type="button" id="refreshSystemDataBtn" style="display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #6366f1, #4f46e5); color: #ffffff; border: 1px solid #4338ca; border-radius: 999px; padding: 5px 14px; font-size: 0.78rem; font-weight: 800; cursor: pointer; box-shadow: 0 3px 10px rgba(79, 70, 229, 0.28); transition: all 0.2s ease;" title="Actualizar y sincronizar todos los datos sin cerrar la sesión">
                         <span id="refreshSystemBtnIcon">🔄</span>
                         <span id="refreshSystemBtnLabel">Actualizar</span>
                     </button>
+                    <div style="position: relative; display: inline-block;">
+                        <button type="button" id="teamNotifBellBtn" style="display: inline-flex; align-items: center; gap: 5px; background: #fffbeb; color: #b45309; border: 1px solid #fcd34d; border-radius: 999px; padding: 5px 11px; font-size: 0.78rem; font-weight: 800; cursor: pointer;" title="Ver notificaciones y cambios del equipo en tiempo real">
+                            <span>🔔</span>
+                            <span id="teamNotifUnreadBadge" style="display: none; background: #e11d48; color: #ffffff; border-radius: 999px; font-size: 0.68rem; font-weight: 900; padding: 1px 6px;">0</span>
+                        </button>
+                        <div id="teamNotifDropdown" style="display: none; position: absolute; top: 115%; left: 0; width: 340px; max-width: 90vw; max-height: 380px; overflow-y: auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px; box-shadow: 0 20px 35px rgba(15, 23, 42, 0.22); z-index: 99995; padding: 10px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 6px 8px 6px; border-bottom: 1px solid #e2e8f0; margin-bottom: 6px;">
+                                <strong style="font-size: 0.82rem; color: #1e1b4b;">🔔 Notificaciones del Equipo</strong>
+                                <button type="button" id="teamNotifMarkReadBtn" style="background: none; border: none; color: #4f46e5; font-size: 0.72rem; font-weight: 700; cursor: pointer;">Marcar leídas</button>
+                            </div>
+                            <div id="teamNotifList" style="display: flex; flex-direction: column; gap: 6px;"></div>
+                        </div>
+                    </div>
                     <span id="localStorageStatsText" style="font-size: 0.8rem; color: var(--color-text-muted); font-weight: 500;">
                         Sincronizado en navegador
                     </span>
@@ -4376,6 +4389,7 @@
         const USERS_STORAGE_KEY = 'liberty_wear_users';
         const TEAM_TASKS_STORAGE_KEY = 'liberty_wear_team_tasks';
         const TEAM_CHAT_STORAGE_KEY = 'liberty_wear_team_chat';
+        const ACTIVITY_FEED_STORAGE_KEY = 'liberty_wear_activity_feed';
         const LAST_SAVED_STORAGE_KEY = 'liberty_wear_last_saved';
 
         const PIPELINE_STAGES = [
@@ -4795,19 +4809,109 @@
                 return window.location.protocol === 'http:' || window.location.protocol === 'https:';
             }
 
+            let suppressAutoActivityOnce = false;
+
+            function getActivityFeedList() {
+                try {
+                    const raw = localStorage.getItem(ACTIVITY_FEED_STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : [];
+                } catch (e) {
+                    return [];
+                }
+            }
+
+            function appendLocalActivityEvent(title, message, targetSection = '') {
+                try {
+                    const actorId = currentLoggedUser ? String(currentLoggedUser.id) : 'ANON';
+                    const actorName = currentLoggedUser ? `${currentLoggedUser.firstName} ${currentLoggedUser.lastName}` : 'Usuario';
+                    const actorUsername = currentLoggedUser ? currentLoggedUser.username : 'sistema';
+                    const now = new Date();
+                    const timeLabel = now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+                    const feed = getActivityFeedList();
+                    feed.unshift({
+                        id: 'act_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                        actorId,
+                        actorName,
+                        actorUsername,
+                        title,
+                        message,
+                        targetSection,
+                        timeLabel,
+                        createdAt: now.toISOString()
+                    });
+                    const trimmed = feed.slice(0, 35);
+                    localStorage.setItem(ACTIVITY_FEED_STORAGE_KEY, JSON.stringify(trimmed));
+                    return trimmed;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            window.emitTeamActivityEvent = function(title, message, targetSection = '') {
+                const updatedFeed = appendLocalActivityEvent(title, message, targetSection);
+                if (updatedFeed && canUseServerApi() && !isApplyingRemoteState) {
+                    suppressAutoActivityOnce = true;
+                    pushStateToServerDatabase({ [ACTIVITY_FEED_STORAGE_KEY]: updatedFeed });
+                }
+                if (typeof renderTeamNotifCenter === 'function') {
+                    renderTeamNotifCenter();
+                }
+            };
+
             async function pushStateToServerDatabase(partialDataObj) {
                 if (!canUseServerApi() || isApplyingRemoteState) return;
                 try {
+                    const payloadToSend = { ...partialDataObj };
+                    const keys = Object.keys(payloadToSend);
+                    const hasOnlyFeedOrUsers = keys.every(k => k === ACTIVITY_FEED_STORAGE_KEY || k === USERS_STORAGE_KEY);
+
+                    if (!suppressAutoActivityOnce && !hasOnlyFeedOrUsers && currentLoggedUser) {
+                        let autoTitle = '🔄 Actualización del Sistema';
+                        let autoMsg = `${currentLoggedUser.firstName} ${currentLoggedUser.lastName} realizó una modificación.`;
+                        let autoSec = '';
+                        if (keys.includes(TEAM_TASKS_STORAGE_KEY)) {
+                            autoTitle = '✅ Cambio en Tareas';
+                            autoMsg = `${currentLoggedUser.firstName} ${currentLoggedUser.lastName} actualizó las tareas del equipo.`;
+                            autoSec = 'tasksSection';
+                        } else if (keys.includes(TEAM_CHAT_STORAGE_KEY)) {
+                            autoTitle = '💬 Nuevo Mensaje en Chat';
+                            autoMsg = `${currentLoggedUser.firstName} ${currentLoggedUser.lastName} envió un mensaje en el chat.`;
+                            autoSec = 'teamChatSection';
+                        } else if (keys.includes(CRM_STORAGE_KEY) || keys.includes(CLIENTES_STORAGE_KEY)) {
+                            autoTitle = '👥 Cambio en Clientes / CRM / Agenda';
+                            autoMsg = `${currentLoggedUser.firstName} ${currentLoggedUser.lastName} actualizó un cliente, tratativa o seguimiento.`;
+                            autoSec = 'agendaSection';
+                        } else if (keys.includes(PRESUPUESTOS_STORAGE_KEY)) {
+                            autoTitle = '📄 Cambio en Presupuestos';
+                            autoMsg = `${currentLoggedUser.firstName} ${currentLoggedUser.lastName} creó o modificó un presupuesto.`;
+                            autoSec = 'budgetSection';
+                        } else if (keys.includes(PEDIDOS_CONTROL_STORAGE_KEY) || keys.includes('liberty_wear_order_notes')) {
+                            autoTitle = '📦 Cambio en Pedidos';
+                            autoMsg = `${currentLoggedUser.firstName} ${currentLoggedUser.lastName} actualizó un pedido o nota de pedido.`;
+                            autoSec = 'ordersControlSection';
+                        } else if (keys.includes(PRODUCTS_STORAGE_KEY)) {
+                            autoTitle = '🏷️ Cambio en Productos / Stock';
+                            autoMsg = `${currentLoggedUser.firstName} ${currentLoggedUser.lastName} actualizó productos o stock.`;
+                            autoSec = 'databaseSection';
+                        }
+                        const feed = appendLocalActivityEvent(autoTitle, autoMsg, autoSec);
+                        if (feed) payloadToSend[ACTIVITY_FEED_STORAGE_KEY] = feed;
+                    }
+                    suppressAutoActivityOnce = false;
+
                     const res = await fetch('/api/state', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ data: partialDataObj })
+                        body: JSON.stringify({ data: payloadToSend })
                     });
                     if (res.ok) {
                         isServerDatabaseConnected = true;
                         updateLocalStorageStatusUI();
                     }
-                } catch (e) {}
+                } catch (e) {
+                    suppressAutoActivityOnce = false;
+                }
             }
 
             function updateLocalStorageStatusUI() {
@@ -12827,29 +12931,202 @@
                 });
             }
 
-            // Auto-sincronización suave de mensajes cada 8 segundos cuando el usuario está en la pestaña Chat
-            setInterval(async () => {
-                const chatSec = document.getElementById('teamChatSection');
-                if (chatSec && chatSec.classList.contains('active-section') && canUseServerApi() && currentLoggedUser) {
-                    try {
-                        const res = await fetch('/api/state', { cache: 'no-store' });
-                        if (res.ok) {
-                            const payload = await res.json();
-                            if (payload && payload.ok && payload.data && payload.data[TEAM_CHAT_STORAGE_KEY]) {
-                                const remoteMsgs = payload.data[TEAM_CHAT_STORAGE_KEY];
-                                const localRaw = localStorage.getItem(TEAM_CHAT_STORAGE_KEY) || '[]';
-                                const remoteRaw = JSON.stringify(remoteMsgs);
-                                if (remoteRaw !== localRaw) {
-                                    isApplyingRemoteState = true;
-                                    localStorage.setItem(TEAM_CHAT_STORAGE_KEY, remoteRaw);
-                                    isApplyingRemoteState = false;
-                                    renderTeamChatSection();
-                                }
+            // ==========================================
+            // CENTRO DE NOTIFICACIONES + AUTO-SINCRONIZACIÓN EN VIVO CADA 3 SEGUNDOS
+            // ==========================================
+            const teamNotifBellBtn = document.getElementById('teamNotifBellBtn');
+            const teamNotifUnreadBadge = document.getElementById('teamNotifUnreadBadge');
+            const teamNotifDropdown = document.getElementById('teamNotifDropdown');
+            const teamNotifList = document.getElementById('teamNotifList');
+            const teamNotifMarkReadBtn = document.getElementById('teamNotifMarkReadBtn');
+            const LAST_SEEN_ACTIVITY_KEY = 'liberty_wear_last_seen_activity_id';
+
+            function playSoftNotifSound() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    const ctx = new AudioCtx();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(784, ctx.currentTime);
+                    osc.frequency.setValueAtTime(1046.5, ctx.currentTime + 0.09);
+                    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.26);
+                } catch (e) {}
+            }
+
+            function renderTeamNotifCenter() {
+                const feed = getActivityFeedList();
+                const lastSeenId = localStorage.getItem(LAST_SEEN_ACTIVITY_KEY) || '';
+                const myId = currentLoggedUser ? String(currentLoggedUser.id) : '';
+
+                let unreadCount = 0;
+                if (lastSeenId) {
+                    for (const item of feed) {
+                        if (item.id === lastSeenId) break;
+                        if (!myId || String(item.actorId) !== myId) unreadCount++;
+                    }
+                } else {
+                    unreadCount = feed.filter(item => !myId || String(item.actorId) !== myId).slice(0, 9).length;
+                }
+
+                if (teamNotifUnreadBadge) {
+                    if (unreadCount > 0) {
+                        teamNotifUnreadBadge.style.display = 'inline-block';
+                        teamNotifUnreadBadge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+                    } else {
+                        teamNotifUnreadBadge.style.display = 'none';
+                    }
+                }
+
+                if (teamNotifList) {
+                    if (feed.length === 0) {
+                        teamNotifList.innerHTML = `<div style="text-align:center; padding:18px; color:#64748b; font-size:0.8rem;">Sin notificaciones recientes del equipo.</div>`;
+                    } else {
+                        teamNotifList.innerHTML = feed.slice(0, 20).map(ev => `
+                            <div onclick="${ev.targetSection ? `switchSection('${ev.targetSection}'); document.getElementById('teamNotifDropdown').style.display='none';` : ''}" style="padding: 8px 10px; border-radius: 8px; background: #f8fafc; border: 1px solid #e2e8f0; cursor: ${ev.targetSection ? 'pointer' : 'default'};">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                                    <strong style="font-size:0.78rem; color:#1e1b4b;">${escapeHTML(ev.title || 'Actividad')}</strong>
+                                    <span style="font-size:0.68rem; color:#64748b;">${escapeHTML(ev.timeLabel || '')}</span>
+                                </div>
+                                <div style="font-size:0.76rem; color:#334155; margin-top:2px;">${escapeHTML(ev.message || '')}</div>
+                            </div>
+                        `).join('');
+                    }
+                }
+            }
+
+            function markAllTeamNotifsAsRead() {
+                const feed = getActivityFeedList();
+                if (feed.length > 0) {
+                    try { localStorage.setItem(LAST_SEEN_ACTIVITY_KEY, feed[0].id); } catch (e) {}
+                }
+                document.title = 'Liberty Wear — Gestión Comercial';
+                renderTeamNotifCenter();
+            }
+
+            if (teamNotifBellBtn && teamNotifDropdown) {
+                teamNotifBellBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isHidden = teamNotifDropdown.style.display === 'none' || !teamNotifDropdown.style.display;
+                    teamNotifDropdown.style.display = isHidden ? 'block' : 'none';
+                    if (isHidden) {
+                        renderTeamNotifCenter();
+                    }
+                });
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('#teamNotifBellBtn') && !e.target.closest('#teamNotifDropdown')) {
+                        teamNotifDropdown.style.display = 'none';
+                    }
+                });
+            }
+
+            if (teamNotifMarkReadBtn) {
+                teamNotifMarkReadBtn.addEventListener('click', markAllTeamNotifsAsRead);
+            }
+
+            let isLivePollInFlight = false;
+            async function pollLiveServerUpdates() {
+                if (isLivePollInFlight || !canUseServerApi() || !currentLoggedUser) return;
+                isLivePollInFlight = true;
+                try {
+                    const res = await fetch('/api/state', { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const payload = await res.json();
+                    if (!payload || !payload.ok || !payload.data) return;
+
+                    isServerDatabaseConnected = true;
+                    const remoteData = payload.data;
+                    const changedKeys = [];
+
+                    const prevFeed = getActivityFeedList();
+                    const prevTopActId = prevFeed.length > 0 ? prevFeed[0].id : '';
+
+                    isApplyingRemoteState = true;
+                    Object.keys(remoteData).forEach(k => {
+                        if (remoteData[k] === undefined || remoteData[k] === null) return;
+                        const serialized = typeof remoteData[k] === 'string' ? remoteData[k] : JSON.stringify(remoteData[k]);
+                        const currentLocal = localStorage.getItem(k);
+                        if (currentLocal !== serialized) {
+                            localStorage.setItem(k, serialized);
+                            changedKeys.push(k);
+                        }
+                    });
+                    isApplyingRemoteState = false;
+
+                    if (changedKeys.length > 0) {
+                        if (changedKeys.includes(PRESUPUESTOS_STORAGE_KEY)) renderBudgetHistory();
+                        if (changedKeys.includes(PEDIDOS_CONTROL_STORAGE_KEY) || changedKeys.includes('liberty_wear_order_notes')) {
+                            populateOrderSelectors();
+                            renderOrdersControl();
+                        }
+                        if (changedKeys.includes(PRODUCTS_STORAGE_KEY)) {
+                            renderDatabase();
+                            renderProducts();
+                            renderSaleItems();
+                            renderStockControl();
+                            renderStockIndumentariaSection();
+                        }
+                        if (changedKeys.includes(CRM_STORAGE_KEY) || changedKeys.includes(CLIENTES_STORAGE_KEY)) {
+                            renderClientsDatabase();
+                            renderCRM();
+                            renderAgenda();
+                            populateOcQuickClientSelect();
+                        }
+                        if (changedKeys.includes(USERS_STORAGE_KEY)) {
+                            renderUsersSection();
+                        }
+                        if (changedKeys.includes(TEAM_TASKS_STORAGE_KEY)) {
+                            renderTeamTasksSection();
+                        }
+                        if (changedKeys.includes(TEAM_CHAT_STORAGE_KEY)) {
+                            renderTeamChatSection();
+                        }
+                        if (changedKeys.includes(VENTAS_STORAGE_KEY)) {
+                            renderReports();
+                        }
+                        updateLocalStorageStatusUI();
+                    }
+
+                    // Mostrar notificaciones en vivo si llegaron nuevos eventos de otros compañeros
+                    const newFeed = getActivityFeedList();
+                    if (newFeed.length > 0 && newFeed[0].id !== prevTopActId) {
+                        const newEvents = [];
+                        for (const ev of newFeed) {
+                            if (ev.id === prevTopActId) break;
+                            newEvents.push(ev);
+                        }
+                        const myId = String(currentLoggedUser.id);
+                        const fromOthers = newEvents.filter(ev => String(ev.actorId) !== myId);
+                        if (fromOthers.length > 0) {
+                            fromOthers.slice(0, 3).reverse().forEach(ev => {
+                                showSaveNotification(ev.title || '🔔 Aviso del Equipo', ev.message || 'Nuevo cambio guardado.', 'success');
+                            });
+                            playSoftNotifSound();
+                            if (document.hidden) {
+                                document.title = `(${fromOthers.length}) 🔔 Nuevo aviso — Liberty Wear`;
                             }
                         }
-                    } catch (e) {}
+                        renderTeamNotifCenter();
+                    }
+                } catch (e) {
+                } finally {
+                    isLivePollInFlight = false;
                 }
-            }, 8000);
+            }
+
+            // Sincronización continua cada 3 segundos para que todos vean tareas, chat y cambios al instante
+            setInterval(pollLiveServerUpdates, 3000);
+            window.addEventListener('focus', () => {
+                document.title = 'Liberty Wear — Gestión Comercial';
+                pollLiveServerUpdates();
+            });
+            renderTeamNotifCenter();
 
             // CARGA INICIAL COMPLETA DE TODAS LAS SECCIONES Y PANTALLA PRINCIPAL EN AGENDA
             checkAndSeedSampleData();

@@ -19,6 +19,7 @@ const ALLOWED_KEYS = new Set([
   'liberty_wear_users',
   'liberty_wear_team_tasks',
   'liberty_wear_team_chat',
+  'liberty_wear_activity_feed',
   'ventas',
   'liberty_wear_tercerizados_seeded_v1'
 ]);
