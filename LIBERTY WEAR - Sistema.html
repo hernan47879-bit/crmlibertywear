@@ -282,6 +282,51 @@
             to { opacity: 1; transform: translateY(0); }
         }
 
+        /* VENTANA PANTALLA COMPLETA / MINIMIZADA PARA COSTOS Y PRECIOS */
+        #costosPreciosSection.costos-fullscreen-mode {
+            display: flex !important;
+            flex-direction: column !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 99980 !important;
+            background: #0b0f19 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            animation: sectionFadeIn 0.2s ease-out;
+        }
+
+        #costosPreciosSection.costos-fullscreen-mode #costosPreciosIframe {
+            flex: 1 !important;
+            width: 100% !important;
+            height: calc(100vh - 46px) !important;
+            min-height: 0 !important;
+            border: none !important;
+            border-radius: 0 !important;
+        }
+
+        #costosPreciosSection.costos-minimized-mode {
+            display: flex !important;
+            flex-direction: column !important;
+            position: fixed !important;
+            bottom: 18px !important;
+            right: 22px !important;
+            width: 340px !important;
+            height: auto !important;
+            z-index: 99980 !important;
+            border-radius: 14px !important;
+            overflow: hidden !important;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.45) !important;
+            border: 1.5px solid #6366f1 !important;
+            background: #0b0f19 !important;
+        }
+
+        #costosPreciosSection.costos-minimized-mode #costosPreciosIframe {
+            display: none !important;
+        }
+
         .dashboard-grid.app-section.active-section {
             display: grid !important;
         }
@@ -1703,6 +1748,10 @@
                             <a href="#ordersControlSection" class="sidebar-link" data-section="ordersControlSection">
                                 <span class="sidebar-icon">📦</span>
                                 <span>Pedidos</span>
+                            </a>
+                            <a href="#costosPreciosSection" class="sidebar-link" data-section="costosPreciosSection">
+                                <span class="sidebar-icon">💰</span>
+                                <span>Costos y Precios</span>
                             </a>
                         </div>
                     </div>
@@ -3803,6 +3852,35 @@
                     </form>
                 </div>
             </div>
+        </section>
+
+        <!-- SECCIÓN: COSTOS Y PRECIOS (#costosPreciosSection) -->
+        <section id="costosPreciosSection" class="app-section" style="padding: 0; margin: 0;">
+            <div id="costosWindowBar" style="height: 46px; background: linear-gradient(135deg, #0b0f19 0%, #1e1b4b 100%); color: #ffffff; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(165, 180, 252, 0.2); flex-shrink: 0;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1rem;">💰</span>
+                    <strong style="font-size: 0.9rem; letter-spacing: 0.2px;">Costos y Precios</strong>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button type="button" id="costosMinimizeBtn" style="background: rgba(255,255,255,0.12); color: #ffffff; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 5px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;" title="Minimizar Costos y Precios sin perder los datos cargados">
+                        ➖ Minimizar
+                    </button>
+                    <button type="button" id="costosMaximizeBtn" style="display: none; background: #4f46e5; color: #ffffff; border: 1px solid #818cf8; border-radius: 8px; padding: 5px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;" title="Expandir a pantalla completa">
+                        🗖 Maximizar
+                    </button>
+                    <button type="button" id="costosCloseBtn" style="background: #e11d48; color: #ffffff; border: 1px solid #fb7185; border-radius: 8px; padding: 5px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;" title="Cerrar Costos y Precios">
+                        ✕ Cerrar
+                    </button>
+                </div>
+            </div>
+            <iframe
+                id="costosPreciosIframe"
+                src="https://hernan47879-bit.github.io/calculadordecostos/?embed=1"
+                title="Costos y Precios — Liberty Wear"
+                style="width: 100%; height: calc(100vh - 46px); border: none; background: #ffffff; display: block;"
+                allow="clipboard-read; clipboard-write"
+                loading="lazy"
+            ></iframe>
         </section>
 
     </main>
@@ -9938,9 +10016,61 @@
             }
 
             // NAVEGACIÓN NATIVA SPA POR SECCIONES
+            let lastNonCostosSectionId = 'agendaSection';
+            const costosSecEl = document.getElementById('costosPreciosSection');
+            const costosMinimizeBtn = document.getElementById('costosMinimizeBtn');
+            const costosMaximizeBtn = document.getElementById('costosMaximizeBtn');
+            const costosCloseBtn = document.getElementById('costosCloseBtn');
+
+            function setCostosWindowMode(mode) {
+                if (!costosSecEl) return;
+                costosSecEl.classList.remove('costos-fullscreen-mode', 'costos-minimized-mode');
+                if (mode === 'FULLSCREEN') {
+                    costosSecEl.classList.add('costos-fullscreen-mode');
+                    if (costosMinimizeBtn) costosMinimizeBtn.style.display = 'inline-flex';
+                    if (costosMaximizeBtn) costosMaximizeBtn.style.display = 'none';
+                } else if (mode === 'MINIMIZED') {
+                    costosSecEl.classList.add('costos-minimized-mode');
+                    if (costosMinimizeBtn) costosMinimizeBtn.style.display = 'none';
+                    if (costosMaximizeBtn) costosMaximizeBtn.style.display = 'inline-flex';
+                } else {
+                    if (costosMinimizeBtn) costosMinimizeBtn.style.display = 'inline-flex';
+                    if (costosMaximizeBtn) costosMaximizeBtn.style.display = 'none';
+                }
+            }
+
+            if (costosMinimizeBtn) {
+                costosMinimizeBtn.addEventListener('click', () => {
+                    switchSection(lastNonCostosSectionId || 'agendaSection');
+                    setCostosWindowMode('MINIMIZED');
+                });
+            }
+
+            if (costosMaximizeBtn) {
+                costosMaximizeBtn.addEventListener('click', () => {
+                    switchSection('costosPreciosSection');
+                });
+            }
+
+            if (costosCloseBtn) {
+                costosCloseBtn.addEventListener('click', () => {
+                    setCostosWindowMode('CLOSED');
+                    switchSection(lastNonCostosSectionId || 'agendaSection');
+                });
+            }
+
             function switchSection(targetId) {
                 if (targetId === 'catalogSection') targetId = 'databaseSection';
                 closeTaskModal();
+
+                if (targetId !== 'costosPreciosSection') {
+                    lastNonCostosSectionId = targetId;
+                    if (costosSecEl && costosSecEl.classList.contains('costos-fullscreen-mode')) {
+                        setCostosWindowMode('CLOSED');
+                    }
+                } else {
+                    setCostosWindowMode('FULLSCREEN');
+                }
 
                 try {
                     sessionStorage.setItem('liberty_wear_active_section', targetId);
