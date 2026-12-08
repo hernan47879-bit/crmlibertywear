@@ -327,6 +327,51 @@
             display: none !important;
         }
 
+        /* VENTANA PANTALLA COMPLETA / MINIMIZADA PARA ÓRDENES DE PRODUCCIÓN */
+        #opSection.op-fullscreen-mode {
+            display: flex !important;
+            flex-direction: column !important;
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 99980 !important;
+            background: #0b0f19 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            animation: sectionFadeIn 0.2s ease-out;
+        }
+
+        #opSection.op-fullscreen-mode #opIframe {
+            flex: 1 !important;
+            width: 100% !important;
+            height: calc(100vh - 46px) !important;
+            min-height: 0 !important;
+            border: none !important;
+            border-radius: 0 !important;
+        }
+
+        #opSection.op-minimized-mode {
+            display: flex !important;
+            flex-direction: column !important;
+            position: fixed !important;
+            bottom: 18px !important;
+            right: 22px !important;
+            width: 340px !important;
+            height: auto !important;
+            z-index: 99981 !important;
+            border-radius: 14px !important;
+            overflow: hidden !important;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.45) !important;
+            border: 1.5px solid #2563eb !important;
+            background: #0b0f19 !important;
+        }
+
+        #opSection.op-minimized-mode #opIframe {
+            display: none !important;
+        }
+
         .dashboard-grid.app-section.active-section {
             display: grid !important;
         }
@@ -1753,6 +1798,10 @@
                                 <span class="sidebar-icon">💰</span>
                                 <span>Costos y Precios</span>
                             </a>
+                            <a href="#opSection" class="sidebar-link" data-section="opSection">
+                                <span class="sidebar-icon">🏭</span>
+                                <span>Órdenes de Producción</span>
+                            </a>
                         </div>
                     </div>
 
@@ -2985,6 +3034,16 @@
                             <label for="productPrice" class="form-label">Precio Unitario ($) *</label>
                             <input type="number" id="productPrice" class="form-control" placeholder="0.00" min="0" step="0.01">
                         </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="productStockInput" class="form-label" id="productStockLabel">📦 Stock Inicial / Sumar Stock</label>
+                            <input type="number" id="productStockInput" class="form-control" placeholder="0" min="0" step="1">
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label for="productLotInput" class="form-label">🏷️ N.º de Lote</label>
+                            <input type="text" id="productLotInput" class="form-control" placeholder="Ej: LOT-2026-001">
+                        </div>
                     </div>
 
                     <div style="margin-top: 16px; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap;">
@@ -3026,6 +3085,7 @@
                             <th>Nombre de la Prenda / Producto</th>
                             <th>Línea de Producto</th>
                             <th>Precio Unitario ($)</th>
+                            <th>Stock &amp; Trazabilidad</th>
                             <th style="width: 150px; text-align: center;">Acciones</th>
                         </tr>
                     </thead>
@@ -3883,6 +3943,35 @@
             ></iframe>
         </section>
 
+        <!-- SECCIÓN: ÓRDENES DE PRODUCCIÓN (#opSection) -->
+        <section id="opSection" class="app-section" style="padding: 0; margin: 0;">
+            <div id="opWindowBar" style="height: 46px; background: linear-gradient(135deg, #0b0f19 0%, #1e1b4b 100%); color: #ffffff; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid rgba(165, 180, 252, 0.2); flex-shrink: 0;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 1rem;">🏭</span>
+                    <strong style="font-size: 0.9rem; letter-spacing: 0.2px;">Órdenes de Producción (Planilla R. 050)</strong>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button type="button" id="opMinimizeBtn" style="background: rgba(255,255,255,0.12); color: #ffffff; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 5px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;" title="Minimizar Órdenes de Producción sin perder los datos cargados">
+                        ➖ Minimizar
+                    </button>
+                    <button type="button" id="opMaximizeBtn" style="display: none; background: #2563eb; color: #ffffff; border: 1px solid #60a5fa; border-radius: 8px; padding: 5px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;" title="Expandir a pantalla completa">
+                        🗖 Maximizar
+                    </button>
+                    <button type="button" id="opCloseBtn" style="background: #e11d48; color: #ffffff; border: 1px solid #fb7185; border-radius: 8px; padding: 5px 12px; font-size: 0.78rem; font-weight: 700; cursor: pointer;" title="Cerrar Órdenes de Producción">
+                        ✕ Cerrar
+                    </button>
+                </div>
+            </div>
+            <iframe
+                id="opIframe"
+                src="/op/index.html"
+                title="Órdenes de Producción — Liberty Wear"
+                style="width: 100%; height: calc(100vh - 46px); border: none; background: #ffffff; display: block;"
+                allow="clipboard-read; clipboard-write"
+                loading="lazy"
+            ></iframe>
+        </section>
+
     </main>
 </div>
 
@@ -4428,6 +4517,97 @@
                                 💾 Guardar Datos de Envío
                             </button>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE TRAZABILIDAD, INGRESO DE STOCK, LOTES Y REMITOS / FC DE PRODUCTOS -->
+    <div id="productTraceabilityModal" class="modal-overlay no-print" style="display: none; z-index: 99985;">
+        <div style="background: #ffffff; width: 96%; max-width: 960px; max-height: 90vh; border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--color-border); box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.45);">
+            <div style="background: linear-gradient(135deg, #0b0f19 0%, #1e1b4b 100%); color: #ffffff; padding: 16px 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                <div>
+                    <div id="ptModalTitle" style="font-size: 1.1rem; font-weight: 800;">📦 Trazabilidad e Ingreso de Stock</div>
+                    <div id="ptModalSubtitle" style="font-size: 0.8rem; color: #c7d2fe; margin-top: 2px;">Control de lotes, remitos / facturas e historial de movimientos</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <div style="background: rgba(255,255,255,0.12); border: 1px solid rgba(199,210,254,0.3); padding: 6px 14px; border-radius: 10px; text-align: center;">
+                        <span style="font-size: 0.68rem; text-transform: uppercase; color: #c7d2fe; display: block; font-weight: 700;">Stock Total Actual</span>
+                        <strong id="ptCurrentStockBadge" style="font-size: 1.25rem; color: #34d399;">0</strong>
+                    </div>
+                    <button type="button" id="ptCloseModalBtn" style="background: rgba(255,255,255,0.12); color: #ffffff; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer;">✕ Cerrar</button>
+                </div>
+            </div>
+
+            <div style="padding: 20px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; background: #f8fafc;">
+                <!-- FORMULARIO PARA SUMAR / RESTAR STOCK CON LOTE Y REMITO / FC -->
+                <form id="ptMovementForm" style="background: #ffffff; border: 1px solid #c7d2fe; border-radius: 14px; padding: 18px; box-shadow: 0 4px 12px rgba(79,70,229,0.06);" novalidate>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+                        <h4 style="margin: 0; font-size: 0.96rem; font-weight: 800; color: #312e81;">➕ Registrar Ingreso / Movimiento de Stock</h4>
+                        <div id="ptLiveCalculationBadge" style="background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; padding: 5px 12px; border-radius: 999px; font-size: 0.82rem; font-weight: 800;">
+                            Stock actual: 0 + 0 = Total: 0
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px;">
+                        <div>
+                            <label for="ptMoveType" class="form-label" style="font-size: 0.78rem;">Tipo de Movimiento</label>
+                            <select id="ptMoveType" class="form-control">
+                                <option value="INGRESO">➕ Sumar Stock (Ingreso)</option>
+                                <option value="EGRESO">➖ Restar Stock (Egreso / Ajuste)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="ptMoveQty" class="form-label" style="font-size: 0.78rem;">Cantidad *</label>
+                            <input type="number" id="ptMoveQty" class="form-control" placeholder="Ej: 50" min="1" step="1" required>
+                        </div>
+                        <div>
+                            <label for="ptMoveLot" class="form-label" style="font-size: 0.78rem;">🏷️ N.º de Lote *</label>
+                            <input type="text" id="ptMoveLot" class="form-control" placeholder="Ej: LOT-2026-002">
+                        </div>
+                        <div>
+                            <label for="ptMoveDate" class="form-label" style="font-size: 0.78rem;">📅 Fecha</label>
+                            <input type="date" id="ptMoveDate" class="form-control">
+                        </div>
+                        <div>
+                            <label for="ptMoveObs" class="form-label" style="font-size: 0.78rem;">📝 Observación / Proveedor</label>
+                            <input type="text" id="ptMoveObs" class="form-control" placeholder="Ej: Ingreso taller / Compra">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
+                        <button type="submit" class="btn-submit" style="width: auto; margin-top: 0; padding: 9px 20px;">
+                            💾 Registrar y Actualizar Stock Total
+                        </button>
+                    </div>
+                </form>
+
+                <!-- HISTORIAL COMPLETO DE TRAZABILIDAD DEL PRODUCTO -->
+                <div style="background: #ffffff; border: 1px solid var(--color-border); border-radius: 14px; padding: 18px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                        <h4 style="margin: 0; font-size: 0.96rem; font-weight: 800; color: var(--color-secondary);">📜 Historial de Ingresos y Trazabilidad</h4>
+                        <span id="ptHistoryCountBadge" style="font-size: 0.76rem; font-weight: 700; background: #f1f5f9; color: #475569; padding: 3px 10px; border-radius: 999px;">0 movimientos</span>
+                    </div>
+
+                    <div id="ptHistoryTableContainer" class="table-responsive">
+                        <table class="products-table" style="font-size: 0.83rem;">
+                            <thead>
+                                <tr>
+                                    <th>Fecha</th>
+                                    <th>Tipo</th>
+                                    <th>Cantidad</th>
+                                    <th>Stock Total</th>
+                                    <th>N.º Lote</th>
+                                    <th>Usuario</th>
+                                    <th>Observación</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ptHistoryTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div id="ptHistoryEmpty" style="display: none; text-align: center; padding: 24px; color: #64748b; font-size: 0.86rem;">
+                        Todavía no hay ingresos o movimientos registrados para este producto. Usá el formulario de arriba para sumar stock con su lote y remito/FC.
                     </div>
                 </div>
             </div>
@@ -5591,12 +5771,28 @@
                         ? 'background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; font-weight: 700;'
                         : '';
                     const catLabel = isTerc ? '🤝 Tercerizados' : (p.category || 'General');
+                    const stockNum = Number(p.stock) || 0;
+                    const stockBadgeColor = stockNum > 0
+                        ? 'background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7;'
+                        : 'background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1;';
+                    const hist = Array.isArray(p.stockHistory) ? p.stockHistory : [];
+                    const lastMove = hist.length > 0 ? hist[0] : null;
+                    const traceLine = (lastMove && lastMove.lot)
+                        ? `Lote: ${escapeHTML(lastMove.lot)}`
+                        : '';
+
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
                         <td><strong>${escapeHTML(p.sku || 'S/C')}</strong></td>
                         <td><strong>${escapeHTML(p.name)}</strong></td>
                         <td><span class="badge-category" style="${catBadgeStyle}">${escapeHTML(catLabel)}</span></td>
                         <td><strong style="color:#15803d;">${formatCurrency(p.price)}</strong></td>
+                        <td>
+                            <span style="${stockBadgeColor} padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; display: inline-block;">
+                                📦 ${stockNum} u.
+                            </span>
+                            ${traceLine ? `<div style="font-size: 0.72rem; color: #475569; margin-top: 3px; font-weight: 600;">${traceLine}</div>` : ''}
+                        </td>
                         <td style="text-align: center;">
                             <div class="task-dropdown-container">
                                 <button type="button" class="task-dropdown-btn" onclick="toggleTaskDropdown(event, '${p.id}', 'prodDbDropdown_')" title="Acciones para este producto">
@@ -5604,6 +5800,14 @@
                                     <span style="font-size: 0.65rem;">▼</span>
                                 </button>
                                 <div id="prodDbDropdown_${p.id}" class="task-dropdown-menu">
+                                    <button type="button" class="task-dropdown-item item-advance" onclick="event.stopPropagation(); window.openProductStockModal('${p.id}', 'INGRESO');" title="Sumar stock con número de lote y remito/FC">
+                                        <span>➕</span>
+                                        <span>Sumar Stock / Lote</span>
+                                    </button>
+                                    <button type="button" class="task-dropdown-item" onclick="event.stopPropagation(); window.openProductStockModal('${p.id}', 'HISTORIAL');" title="Ver historial completo de ingresos, lotes y remitos">
+                                        <span>📜</span>
+                                        <span>Historial / Trazabilidad</span>
+                                    </button>
                                     <button type="button" class="task-dropdown-item item-advance" data-db-quote-id="${p.id}" onclick="event.stopPropagation(); window.quoteProductAutomatically('${p.id}');" title="Enviar este artículo automáticamente al Cotizador">
                                         <span>📄</span>
                                         <span>Cotizar</span>
@@ -8264,6 +8468,10 @@
                 const category = categoryInput.value;
                 let sku = skuInput.value.trim();
                 const priceRaw = priceInput.value.trim();
+                const addStockInputEl = document.getElementById('productStockInput');
+                const lotInputEl = document.getElementById('productLotInput');
+                const addStockQty = Math.max(0, parseInt(addStockInputEl ? addStockInputEl.value : '0', 10) || 0);
+                const lotVal = lotInputEl ? lotInputEl.value.trim() : '';
 
                 if (!name) {
                     showAlert('El nombre o prenda es obligatorio.');
@@ -8357,6 +8565,10 @@
                 const category = categoryInput.value;
                 let sku = skuInput.value.trim();
                 const priceRaw = priceInput.value.trim();
+                const addStockInputEl = document.getElementById('productStockInput');
+                const lotInputEl = document.getElementById('productLotInput');
+                const addStockQty = Math.max(0, parseInt(addStockInputEl ? addStockInputEl.value : '0', 10) || 0);
+                const lotVal = lotInputEl ? lotInputEl.value.trim() : '';
 
                 if (!name) {
                     showAlert('El nombre o prenda es obligatorio.');
@@ -8397,35 +8609,77 @@
                     sku = generateAutoSKU(category);
                 }
 
+                const actorName = (typeof currentLoggedUser !== 'undefined' && currentLoggedUser)
+                    ? `${currentLoggedUser.firstName} ${currentLoggedUser.lastName} (@${currentLoggedUser.username})`
+                    : 'Sistema';
+                const nowDateStr = new Date().toLocaleDateString('es-AR') + ' ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+
                 if (editingId) {
                     const productIndex = products.findIndex(p => p.id === editingId);
                     if (productIndex !== -1) {
+                        const prevProd = products[productIndex];
+                        const prevStock = Number(prevProd.stock) || 0;
+                        const newTotalStock = prevStock + addStockQty;
+                        const prevHist = Array.isArray(prevProd.stockHistory) ? [...prevProd.stockHistory] : [];
+
+                        if (addStockQty > 0 || lotVal) {
+                            prevHist.unshift({
+                                id: 'mov_' + Date.now(),
+                                date: nowDateStr,
+                                type: 'INGRESO',
+                                qty: addStockQty,
+                                prevStock,
+                                newStock: newTotalStock,
+                                lot: lotVal,
+                                user: actorName,
+                                obs: 'Sumado desde edición de producto'
+                            });
+                        }
+
                         products[productIndex] = {
-                            ...products[productIndex],
+                            ...prevProd,
                             name,
                             category: category || 'Sin categoría',
                             sku: sku,
                             price,
+                            stock: newTotalStock,
+                            stockHistory: prevHist,
                             updatedAt: new Date().toISOString()
                         };
                         saveProducts(products);
-                        showAlert(`¡Producto "${name}" [${sku}] actualizado exitosamente!`, 'success');
-                        showSaveNotification('✅ Producto Actualizado', `El artículo "${name}" [${sku}] se actualizó correctamente.`, 'success');
+                        const stockMsg = addStockQty > 0 ? ` Stock: ${prevStock} + ${addStockQty} = ${newTotalStock} u.` : '';
+                        showAlert(`¡Producto "${name}" [${sku}] actualizado exitosamente!${stockMsg}`, 'success');
+                        showSaveNotification('✅ Producto Actualizado', `El artículo "${name}" [${sku}] se actualizó correctamente.${stockMsg}`, 'success');
                     }
                 } else {
+                    const initHistory = [];
+                    if (addStockQty > 0 || lotVal) {
+                        initHistory.unshift({
+                            id: 'mov_' + Date.now(),
+                            date: nowDateStr,
+                            type: 'INGRESO',
+                            qty: addStockQty,
+                            prevStock: 0,
+                            newStock: addStockQty,
+                            lot: lotVal,
+                            user: actorName,
+                            obs: 'Ingreso inicial del producto'
+                        });
+                    }
                     const newProduct = {
                         id: Date.now().toString(),
                         name,
                         category: category || 'Sin categoría',
                         sku: sku,
                         price,
-                        stock: 0,
+                        stock: addStockQty,
+                        stockHistory: initHistory,
                         createdAt: new Date().toISOString()
                     };
                     products.push(newProduct);
                     saveProducts(products);
-                    showAlert(`¡Producto "${name}" [${sku}] guardado exitosamente!`, 'success');
-                    showSaveNotification('✅ Producto Guardado', `El artículo "${name}" [${sku}] (${formatCurrency(price)}) se guardó correctamente.`, 'success');
+                    showAlert(`¡Producto "${name}" [${sku}] guardado exitosamente! (Stock: ${addStockQty} u.)`, 'success');
+                    showSaveNotification('✅ Producto Guardado', `El artículo "${name}" [${sku}] (${formatCurrency(price)}) se guardó con ${addStockQty} u. en stock.`, 'success');
                 }
 
                 resetFormState();
@@ -10059,17 +10313,70 @@
                 });
             }
 
+            const opSecEl = document.getElementById('opSection');
+            const opMinimizeBtn = document.getElementById('opMinimizeBtn');
+            const opMaximizeBtn = document.getElementById('opMaximizeBtn');
+            const opCloseBtn = document.getElementById('opCloseBtn');
+
+            function setOpWindowMode(mode) {
+                if (!opSecEl) return;
+                opSecEl.classList.remove('op-fullscreen-mode', 'op-minimized-mode');
+                if (mode === 'FULLSCREEN') {
+                    opSecEl.classList.add('op-fullscreen-mode');
+                    if (opMinimizeBtn) opMinimizeBtn.style.display = 'inline-flex';
+                    if (opMaximizeBtn) opMaximizeBtn.style.display = 'none';
+                } else if (mode === 'MINIMIZED') {
+                    opSecEl.classList.add('op-minimized-mode');
+                    if (opMinimizeBtn) opMinimizeBtn.style.display = 'none';
+                    if (opMaximizeBtn) opMaximizeBtn.style.display = 'inline-flex';
+                } else {
+                    if (opMinimizeBtn) opMinimizeBtn.style.display = 'inline-flex';
+                    if (opMaximizeBtn) opMaximizeBtn.style.display = 'none';
+                }
+            }
+
+            if (opMinimizeBtn) {
+                opMinimizeBtn.addEventListener('click', () => {
+                    switchSection(lastNonCostosSectionId || 'agendaSection');
+                    setOpWindowMode('MINIMIZED');
+                });
+            }
+
+            if (opMaximizeBtn) {
+                opMaximizeBtn.addEventListener('click', () => {
+                    switchSection('opSection');
+                });
+            }
+
+            if (opCloseBtn) {
+                opCloseBtn.addEventListener('click', () => {
+                    setOpWindowMode('CLOSED');
+                    switchSection(lastNonCostosSectionId || 'agendaSection');
+                });
+            }
+
             function switchSection(targetId) {
                 if (targetId === 'catalogSection') targetId = 'databaseSection';
                 closeTaskModal();
 
-                if (targetId !== 'costosPreciosSection') {
+                if (targetId !== 'costosPreciosSection' && targetId !== 'opSection') {
                     lastNonCostosSectionId = targetId;
                     if (costosSecEl && costosSecEl.classList.contains('costos-fullscreen-mode')) {
                         setCostosWindowMode('CLOSED');
                     }
-                } else {
+                    if (opSecEl && opSecEl.classList.contains('op-fullscreen-mode')) {
+                        setOpWindowMode('CLOSED');
+                    }
+                } else if (targetId === 'costosPreciosSection') {
+                    if (opSecEl && opSecEl.classList.contains('op-fullscreen-mode')) {
+                        setOpWindowMode('CLOSED');
+                    }
                     setCostosWindowMode('FULLSCREEN');
+                } else if (targetId === 'opSection') {
+                    if (costosSecEl && costosSecEl.classList.contains('costos-fullscreen-mode')) {
+                        setCostosWindowMode('CLOSED');
+                    }
+                    setOpWindowMode('FULLSCREEN');
                 }
 
                 try {
@@ -13278,6 +13585,180 @@
             renderReports();
             renderUsersSection();
             updateLocalStorageStatusUI();
+
+            // ==========================================
+            // LÓGICA DE TRAZABILIDAD, INGRESO DE STOCK, LOTES Y REMITOS / FC (#productTraceabilityModal)
+            // ==========================================
+            const ptModal = document.getElementById('productTraceabilityModal');
+            const ptCloseModalBtn = document.getElementById('ptCloseModalBtn');
+            const ptModalTitle = document.getElementById('ptModalTitle');
+            const ptModalSubtitle = document.getElementById('ptModalSubtitle');
+            const ptCurrentStockBadge = document.getElementById('ptCurrentStockBadge');
+            const ptLiveCalculationBadge = document.getElementById('ptLiveCalculationBadge');
+            const ptMovementForm = document.getElementById('ptMovementForm');
+            const ptMoveType = document.getElementById('ptMoveType');
+            const ptMoveQty = document.getElementById('ptMoveQty');
+            const ptMoveLot = document.getElementById('ptMoveLot');
+            const ptMoveDate = document.getElementById('ptMoveDate');
+            const ptMoveObs = document.getElementById('ptMoveObs');
+            const ptHistoryCountBadge = document.getElementById('ptHistoryCountBadge');
+            const ptHistoryTableContainer = document.getElementById('ptHistoryTableContainer');
+            const ptHistoryTableBody = document.getElementById('ptHistoryTableBody');
+            const ptHistoryEmpty = document.getElementById('ptHistoryEmpty');
+
+            let activeTraceProductId = null;
+
+            function updatePtLiveCalculation() {
+                if (!activeTraceProductId || !ptLiveCalculationBadge) return;
+                const prod = getProducts().find(p => String(p.id) === String(activeTraceProductId));
+                const currentStock = prod ? (Number(prod.stock) || 0) : 0;
+                const qty = Math.max(0, parseInt(ptMoveQty ? ptMoveQty.value : '0', 10) || 0);
+                const isEgreso = ptMoveType && ptMoveType.value === 'EGRESO';
+                const result = isEgreso ? Math.max(0, currentStock - qty) : (currentStock + qty);
+                const sign = isEgreso ? '-' : '+';
+                ptLiveCalculationBadge.textContent = `Stock actual: ${currentStock} ${sign} ${qty} = Total: ${result}`;
+            }
+
+            function renderProductTraceabilityHistory(prod) {
+                if (!ptHistoryTableBody || !prod) return;
+                const currentStock = Number(prod.stock) || 0;
+                if (ptCurrentStockBadge) ptCurrentStockBadge.textContent = `${currentStock} u.`;
+                if (ptModalTitle) ptModalTitle.textContent = `📦 Trazabilidad: ${prod.name}`;
+                if (ptModalSubtitle) ptModalSubtitle.textContent = `SKU: ${prod.sku || 'S/C'} • Línea: ${prod.category || 'General'} • Historial de ingresos, lotes y remitos / FC`;
+
+                const hist = Array.isArray(prod.stockHistory) ? prod.stockHistory : [];
+                if (ptHistoryCountBadge) {
+                    ptHistoryCountBadge.textContent = `${hist.length} ${hist.length === 1 ? 'movimiento' : 'movimientos'}`;
+                }
+
+                ptHistoryTableBody.innerHTML = '';
+                if (hist.length === 0) {
+                    if (ptHistoryTableContainer) ptHistoryTableContainer.style.display = 'none';
+                    if (ptHistoryEmpty) ptHistoryEmpty.style.display = 'block';
+                    return;
+                }
+
+                if (ptHistoryTableContainer) ptHistoryTableContainer.style.display = 'block';
+                if (ptHistoryEmpty) ptHistoryEmpty.style.display = 'none';
+
+                hist.forEach(m => {
+                    const isEgreso = m.type === 'EGRESO';
+                    const typeBadge = isEgreso
+                        ? '<span class="badge-stage" style="background:#fee2e2; color:#dc2626; border:1px solid #fca5a5;">➖ Egreso</span>'
+                        : '<span class="badge-stage" style="background:#dcfce7; color:#166534; border:1px solid #86efac;">➕ Ingreso</span>';
+                    const qtyText = isEgreso ? `-${m.qty}` : `+${m.qty}`;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="white-space: nowrap; font-size: 0.78rem;">${escapeHTML(m.date || '-')}</td>
+                        <td>${typeBadge}</td>
+                        <td><strong style="color: ${isEgreso ? '#dc2626' : '#047857'};">${qtyText} u.</strong></td>
+                        <td><strong>${m.prevStock !== undefined ? `${m.prevStock} → ` : ''}${m.newStock !== undefined ? m.newStock : '-'} u.</strong></td>
+                        <td>${m.lot ? `<span class="sku-badge">${escapeHTML(m.lot)}</span>` : '-'}</td>
+                        <td style="font-size: 0.78rem;">${escapeHTML(m.user || 'Sistema')}</td>
+                        <td style="font-size: 0.78rem; color: #475569;">${escapeHTML(m.obs || '-')}</td>
+                    `;
+                    ptHistoryTableBody.appendChild(tr);
+                });
+            }
+
+            window.openProductStockModal = function(productId, focusMode = 'INGRESO') {
+                closeAllTaskDropdowns();
+                const prod = getProducts().find(p => String(p.id) === String(productId));
+                if (!prod || !ptModal) return;
+
+                activeTraceProductId = prod.id;
+                if (ptMovementForm) ptMovementForm.reset();
+                if (ptMoveType) ptMoveType.value = 'INGRESO';
+                if (ptMoveDate) ptMoveDate.value = new Date().toISOString().split('T')[0];
+
+                renderProductTraceabilityHistory(prod);
+                updatePtLiveCalculation();
+                ptModal.style.display = 'flex';
+
+                if (focusMode === 'INGRESO' && ptMoveQty) {
+                    setTimeout(() => ptMoveQty.focus(), 60);
+                }
+            };
+
+            function closeProductTraceabilityModal() {
+                if (ptModal) ptModal.style.display = 'none';
+                activeTraceProductId = null;
+            }
+
+            if (ptCloseModalBtn) ptCloseModalBtn.addEventListener('click', closeProductTraceabilityModal);
+            if (ptModal) {
+                ptModal.addEventListener('click', (e) => {
+                    if (e.target === ptModal) closeProductTraceabilityModal();
+                });
+            }
+            if (ptMoveQty) ptMoveQty.addEventListener('input', updatePtLiveCalculation);
+            if (ptMoveType) ptMoveType.addEventListener('change', updatePtLiveCalculation);
+
+            if (ptMovementForm) {
+                ptMovementForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    if (!activeTraceProductId) return;
+
+                    const qty = parseInt(ptMoveQty ? ptMoveQty.value : '0', 10) || 0;
+                    if (qty <= 0) {
+                        showSaveNotification('⚠️ Cantidad Inválida', 'Ingresá una cantidad mayor a 0 para registrar el movimiento.', 'warning');
+                        if (ptMoveQty) ptMoveQty.focus();
+                        return;
+                    }
+
+                    const products = getProducts();
+                    const idx = products.findIndex(p => String(p.id) === String(activeTraceProductId));
+                    if (idx === -1) return;
+
+                    const prevStock = Number(products[idx].stock) || 0;
+                    const moveType = ptMoveType ? ptMoveType.value : 'INGRESO';
+                    const newStock = moveType === 'EGRESO' ? Math.max(0, prevStock - qty) : (prevStock + qty);
+                    const lotVal = ptMoveLot ? ptMoveLot.value.trim() : '';
+                    const obsVal = ptMoveObs ? ptMoveObs.value.trim() : '';
+                    const dateVal = ptMoveDate && ptMoveDate.value
+                        ? `${formatDateAR(ptMoveDate.value)} ${new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`
+                        : (new Date().toLocaleDateString('es-AR') + ' ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }));
+                    const actorName = (typeof currentLoggedUser !== 'undefined' && currentLoggedUser)
+                        ? `${currentLoggedUser.firstName} ${currentLoggedUser.lastName} (@${currentLoggedUser.username})`
+                        : 'Sistema';
+
+                    const hist = Array.isArray(products[idx].stockHistory) ? [...products[idx].stockHistory] : [];
+                    hist.unshift({
+                        id: 'mov_' + Date.now() + '_' + Math.random().toString(36).substring(2, 5),
+                        date: dateVal,
+                        type: moveType,
+                        qty,
+                        prevStock,
+                        newStock,
+                        lot: lotVal,
+                        user: actorName,
+                        obs: obsVal
+                    });
+
+                    products[idx].stock = newStock;
+                    products[idx].stockHistory = hist;
+                    products[idx].updatedAt = new Date().toISOString();
+                    saveProducts(products);
+
+                    renderDatabase();
+                    renderProducts();
+                    renderSaleItems();
+                    renderStockControl();
+                    renderProductTraceabilityHistory(products[idx]);
+
+                    if (ptMovementForm) ptMovementForm.reset();
+                    if (ptMoveType) ptMoveType.value = 'INGRESO';
+                    if (ptMoveDate) ptMoveDate.value = new Date().toISOString().split('T')[0];
+                    updatePtLiveCalculation();
+
+                    const opLabel = moveType === 'EGRESO' ? `-${qty}` : `+${qty}`;
+                    showSaveNotification(
+                        '📦 Stock y Trazabilidad Guardados',
+                        `${products[idx].name}: ${prevStock} ${opLabel} = ${newStock} u.${lotVal ? ` (Lote: ${lotVal})` : ''}`,
+                        'success'
+                    );
+                });
+            }
 
             // RESTAURAR SECCIÓN Y SESIÓN ACTIVA (SI SE ACTUALIZA CON F5 NO SE CIERRA LA SESIÓN)
             let initialSection = 'agendaSection';
