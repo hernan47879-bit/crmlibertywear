@@ -126,7 +126,9 @@ window.LIBERTY = window.LIBERTY || {};
     const baseSizeCell = container.querySelector('#sizeCurveBaseCell');
     if (baseSizeCell) baseSizeCell.textContent = String(ev.baseUnits);
     const stockSizeCell = container.querySelector('#sizeCurveStockCell');
-    if (stockSizeCell) stockSizeCell.textContent = '+' + String(ev.stockCutUnits);
+    if (stockSizeCell) stockSizeCell.textContent = String(ev.stockCutUnits);
+    const realStockSizeCell = container.querySelector('#sizeCurveRealStockCell');
+    if (realStockSizeCell) realStockSizeCell.textContent = String(ev.realStockCutUnits);
     const totalSizeCell = container.querySelector('#sizeCurveTotalCell');
     if (totalSizeCell) totalSizeCell.textContent = String(ev.totalUnits);
     ns.SIZES.forEach(function (sz) {
@@ -234,12 +236,12 @@ window.LIBERTY = window.LIBERTY || {};
 
     html += '</div>'; // fin editor-two-col
 
-    // Curva de Talles Dinámica + Cortes para Stock
+    // Curva de Talles Dinámica + Pedido Stock + Corte Real Stock
     html += '<div class="card" style="margin-bottom:18px;">';
-    html += '  <div class="card-header"><div><h3>Curva de Talles Dinámica y Cortes para Stock</h3><div class="card-sub">Al modificar cantidades o sumar cortes para stock, se recalcula automáticamente la explosión de Materiales y Avíos (BOM)</div></div>';
+    html += '  <div class="card-header"><div><h3>Curva de Talles Dinámica y Control de Stock</h3><div class="card-sub">Al modificar cantidades de Pedido Cliente o Pedido Stock, se recalcula automáticamente la explosión de Materiales y Avíos (BOM)</div></div>';
     html += '    <div style="display:flex;gap:8px;align-items:center;">';
     if (ev.stockCutUnits > 0) {
-      html += '      <button type="button" class="btn btn-outline btn-sm" id="btnClearStockCuts">Limpiar Cortes Stock</button>';
+      html += '      <button type="button" class="btn btn-outline btn-sm" id="btnClearStockCuts">Limpiar Pedido Stock</button>';
     }
     html += '      <button type="button" class="btn btn-outline btn-sm" id="btnGoToBomFromCurve">Ver Explosión BOM &rarr;</button>';
     html += '    </div>';
@@ -247,14 +249,14 @@ window.LIBERTY = window.LIBERTY || {};
     html += '  <div class="card-body">';
     html += '    <div class="size-grid-wrap">';
     html += '      <table class="size-grid"><thead><tr>';
-    html += '<th style="text-align:left;min-width:140px;">Concepto</th>';
+    html += '<th style="text-align:left;min-width:160px;">Concepto</th>';
     ns.SIZES.forEach(function (sz) {
       html += '<th>' + esc(ns.SIZE_LABELS[sz]) + '</th>';
     });
     html += '<th class="total-col">TOTAL PRENDAS</th>';
     html += '      </tr></thead><tbody>';
     html += '      <tr>';
-    html += '        <td style="text-align:left;font-weight:700;font-size:12px;color:#0A192F;padding-left:10px;">Pedido Base</td>';
+    html += '        <td style="text-align:left;font-weight:700;font-size:12px;color:#0A192F;padding-left:10px;">PEDIDO CLIENTE</td>';
     ns.SIZES.forEach(function (sz) {
       const val = (order.sizeCurve && order.sizeCurve[sz]) || 0;
       html += '<td><input type="number" min="0" step="1" class="size-curve-input" data-size="' + sz + '" value="' + val + '"></td>';
@@ -262,12 +264,20 @@ window.LIBERTY = window.LIBERTY || {};
     html += '        <td class="total-cell" id="sizeCurveBaseCell" style="background:#F1F5F9;color:#0A192F;">' + ev.baseUnits + '</td>';
     html += '      </tr>';
     html += '      <tr style="background:#EFF6FF;">';
-    html += '        <td style="text-align:left;font-weight:700;font-size:12px;color:#1D4ED8;padding-left:10px;">+ Cortes para Stock</td>';
+    html += '        <td style="text-align:left;font-weight:700;font-size:12px;color:#1D4ED8;padding-left:10px;">PEDIDO STOCK</td>';
     ns.SIZES.forEach(function (sz) {
       const val = (order.stockCutCurve && order.stockCutCurve[sz]) || 0;
       html += '<td><input type="number" min="0" step="1" class="stock-cut-input" data-size="' + sz + '" value="' + val + '" style="border-color:#93C5FD;color:#1D4ED8;font-weight:700;"></td>';
     });
-    html += '        <td class="total-cell" id="sizeCurveStockCell" style="background:#DBEAFE;color:#1D4ED8;">+' + ev.stockCutUnits + '</td>';
+    html += '        <td class="total-cell" id="sizeCurveStockCell" style="background:#DBEAFE;color:#1D4ED8;">' + ev.stockCutUnits + '</td>';
+    html += '      </tr>';
+    html += '      <tr style="background:#ECFDF5;">';
+    html += '        <td style="text-align:left;font-weight:700;font-size:12px;color:#047857;padding-left:10px;">CORTE REAL STOCK</td>';
+    ns.SIZES.forEach(function (sz) {
+      const val = (order.realStockCutCurve && order.realStockCutCurve[sz]) || 0;
+      html += '<td><input type="number" min="0" step="1" class="real-stock-cut-input" data-size="' + sz + '" value="' + val + '" style="border-color:#6EE7B7;color:#047857;font-weight:700;"></td>';
+    });
+    html += '        <td class="total-cell" id="sizeCurveRealStockCell" style="background:#D1FAE5;color:#047857;">' + ev.realStockCutUnits + '</td>';
     html += '      </tr>';
     html += '      <tr class="row-total">';
     html += '        <td style="text-align:left;font-weight:800;font-size:12px;padding-left:10px;">TOTAL A CORTAR</td>';
@@ -801,7 +811,7 @@ window.LIBERTY = window.LIBERTY || {};
       });
     });
 
-    // Cortes para Stock (+)
+    // Pedido Stock
     container.querySelectorAll('.stock-cut-input').forEach(function (inp) {
       inp.addEventListener('input', function (e) {
         const sz = inp.getAttribute('data-size');
@@ -815,12 +825,26 @@ window.LIBERTY = window.LIBERTY || {};
       });
     });
 
+    // Corte Real Stock
+    container.querySelectorAll('.real-stock-cut-input').forEach(function (inp) {
+      inp.addEventListener('input', function (e) {
+        const sz = inp.getAttribute('data-size');
+        order.realStockCutCurve = order.realStockCutCurve || ns.Calculator.emptySizeMap(0);
+        order.realStockCutCurve[sz] = Math.max(0, parseInt(e.target.value, 10) || 0);
+        persist(order);
+        updateHeaderLive(container, order);
+      });
+      inp.addEventListener('change', function () {
+        render(container, order.id, 'corte');
+      });
+    });
+
     const btnClearStockCuts = container.querySelector('#btnClearStockCuts');
     if (btnClearStockCuts) {
       btnClearStockCuts.addEventListener('click', function () {
         order.stockCutCurve = ns.Calculator.emptySizeMap(0);
         persist(order);
-        ns.UI.showToast('Cortes para stock reiniciados a 0.', 'info');
+        ns.UI.showToast('Pedido Stock reiniciado a 0.', 'info');
         render(container, order.id, 'corte');
       });
     }

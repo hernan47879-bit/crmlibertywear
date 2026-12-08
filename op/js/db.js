@@ -7,7 +7,7 @@ window.LIBERTY = window.LIBERTY || {};
 (function (ns) {
   'use strict';
 
-  const STORAGE_KEY = 'liberty_wear_erp_r050_v1';
+  const STORAGE_KEY = 'liberty_wear_erp_r050_v2';
 
   function uid(prefix) {
     return (prefix || 'id') + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
@@ -26,15 +26,12 @@ window.LIBERTY = window.LIBERTY || {};
   }
 
   function buildInitialState() {
-    const stockCatalog = ns.createSeedStockCatalog();
-    const bomTemplates = ns.createSeedBomTemplates();
-    const orders = ns.createSeedOrders(bomTemplates);
     return {
-      version: 1,
-      nextOpSequence: 3,
-      orders: orders,
-      bomTemplates: bomTemplates,
-      stockCatalog: stockCatalog,
+      version: 2,
+      nextOpSequence: 1,
+      orders: [],
+      bomTemplates: [],
+      stockCatalog: [],
       settings: {
         companyName: 'LIBERTY WEAR',
         companySubtitle: 'Indumentaria Deportiva, Egresados y Urbana',

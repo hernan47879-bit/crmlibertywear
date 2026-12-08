@@ -71,6 +71,7 @@ window.LIBERTY = window.LIBERTY || {};
   function renderSizeCurveTable(order, totalUnits, cutBySize) {
     const baseUnits = ns.Calculator.getTotalUnits(order.sizeCurve);
     const stockCutUnits = ns.Calculator.getTotalUnits(order.stockCutCurve);
+    const realStockCutUnits = ns.Calculator.getTotalUnits(order.realStockCutCurve);
     const combinedCurve = ns.Calculator.getCombinedSizeCurve(order);
 
     let html = '<table class="r050-table">';
@@ -80,7 +81,7 @@ window.LIBERTY = window.LIBERTY || {};
     });
     html += '<th style="background:#0A192F;color:#fff;">TOTAL</th></tr></thead><tbody>';
 
-    html += '<tr><td class="label-cell">CANTIDAD PEDIDA</td>';
+    html += '<tr><td class="label-cell">PEDIDO CLIENTE</td>';
     ns.SIZES.forEach(function (sz) {
       const q = (order.sizeCurve && order.sizeCurve[sz]) || 0;
       html += '<td class="center mono-cell" style="font-size:9.5pt;">' + q + '</td>';
@@ -88,18 +89,27 @@ window.LIBERTY = window.LIBERTY || {};
     html += '<td class="center ' + (stockCutUnits > 0 ? 'mono-cell' : 'total-hl') + '" style="font-size:10pt;">' + baseUnits + '</td></tr>';
 
     if (stockCutUnits > 0) {
-      html += '<tr><td class="label-cell">+ CORTES STOCK</td>';
+      html += '<tr><td class="label-cell">PEDIDO STOCK</td>';
       ns.SIZES.forEach(function (sz) {
         const q = (order.stockCutCurve && order.stockCutCurve[sz]) || 0;
         html += '<td class="center mono-cell" style="font-size:9.5pt;">' + q + '</td>';
       });
-      html += '<td class="center mono-cell" style="font-size:9.5pt;">+' + stockCutUnits + '</td></tr>';
+      html += '<td class="center mono-cell" style="font-size:9.5pt;">' + stockCutUnits + '</td></tr>';
 
       html += '<tr><td class="label-cell">TOTAL A CORTAR</td>';
       ns.SIZES.forEach(function (sz) {
         html += '<td class="center mono-cell" style="font-weight:700;font-size:9.5pt;">' + (combinedCurve[sz] || 0) + '</td>';
       });
       html += '<td class="center total-hl" style="font-size:10pt;">' + totalUnits + '</td></tr>';
+    }
+
+    if (realStockCutUnits > 0) {
+      html += '<tr><td class="label-cell">CORTE REAL STOCK</td>';
+      ns.SIZES.forEach(function (sz) {
+        const q = (order.realStockCutCurve && order.realStockCutCurve[sz]) || 0;
+        html += '<td class="center mono-cell" style="font-size:9.5pt;">' + q + '</td>';
+      });
+      html += '<td class="center mono-cell" style="background:#ECFDF5;font-weight:700;font-size:9.5pt;">' + realStockCutUnits + '</td></tr>';
     }
 
     if (cutBySize) {

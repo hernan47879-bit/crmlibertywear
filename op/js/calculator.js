@@ -376,6 +376,7 @@ window.LIBERTY = window.LIBERTY || {};
     const combinedSizeCurve = getCombinedSizeCurve(order);
     const baseUnits = getTotalUnits(order.sizeCurve);
     const stockCutUnits = getTotalUnits(order.stockCutCurve);
+    const realStockCutUnits = getTotalUnits(order.realStockCutCurve);
     const totalUnits = getTotalUnits(combinedSizeCurve);
     const bom = explodeOrderBom(order, stockCatalog);
     const cutting = calculateCuttingMetrics(order, bom);
@@ -384,6 +385,7 @@ window.LIBERTY = window.LIBERTY || {};
     return {
       baseUnits: baseUnits,
       stockCutUnits: stockCutUnits,
+      realStockCutUnits: realStockCutUnits,
       combinedSizeCurve: combinedSizeCurve,
       totalUnits: totalUnits,
       bom: bom,
