@@ -295,6 +295,10 @@ app.use('/css', express.static(path.join(__dirname, 'css')));
 app.use('/js', express.static(path.join(__dirname, 'js')));
 app.use('/op', express.static(path.join(__dirname, 'op')));
 
+app.use('/op', (req, res) => {
+  res.status(404).send('Falta subir la carpeta /op al repositorio.');
+});
+
 app.get('/liberty-wear-logo.png', (req, res) => {
   res.sendFile(path.join(__dirname, 'liberty-wear-logo.png'));
 });

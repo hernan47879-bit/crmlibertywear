@@ -1,0 +1,350 @@
+/* ==========================================================================
+   LIBERTY WEAR — PLANILLA OFICIAL R. 050 - REV. 0 (3 PÁGINAS A4)
+   Estilos compartidos para Vista Previa Modal y @media print
+   ========================================================================== */
+
+#printRoot {
+  display: none;
+}
+
+.r050-preview-stage {
+  background: #334155;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+}
+
+.r050-page {
+  width: 210mm;
+  min-height: 287mm;
+  background: #FFFFFF;
+  color: #0A192F;
+  padding: 9mm 10mm;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 9pt;
+  line-height: 1.25;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  box-sizing: border-box;
+}
+
+/* Cajetín Encabezado Industrial */
+.r050-header-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 6px;
+  border: 1.5px solid #0A192F;
+}
+
+.r050-header-table td {
+  border: 1px solid #0A192F;
+  padding: 4px 7px;
+  vertical-align: middle;
+}
+
+.r050-brand-cell {
+  width: 24%;
+  background: #0A192F;
+  color: #FFFFFF;
+  text-align: center;
+}
+
+.r050-brand-cell .logo-main {
+  font-size: 13pt;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  line-height: 1.05;
+}
+
+.r050-brand-cell .logo-sub {
+  font-size: 6.5pt;
+  letter-spacing: 0.6px;
+  color: #CBD5E1;
+  margin-top: 2px;
+}
+
+.r050-title-cell {
+  width: 48%;
+  text-align: center;
+  background: #F8FAFC;
+}
+
+.r050-title-cell .doc-title {
+  font-size: 12pt;
+  font-weight: 900;
+  color: #0A192F;
+  letter-spacing: 0.4px;
+}
+
+.r050-title-cell .doc-subtitle {
+  font-size: 8.5pt;
+  font-weight: 700;
+  color: #2563EB;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+.r050-meta-cell {
+  width: 28%;
+  padding: 0 !important;
+}
+
+.r050-meta-inner {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 7.5pt;
+}
+
+.r050-meta-inner td {
+  border: none;
+  border-bottom: 1px solid #CBD5E1;
+  padding: 2.5px 6px;
+}
+
+.r050-meta-inner tr:last-child td {
+  border-bottom: none;
+}
+
+.r050-meta-inner td.k {
+  font-weight: 700;
+  color: #475569;
+  width: 48%;
+}
+
+.r050-meta-inner td.v {
+  font-weight: 800;
+  color: #0A192F;
+  text-align: right;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+}
+
+/* Secciones */
+.r050-sec-title {
+  background: #0A192F;
+  color: #FFFFFF;
+  font-size: 8pt;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  padding: 3.5px 7px;
+  margin-top: 6px;
+  margin-bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.r050-sec-title span.sub {
+  font-weight: 500;
+  font-size: 7pt;
+  color: #CBD5E1;
+}
+
+/* Tablas técnicas R. 050 */
+.r050-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 5px;
+  font-size: 8pt;
+}
+
+.r050-table th, .r050-table td {
+  border: 1px solid #475569;
+  padding: 3.5px 5px;
+  vertical-align: middle;
+}
+
+.r050-table th {
+  background: #E2E8F0;
+  color: #0A192F;
+  font-weight: 800;
+  font-size: 7.2pt;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.r050-table th.left, .r050-table td.left { text-align: left; }
+.r050-table th.right, .r050-table td.right { text-align: right; }
+.r050-table th.center, .r050-table td.center { text-align: center; }
+
+.r050-table td.label-cell {
+  background: #F1F5F9;
+  font-weight: 700;
+  color: #334155;
+  font-size: 7.2pt;
+  text-transform: uppercase;
+  width: 14%;
+}
+
+.r050-table td.val-cell {
+  font-weight: 700;
+  color: #0A192F;
+}
+
+.r050-table td.mono-cell {
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-weight: 700;
+}
+
+.r050-table td.total-hl {
+  background: #DBEAFE;
+  color: #0A192F;
+  font-weight: 900;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+}
+
+.r050-table tr.total-row td {
+  background: #0A192F;
+  color: #FFFFFF;
+  font-weight: 800;
+  font-family: 'JetBrains Mono', Consolas, monospace;
+}
+
+/* Geometral */
+.r050-sketch-wrap {
+  border: 1px solid #475569;
+  border-top: none;
+  padding: 6px;
+  text-align: center;
+  background: #FFFFFF;
+  min-height: 54mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 5px;
+}
+
+.r050-sketch-wrap.compact {
+  min-height: 30mm;
+  padding: 4px;
+}
+
+.r050-sketch-wrap img {
+  max-width: 100%;
+  max-height: 52mm;
+  object-fit: contain;
+}
+
+.r050-sketch-wrap.compact img {
+  max-height: 28mm;
+}
+
+.r050-sketch-caption {
+  font-size: 7.2pt;
+  color: #475569;
+  margin-top: 3px;
+  font-style: italic;
+}
+
+/* Bloque Novedades */
+.r050-notes-box {
+  border: 1px solid #475569;
+  border-top: none;
+  padding: 6px 8px;
+  min-height: 18mm;
+  background: #FFFDF5;
+  font-size: 8pt;
+  white-space: pre-wrap;
+  margin-bottom: 5px;
+}
+
+/* Firmas */
+.r050-signatures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 4px;
+}
+
+.r050-sig-box {
+  border-top: 1px solid #0A192F;
+  padding-top: 4px;
+  text-align: center;
+  font-size: 7.2pt;
+  font-weight: 700;
+  color: #334155;
+  margin-top: 16px;
+}
+
+.r050-sig-box span {
+  display: block;
+  font-weight: 400;
+  font-size: 6.5pt;
+  color: #64748B;
+}
+
+.r050-page-footer {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px solid #CBD5E1;
+  display: flex;
+  justify-content: space-between;
+  font-size: 6.8pt;
+  color: #64748B;
+}
+
+.r050-tag {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 6.8pt;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.r050-tag.ok { background: #D1FAE5; color: #065F46; }
+.r050-tag.warn { background: #FEF3C7; color: #92400E; }
+.r050-tag.bad { background: #FEE2E2; color: #991B1B; }
+.r050-tag.na { background: #F1F5F9; color: #64748B; }
+.r050-tag.proc { background: #DBEAFE; color: #1E40AF; }
+
+/* ==========================================================================
+   MEDIA PRINT — SALIDA OFICIAL A4 3 PÁGINAS EXACTAS
+   ========================================================================== */
+@page {
+  size: A4 portrait;
+  margin: 6mm;
+}
+
+@media print {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .app-shell,
+  .modal-backdrop,
+  .toast-container,
+  .sidebar-overlay {
+    display: none !important;
+  }
+
+  #printRoot {
+    display: block !important;
+  }
+
+  #printRoot .r050-page {
+    width: 100% !important;
+    min-height: 280mm !important;
+    padding: 3mm 4mm !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  #printRoot .r050-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
