@@ -1,0 +1,3124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIBERTY WEAR | Gestión de Costos y Precios</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: {
+              950: '#0A192F',
+              900: '#0F2547',
+              800: '#1E3A8A',
+              700: '#1D4ED8'
+            },
+            surface: '#F8FAFC'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+/* LIBERTY WEAR - Custom Styles */
+:root {
+  --navy-deep: #0A192F;
+  --navy-corp: #1E3A8A;
+  --surface-card: #F8FAFC;
+  --emerald-accent: #10B981;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background-color: #F1F5F9;
+  color: #0F172A;
+}
+
+/* Tabular numbers for clean financial alignment */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Active tab indicator */
+.nav-tab {
+  position: relative;
+  transition: all 0.18s ease;
+}
+.nav-tab.active {
+  background-color: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+.nav-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 12px;
+  right: 12px;
+  height: 3px;
+  background-color: #10B981;
+  border-radius: 3px 3px 0 0;
+}
+
+/* Smooth fade-in for sections */
+.tab-panel {
+  animation: fadeIn 0.18s ease-out;
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Toast notification */
+.toast-enter {
+  animation: toastSlide 0.22s ease-out;
+}
+@keyframes toastSlide {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Embedded mode inside CRM (?embed=1) */
+body.embed-mode header .brand-block {
+  display: none;
+}
+body.embed-mode header {
+  box-shadow: none;
+}
+
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-gradient-to-b from-slate-100 via-slate-100 to-slate-50 text-slate-900 antialiased">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-navy-950/95 backdrop-blur-md text-white shadow-lg sticky top-0 z-40 border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between py-2.5 lg:py-0 lg:h-16 gap-2.5">
+        <!-- Brand -->
+        <div class="brand-block flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-navy-800 to-emerald-500 flex items-center justify-center font-extrabold text-sm tracking-wider shadow-md border border-white/20 shrink-0">
+              LW
+            </div>
+            <div class="whitespace-nowrap">
+              <span class="font-extrabold tracking-wide text-base text-white block leading-tight">
+                LIBERTY WEAR
+              </span>
+              <span class="text-[10px] text-emerald-300/90 tracking-widest uppercase font-semibold block">
+                Costos &amp; Pricing
+              </span>
+            </div>
+          </div>
+          <!-- Mobile Backup Buttons -->
+          <div class="flex lg:hidden items-center gap-1.5">
+            <button type="button" onclick="LibertyApp.exportBackup()" title="Exportar JSON" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium whitespace-nowrap">
+              Exportar
+            </button>
+            <button type="button" onclick="LibertyApp.triggerImport()" title="Importar JSON" class="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium whitespace-nowrap">
+              Importar
+            </button>
+          </div>
+        </div>
+
+        <!-- 3 Main Navigation Tabs -->
+        <nav class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 shrink-0" aria-label="Navegación principal">
+          <button type="button" data-tab="quoter" class="nav-tab active px-3 py-2 lg:py-4 text-xs sm:text-sm font-semibold text-slate-200 hover:text-white rounded-t-lg whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+            <span>Cotizador</span>
+          </button>
+          <button type="button" data-tab="master" class="nav-tab px-3 py-2 lg:py-4 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white rounded-t-lg whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+            <span>Base de Insumos</span>
+          </button>
+          <button type="button" data-tab="catalog" class="nav-tab px-3 py-2 lg:py-4 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white rounded-t-lg whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+            <span>Catálogo</span>
+            <span id="navCatalogBadge" class="ml-0.5 px-1.5 py-0.5 text-[11px] rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 tabular-nums">0</span>
+          </button>
+          <button type="button" data-tab="suppliers" class="nav-tab px-3 py-2 lg:py-4 text-xs sm:text-sm font-semibold text-slate-300 hover:text-white rounded-t-lg whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-yellow-400 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+            <span>Proveedores</span>
+            <span id="navSuppliersBadge" class="ml-0.5 px-1.5 py-0.5 text-[11px] rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 tabular-nums">0</span>
+          </button>
+        </nav>
+
+        <!-- Desktop USD Rate & JSON Backup Controls -->
+        <div class="hidden lg:flex items-center gap-2 shrink-0 whitespace-nowrap">
+          <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-xs">
+            <span class="font-bold text-emerald-300">USD $</span>
+            <input id="navUsdRate" type="number" min="1" step="10" title="Cotización Dólar Manual (ARS)" class="w-16 bg-transparent text-white font-bold tabular-nums focus:outline-none border-b border-emerald-400/40 focus:border-emerald-300 text-right" />
+          </div>
+          <button type="button" onclick="LibertyApp.exportBackup()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-slate-100 transition flex items-center gap-1.5 border border-white/10 whitespace-nowrap">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            Exportar
+          </button>
+          <button type="button" onclick="LibertyApp.triggerImport()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium text-slate-100 transition flex items-center gap-1.5 border border-white/10 whitespace-nowrap">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            Importar
+          </button>
+          <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: COTIZADOR / ARMADOR DE COSTOS                                -->
+    <!-- =================================================================== -->
+    <section id="tab-quoter" class="tab-panel">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-navy-950 tracking-tight">Cotizador / Armador de Costos</h1>
+          <p class="text-sm text-slate-500">Armá la receta de la prenda y visualizá costos y precios sugeridos en tiempo real.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="editingModeBadge" class="hidden px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+            Editando prenda del catálogo
+          </span>
+          <button type="button" onclick="LibertyApp.resetQuoter()" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-sm transition">
+            Limpiar / Nueva Prenda
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT COLUMN: INTERACTIVE FORM -->
+        <div class="lg:col-span-7 xl:col-span-8 space-y-5">
+
+          <!-- BLOCK 1: Datos de la Prenda -->
+          <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-200/90 overflow-hidden">
+            <div class="bg-gradient-to-r from-slate-50 to-white px-5 py-3.5 border-b border-slate-200/80 flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center shadow-xs">1</span>
+              <h2 class="font-bold text-navy-950 text-sm sm:text-base">Datos de la Prenda</h2>
+            </div>
+            <div class="p-5 grid grid-cols-1 sm:grid-cols-12 gap-4">
+              <div class="sm:col-span-5">
+                <label for="qName" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Nombre del artículo</label>
+                <input id="qName" type="text" placeholder="Ej. Camiseta Titular Sublimada" class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="qLine" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Línea</label>
+                <select id="qLine" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                  <option value="Deportivo">Deportivo</option>
+                  <option value="Egresados">Egresados</option>
+                  <option value="Urbano">Urbano</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="qBatchQty" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Lote (u.)</label>
+                <input id="qBatchQty" type="number" min="1" step="1" value="1" class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-navy-800" />
+              </div>
+              <div class="sm:col-span-2">
+                <label for="qQuoteCurrency" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Moneda</label>
+                <select id="qQuoteCurrency" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-semibold focus:outline-none focus:ring-2 focus:ring-navy-800">
+                  <option value="ARS">ARS ($)</option>
+                  <option value="USD">USD (U$S)</option>
+                </select>
+              </div>
+              <div class="sm:col-span-12">
+                <label for="qSupplier" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Proveedor del Producto Terminado (Opcional)</label>
+                <select id="qSupplier" class="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-800"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- BLOCK 2: Tejido (hasta 50 ítems) -->
+          <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-200/90 overflow-hidden">
+            <div class="bg-gradient-to-r from-slate-50 to-white px-5 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center shadow-xs">2</span>
+                <h2 class="font-bold text-navy-950 text-sm sm:text-base">Tejido</h2>
+                <span id="qFabricsCountBadge" class="text-[11px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full tabular-nums">0/50</span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span id="qFabricSubtotalBadge" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full tabular-nums">
+                  Subtotal: $ 0,00
+                </span>
+                <button type="button" id="btnAddFabric" onclick="LibertyApp.addFabricRow()" class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-900 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold transition flex items-center gap-1 shadow-sm whitespace-nowrap">
+                  <span class="text-sm font-bold leading-none">+</span> Agregar Tejido
+                </button>
+              </div>
+            </div>
+            <div class="p-4 sm:p-5">
+              <div id="qFabricsList" class="space-y-3"></div>
+              <p id="qFabricsEmpty" class="text-center text-xs text-slate-400 py-3 px-4 bg-slate-50/70 border border-dashed border-slate-200 rounded-xl">
+                Sin tejidos cargados — tocá <strong>+ Agregar Tejido</strong> para sumar un renglón.
+              </p>
+            </div>
+          </div>
+
+          <!-- BLOCK 3: Avíos e Insumos (hasta 50 ítems) -->
+          <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-200/90 overflow-hidden">
+            <div class="bg-gradient-to-r from-slate-50 to-white px-5 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center shadow-xs">3</span>
+                <h2 class="font-bold text-navy-950 text-sm sm:text-base">Avíos e Insumos</h2>
+                <span id="qTrimsCountBadge" class="text-[11px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full tabular-nums">0/50</span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span id="qTrimsSubtotalBadge" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full tabular-nums">
+                  Subtotal: $ 0,00
+                </span>
+                <button type="button" id="btnAddTrim" onclick="LibertyApp.addTrimRow()" class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-900 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold transition flex items-center gap-1 shadow-sm whitespace-nowrap">
+                  <span class="text-sm font-bold leading-none">+</span> Agregar Avío
+                </button>
+              </div>
+            </div>
+            <div class="p-4 sm:p-5">
+              <div id="qTrimsList" class="space-y-2.5"></div>
+              <p id="qTrimsEmpty" class="text-center text-xs text-slate-400 py-3 px-4 bg-slate-50/70 border border-dashed border-slate-200 rounded-xl">
+                Sin avíos cargados — tocá <strong>+ Agregar Avío</strong> para sumar un renglón.
+              </p>
+            </div>
+          </div>
+
+          <!-- BLOCK 4: Mano de Obra (Talleres) (hasta 50 ítems) -->
+          <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-200/90 overflow-hidden">
+            <div class="bg-gradient-to-r from-slate-50 to-white px-5 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center shadow-xs">4</span>
+                <h2 class="font-bold text-navy-950 text-sm sm:text-base">Mano de Obra (Talleres)</h2>
+                <span id="qLaborCountBadge" class="text-[11px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full tabular-nums">0/50</span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span id="qLaborSubtotalBadge" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full tabular-nums">
+                  Subtotal: $ 0,00
+                </span>
+                <button type="button" id="btnAddLabor" onclick="LibertyApp.addLaborRow()" class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-900 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold transition flex items-center gap-1 shadow-sm whitespace-nowrap">
+                  <span class="text-sm font-bold leading-none">+</span> Agregar Taller
+                </button>
+              </div>
+            </div>
+            <div class="p-4 sm:p-5">
+              <div id="qLaborList" class="space-y-2.5"></div>
+              <p id="qLaborEmpty" class="text-center text-xs text-slate-400 py-3 px-4 bg-slate-50/70 border border-dashed border-slate-200 rounded-xl">
+                Sin mano de obra cargada — tocá <strong>+ Agregar Taller</strong> para sumar corte, confección o estampado.
+              </p>
+            </div>
+          </div>
+
+          <!-- BLOCK 5: Logística (hasta 50 ítems) -->
+          <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-200/90 overflow-hidden">
+            <div class="bg-gradient-to-r from-slate-50 to-white px-5 py-3.5 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-navy-800 text-white text-xs font-bold flex items-center justify-center shadow-xs">5</span>
+                <h2 class="font-bold text-navy-950 text-sm sm:text-base">Logística</h2>
+                <span id="qLogisticsCountBadge" class="text-[11px] font-semibold text-slate-500 bg-slate-200/70 px-2 py-0.5 rounded-full tabular-nums">0/50</span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span id="qLogisticsSubtotalBadge" class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full tabular-nums">
+                  Por prenda: $ 0,00
+                </span>
+                <button type="button" id="btnAddLogistics" onclick="LibertyApp.addLogisticsRow()" class="px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-900 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-semibold transition flex items-center gap-1 shadow-sm whitespace-nowrap">
+                  <span class="text-sm font-bold leading-none">+</span> Agregar Logística
+                </button>
+              </div>
+            </div>
+            <div class="p-4 sm:p-5">
+              <div id="qLogisticsList" class="space-y-2.5"></div>
+              <p id="qLogisticsEmpty" class="text-center text-xs text-slate-400 py-3 px-4 bg-slate-50/70 border border-dashed border-slate-200 rounded-xl">
+                Sin logística cargada — tocá <strong>+ Agregar Logística</strong> para sumar fletes o traslados.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: LIVE TICKET SIDEBAR -->
+        <aside class="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20">
+          <div class="bg-white rounded-2xl shadow-lg shadow-navy-950/10 border border-slate-200/90 overflow-hidden">
+            <!-- Ticket Header -->
+            <div class="bg-gradient-to-r from-navy-950 via-navy-900 to-navy-800 text-white px-5 py-4 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] uppercase tracking-widest text-emerald-400 font-bold block">Ticket en Vivo</span>
+                <h3 class="text-base font-bold leading-tight">Resumen de Costos y Precios</h3>
+              </div>
+              <span id="ticketBatchTag" class="text-xs bg-white/15 border border-white/15 px-2.5 py-1 rounded-lg font-semibold tabular-nums">Lote: 1 u.</span>
+            </div>
+
+            <div class="p-5 space-y-5">
+              <!-- Cost Breakdown Rows -->
+              <div class="space-y-2 text-sm">
+                <div class="flex justify-between items-center text-slate-600">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-navy-800"></span>Tejido (c/ merma)</span>
+                  <span id="tCostFabric" class="font-semibold text-slate-900 tabular-nums">$ 0,00</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-600">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>Avíos</span>
+                  <span id="tCostTrims" class="font-semibold text-slate-900 tabular-nums">$ 0,00</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-600">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Corte</span>
+                  <span id="tCostCorte" class="font-semibold text-slate-900 tabular-nums">$ 0,00</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-600">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>Mano de Obra</span>
+                  <span id="tCostLabor" class="font-semibold text-slate-900 tabular-nums">$ 0,00</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-600">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>Logística</span>
+                  <span id="tCostLogistics" class="font-semibold text-slate-900 tabular-nums">$ 0,00</span>
+                </div>
+              </div>
+
+              <!-- Stacked Percentage Bar -->
+              <div>
+                <div class="h-3 w-full rounded-full overflow-hidden flex bg-slate-100" id="tBreakdownBar">
+                  <div id="barFabric" class="bg-navy-800 transition-all duration-300" style="width: 0%"></div>
+                  <div id="barTrims" class="bg-sky-500 transition-all duration-300" style="width: 0%"></div>
+                  <div id="barCorte" class="bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+                  <div id="barLabor" class="bg-indigo-500 transition-all duration-300" style="width: 0%"></div>
+                  <div id="barLogistics" class="bg-slate-400 transition-all duration-300" style="width: 0%"></div>
+                </div>
+                <div id="tBreakdownLegend" class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500 tabular-nums"></div>
+              </div>
+
+              <!-- Total Unit Cost -->
+              <div class="bg-surface rounded-xl p-4 border border-slate-200 flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider block">Costo Total Unitario</span>
+                  <span class="text-[11px] text-slate-400">Costo neto de producción</span>
+                </div>
+                <div class="text-right">
+                  <span id="tTotalUnitCost" class="text-2xl font-extrabold text-navy-950 tabular-nums block">$ 0,00</span>
+                  <span id="tTotalUnitCostUsd" class="hidden text-xs font-bold text-emerald-700 tabular-nums">U$S 0,00</span>
+                </div>
+              </div>
+
+              <!-- Automated Selling Prices -->
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Precios de Venta Sugeridos</h4>
+                  <span id="tUsdRefTag" class="hidden text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full tabular-nums">USD = $ 0,00</span>
+                </div>
+
+                <!-- Minorista / Tiendanube -->
+                <div class="rounded-xl border border-emerald-200 border-l-4 border-l-emerald-500 bg-emerald-50/50 p-3.5 shadow-2xs">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-navy-950">Minorista / Tiendanube</span>
+                    <div class="text-right">
+                      <span id="tPriceRetail" class="text-lg font-extrabold text-emerald-700 tabular-nums block">$ 0,00</span>
+                      <span id="tPriceRetailUsd" class="hidden text-[11px] font-bold text-emerald-800 tabular-nums">U$S 0,00</span>
+                    </div>
+                  </div>
+                  <div class="mt-1 flex items-center justify-between text-[11px] text-emerald-800 tabular-nums">
+                    <span id="tProfitRetail">Ganancia neta: $ 0,00 (0%)</span>
+                    <span id="tFeeRetail" class="text-slate-500">Comisión: $ 0,00</span>
+                  </div>
+                </div>
+
+                <!-- Consumidor Final -->
+                <div class="rounded-xl border border-slate-200 border-l-4 border-l-navy-800 bg-surface p-3.5 shadow-2xs">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-navy-950">Consumidor Final</span>
+                    <div class="text-right">
+                      <span id="tPriceEgresados" class="text-lg font-extrabold text-navy-800 tabular-nums block">$ 0,00</span>
+                      <span id="tPriceEgresadosUsd" class="hidden text-[11px] font-bold text-navy-700 tabular-nums">U$S 0,00</span>
+                    </div>
+                  </div>
+                  <div class="mt-1 flex items-center justify-between text-[11px] text-emerald-700 font-medium tabular-nums">
+                    <span id="tProfitEgresados">Ganancia neta: $ 0,00 (0%)</span>
+                  </div>
+                </div>
+
+                <!-- Mayorista / Clubes -->
+                <div class="rounded-xl border border-slate-200 border-l-4 border-l-slate-700 bg-surface p-3.5 shadow-2xs">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-navy-950">Mayorista / Clubes</span>
+                    <div class="text-right">
+                      <span id="tPriceWholesale" class="text-lg font-extrabold text-navy-950 tabular-nums block">$ 0,00</span>
+                      <span id="tPriceWholesaleUsd" class="hidden text-[11px] font-bold text-slate-600 tabular-nums">U$S 0,00</span>
+                    </div>
+                  </div>
+                  <div class="mt-1 flex items-center justify-between text-[11px] text-emerald-700 font-medium tabular-nums">
+                    <span id="tProfitWholesale">Ganancia neta: $ 0,00 (0%)</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Save CTA -->
+              <div class="pt-1 space-y-2">
+                <button type="button" onclick="LibertyApp.saveCurrentGarment()" id="btnSaveGarment" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                  <span id="btnSaveGarmentLabel">Guardar Prenda en el Catálogo</span>
+                </button>
+                <button type="button" id="btnDuplicateNew" onclick="LibertyApp.saveCurrentGarment(true)" class="hidden w-full py-2 px-4 rounded-xl bg-navy-800 hover:bg-navy-900 text-white font-semibold text-xs transition">
+                  Guardar como Nueva Variante
+                </button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: BASE DE INSUMOS Y PRECIOS                                    -->
+    <!-- =================================================================== -->
+    <section id="tab-master" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-navy-950 tracking-tight">Base de Insumos y Precios</h1>
+          <p class="text-sm text-slate-500">Configuración maestra. Cada cambio actualiza automáticamente todas las prendas del catálogo.</p>
+        </div>
+        <button type="button" onclick="LibertyApp.confirmResetDefaults()" class="px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-xs font-semibold text-slate-600 transition self-start sm:self-auto">
+          Restaurar Valores Iniciales
+        </button>
+      </div>
+
+      <!-- 0. Cotización Dólar Manual -->
+      <div class="bg-white rounded-xl shadow-sm border border-emerald-200 overflow-hidden">
+        <div class="bg-gradient-to-r from-navy-950 to-navy-800 text-white px-5 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-sm sm:text-base flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-emerald-500 text-white text-xs font-extrabold">USD → ARS</span>
+              Cotización Dólar Manual
+            </h2>
+            <p class="text-xs text-slate-300">Todos los tejidos, avíos y productos cotizados en dólares se convierten automáticamente a pesos con este valor.</p>
+          </div>
+          <div class="flex items-center gap-2 bg-white/10 px-3.5 py-2 rounded-xl border border-white/20">
+            <span class="text-xs font-bold text-emerald-300 whitespace-nowrap">1 USD = $</span>
+            <input id="sUsdRate" type="number" min="1" step="10" class="w-28 rounded-lg border border-white/30 bg-white px-3 py-1.5 text-base font-extrabold text-navy-950 tabular-nums focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            <span class="text-xs font-semibold text-slate-200">ARS</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Reglas de Márgenes y Canales de Venta (Global Config) -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-navy-950 text-white px-5 py-3.5 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-sm sm:text-base">Reglas de Márgenes, Merma y Canales de Venta</h2>
+            <p class="text-xs text-slate-300">Parámetros globales aplicados en el cotizador y catálogo</p>
+          </div>
+          <span class="text-[11px] bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-1 rounded-full font-semibold">Auto-guardado</span>
+        </div>
+        <div class="p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-surface p-3.5 rounded-lg border border-slate-200">
+            <label for="sWastePct" class="block text-xs font-semibold text-slate-600 mb-1">Merma / Desperdicio (%)</label>
+            <input id="sWastePct" type="number" min="0" max="100" step="0.5" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-bold tabular-nums bg-white" />
+            <span class="text-[11px] text-slate-400 mt-1 block">Por defecto en telas</span>
+          </div>
+          <div class="bg-surface p-3.5 rounded-lg border border-slate-200">
+            <label for="sRetailMargin" class="block text-xs font-semibold text-slate-600 mb-1">Margen Minorista (%)</label>
+            <input id="sRetailMargin" type="number" min="0" step="1" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-bold text-emerald-700 tabular-nums bg-white" />
+            <span class="text-[11px] text-slate-400 mt-1 block">Sobre costo unitario</span>
+          </div>
+          <div class="bg-surface p-3.5 rounded-lg border border-slate-200">
+            <label for="sPlatformFee" class="block text-xs font-semibold text-slate-600 mb-1">Comisión Tiendanube (%)</label>
+            <input id="sPlatformFee" type="number" min="0" max="90" step="0.5" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-bold tabular-nums bg-white" />
+            <span class="text-[11px] text-slate-400 mt-1 block">Pasarela / plataforma</span>
+          </div>
+          <div class="bg-surface p-3.5 rounded-lg border border-slate-200">
+            <label for="sEgresadosMargin" class="block text-xs font-semibold text-slate-600 mb-1">Margen Consumidor Final (%)</label>
+            <input id="sEgresadosMargin" type="number" min="0" step="1" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-bold text-navy-800 tabular-nums bg-white" />
+            <span class="text-[11px] text-slate-400 mt-1 block">Venta directa / consumidor final</span>
+          </div>
+          <div class="bg-surface p-3.5 rounded-lg border border-slate-200">
+            <label for="sWholesaleMargin" class="block text-xs font-semibold text-slate-600 mb-1">Margen Mayorista (%)</label>
+            <input id="sWholesaleMargin" type="number" min="0" step="1" class="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-bold text-navy-950 tabular-nums bg-white" />
+            <span class="text-[11px] text-slate-400 mt-1 block">Clubes / revendedores</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. Tejidos (Telas) -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-surface px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-navy-950 text-base">1. Tejidos (Telas)</h2>
+            <p class="text-xs text-slate-500">El Precio por Metro se calcula automáticamente (Precio/Kg ÷ Rinde)</p>
+          </div>
+          <button type="button" onclick="LibertyApp.openMasterModal('fabric')" class="px-3.5 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold transition shadow-sm">
+            + Nuevo Tejido
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Nombre del Tejido</th>
+                <th class="px-4 py-3 font-semibold text-right">Ancho Rollo (m)</th>
+                <th class="px-4 py-3 font-semibold text-right">Rinde (m/kg)</th>
+                <th class="px-4 py-3 font-semibold text-right">Precio / Kg ($)</th>
+                <th class="px-4 py-3 font-semibold text-right text-navy-800">Precio / Metro ($)</th>
+                <th class="px-5 py-3 font-semibold text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tableFabricsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 2. Avíos -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-surface px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-navy-950 text-base">2. Avíos</h2>
+            <p class="text-xs text-slate-500">Cierres, cordones, rib, etiquetas, bolsas e insumos</p>
+          </div>
+          <button type="button" onclick="LibertyApp.openMasterModal('trim')" class="px-3.5 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold transition shadow-sm">
+            + Nuevo Avío
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Nombre del Avío</th>
+                <th class="px-4 py-3 font-semibold">Unidad de Medida</th>
+                <th class="px-4 py-3 font-semibold text-right">Precio Unitario ($)</th>
+                <th class="px-5 py-3 font-semibold text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tableTrimsBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3. Corte y Mano de Obra -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-surface px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-navy-950 text-base">3. Corte y Mano de Obra (Talleres)</h2>
+            <p class="text-xs text-slate-500">Tarifario base reutilizable por operación o prenda</p>
+          </div>
+          <button type="button" onclick="LibertyApp.openMasterModal('labor')" class="px-3.5 py-2 rounded-lg bg-navy-800 hover:bg-navy-900 text-white text-xs font-semibold transition shadow-sm">
+            + Nueva Tarifa
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-200">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Operación / Prenda</th>
+                <th class="px-4 py-3 font-semibold">Categoría</th>
+                <th class="px-4 py-3 font-semibold text-right">Costo por Prenda ($)</th>
+                <th class="px-5 py-3 font-semibold text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tableLaborBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: CATÁLOGO DE PRENDAS GUARDADAS                                -->
+    <!-- =================================================================== -->
+    <section id="tab-catalog" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-navy-950 tracking-tight">Catálogo de Prendas Guardadas</h1>
+          <p class="text-sm text-slate-500">Todos los costos y precios se recalculan automáticamente según la Base de Insumos vigente.</p>
+        </div>
+        <button type="button" onclick="LibertyApp.switchTab('quoter')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition self-start md:self-auto">
+          + Cotizar Nueva Prenda
+        </button>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input id="catalogSearch" type="text" placeholder="Buscar prenda o tejido..." class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+        </div>
+        <div class="flex items-center gap-2 flex-wrap" id="catalogLineFilters">
+          <button type="button" data-line="Todas" class="filter-line-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-950 text-white transition">Todas</button>
+          <button type="button" data-line="Deportivo" class="filter-line-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Deportivo</button>
+          <button type="button" data-line="Egresados" class="filter-line-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Egresados</button>
+          <button type="button" data-line="Urbano" class="filter-line-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Urbano</button>
+        </div>
+      </div>
+
+      <!-- Catalog Table -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-navy-950 text-xs uppercase text-slate-200">
+              <tr>
+                <th class="px-5 py-3.5 font-semibold">Prenda / Línea</th>
+                <th class="px-4 py-3.5 font-semibold">Tejido Principal</th>
+                <th class="px-4 py-3.5 font-semibold text-right">Costo Unitario</th>
+                <th class="px-4 py-3.5 font-semibold text-right text-emerald-300">Minorista / TN</th>
+                <th class="px-4 py-3.5 font-semibold text-right">Consumidor Final</th>
+                <th class="px-4 py-3.5 font-semibold text-right">Mayorista / Clubes</th>
+                <th class="px-5 py-3.5 font-semibold text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tableCatalogBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+        <div id="catalogEmptyState" class="hidden py-12 text-center text-slate-400">
+          <p class="text-sm font-medium">No se encontraron prendas que coincidan con tu búsqueda.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: PROVEEDORES Y PRODUCTOS ASOCIADOS                            -->
+    <!-- =================================================================== -->
+    <section id="tab-suppliers" class="tab-panel hidden space-y-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold text-navy-950 tracking-tight">Proveedores y Calificación</h1>
+          <p class="text-sm text-slate-500">Gestioná tus proveedores, calificalos con estrellas y consultá los productos e insumos que provee cada uno.</p>
+        </div>
+        <button type="button" onclick="LibertyApp.openMasterModal('supplier')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition self-start md:self-auto">
+          + Nuevo Proveedor
+        </button>
+      </div>
+
+      <!-- Search & Star Rating Filter -->
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input id="suppliersSearch" type="text" placeholder="Buscar proveedor o producto..." class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800" />
+        </div>
+        <div class="flex items-center gap-2 flex-wrap" id="suppliersRatingFilters">
+          <button type="button" data-rating="0" class="filter-rating-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-950 text-white transition">Todos</button>
+          <button type="button" data-rating="5" class="filter-rating-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">5 ★</button>
+          <button type="button" data-rating="4" class="filter-rating-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">4+ ★</button>
+          <button type="button" data-rating="3" class="filter-rating-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">3+ ★</button>
+        </div>
+      </div>
+
+      <!-- Suppliers Cards Grid -->
+      <div id="suppliersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      <div id="suppliersEmptyState" class="hidden bg-white rounded-xl border border-slate-200 py-12 text-center text-slate-400">
+        <p class="text-sm font-medium">No se encontraron proveedores que coincidan con tu búsqueda.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- MASTER CRUD MODAL -->
+  <div id="masterModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-navy-950/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="bg-navy-950 text-white px-5 py-4 flex items-center justify-between">
+        <h3 id="masterModalTitle" class="font-bold text-base">Editar elemento</h3>
+        <button type="button" onclick="LibertyApp.closeMasterModal()" class="text-slate-300 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <form id="masterModalForm" class="p-5 space-y-4">
+        <div id="masterModalFields" class="space-y-3.5"></div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="LibertyApp.closeMasterModal()" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+            Guardar Cambios
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- SCRIPTS -->
+  <script>
+/**
+ * LIBERTY WEAR - Data Store (localStorage + JSON Export/Import)
+ * Structured as clean, flat collections with string IDs for seamless
+ * future migration to Firebase Firestore.
+ */
+
+(function (window) {
+  'use strict';
+
+  const STORAGE_KEY = 'liberty_wear_db_v1';
+
+  const DEFAULT_DATA = {
+    version: 1,
+    updatedAt: new Date().toISOString(),
+    settings: {
+      usdRate: 1200,             // Cotización manual del dólar (1 USD -> $ ARS)
+      defaultWastePct: 5,        // % desperdicio/merma por defecto
+      retailMarginPct: 85,       // % margen Minorista / Tiendanube sobre costo
+      platformFeePct: 6.5,       // % comisión pasarela / Tiendanube sobre precio final
+      egresadosMarginPct: 65,    // % margen Consumidor Final
+      wholesaleMarginPct: 40     // % margen Mayorista / Clubes
+    },
+    suppliers: [
+      {
+        id: 'sup_textil_norte',
+        name: 'Textil Norte S.A.',
+        category: 'Tejidos',
+        phone: '+54 11 4555-1200',
+        notes: 'Entrega en 48 hs en rollos cerrados',
+        rating: 5
+      },
+      {
+        id: 'sup_avios_sur',
+        name: 'Avíos del Sur',
+        category: 'Avíos',
+        phone: '+54 11 4322-8910',
+        notes: 'Cierres, rib y cordones por mayor',
+        rating: 4
+      },
+      {
+        id: 'sup_taller_sanmartin',
+        name: 'Taller San Martín',
+        category: 'Talleres',
+        phone: '+54 11 5100-3344',
+        notes: 'Corte y confección deportiva',
+        rating: 5
+      }
+    ],
+    fabrics: [
+      {
+        id: 'fab_dryfit',
+        name: 'Dry Fit Hydrowick',
+        widthMeters: 1.60,
+        yieldMetersPerKg: 3.40,
+        pricePerKg: 14500,
+        supplierId: 'sup_textil_norte'
+      },
+      {
+        id: 'fab_set',
+        name: 'Set Deportivo',
+        widthMeters: 1.55,
+        yieldMetersPerKg: 3.80,
+        pricePerKg: 12800
+      },
+      {
+        id: 'fab_frisa',
+        name: 'Frisa Pesada Invisible',
+        widthMeters: 1.80,
+        yieldMetersPerKg: 2.10,
+        pricePerKg: 18900
+      },
+      {
+        id: 'fab_jersey',
+        name: 'Jersey Algodón 24/1',
+        widthMeters: 1.70,
+        yieldMetersPerKg: 3.10,
+        pricePerKg: 16200
+      },
+      {
+        id: 'fab_rustico',
+        name: 'Rústico Peinado',
+        widthMeters: 1.75,
+        yieldMetersPerKg: 2.50,
+        pricePerKg: 17400
+      },
+      {
+        id: 'fab_gabardina',
+        name: 'Gabardina 8 oz',
+        widthMeters: 1.50,
+        yieldMetersPerKg: 2.80,
+        pricePerKg: 15800
+      },
+      {
+        id: 'fab_cordura',
+        name: 'Cordura Importada',
+        widthMeters: 1.50,
+        yieldMetersPerKg: 2.40,
+        pricePerKg: 19500
+      }
+    ],
+    trims: [
+      {
+        id: 'trim_cierre',
+        name: 'Cierre diente de perro reforzado',
+        unit: 'Unidad',
+        unitPrice: 1450
+      },
+      {
+        id: 'trim_cordon',
+        name: 'Cordón algodón con puntera',
+        unit: 'Metro',
+        unitPrice: 480
+      },
+      {
+        id: 'trim_rib',
+        name: 'Rib / Puño elastizado',
+        unit: 'Metro',
+        unitPrice: 2200
+      },
+      {
+        id: 'trim_etiqueta',
+        name: 'Etiqueta bordada Liberty Wear',
+        unit: 'Unidad',
+        unitPrice: 290
+      },
+      {
+        id: 'trim_bolsa',
+        name: 'Bolsa empaque cristal',
+        unit: 'Unidad',
+        unitPrice: 180
+      },
+      {
+        id: 'trim_cuello',
+        name: 'Cuello tejido deportivo',
+        unit: 'Unidad',
+        unitPrice: 950
+      }
+    ],
+    laborRates: [
+      {
+        id: 'lab_corte_rem',
+        name: 'Corte Remera / Camiseta',
+        category: 'Corte',
+        costPerGarment: 750
+      },
+      {
+        id: 'lab_corte_buzo',
+        name: 'Corte Buzo / Campera',
+        category: 'Corte',
+        costPerGarment: 1350
+      },
+      {
+        id: 'lab_conf_rem',
+        name: 'Confección Remera Básica',
+        category: 'Confección',
+        costPerGarment: 2400
+      },
+      {
+        id: 'lab_conf_buzo',
+        name: 'Confección Buzo con Capucha y Cierre',
+        category: 'Confección',
+        costPerGarment: 5200
+      },
+      {
+        id: 'lab_sublimado',
+        name: 'Estampado / Sublimación Full',
+        category: 'Estampado/Bordado',
+        costPerGarment: 3100
+      },
+      {
+        id: 'lab_bordado',
+        name: 'Bordado Escudo + Nombre',
+        category: 'Estampado/Bordado',
+        costPerGarment: 2200
+      }
+    ],
+    catalog: [
+      {
+        id: 'gar_seed_remera',
+        name: 'Camiseta Titular Sublimada',
+        line: 'Deportivo',
+        batchQty: 30,
+        quoteCurrency: 'ARS',
+        fabrics: [
+          { fabricId: 'fab_dryfit', mode: 'kg', qty: 0.24, wastePct: 5 }
+        ],
+        trims: [
+          { trimId: 'trim_cuello', qty: 1 },
+          { trimId: 'trim_etiqueta', qty: 1 },
+          { trimId: 'trim_bolsa', qty: 1 }
+        ],
+        laborItems: [
+          { rateId: 'lab_corte_rem', label: 'Corte Remera / Camiseta', category: 'Corte', manualCost: 750 },
+          { rateId: 'lab_conf_rem', label: 'Confección Remera Básica', category: 'Confección', manualCost: 2400 },
+          { rateId: 'lab_sublimado', label: 'Estampado / Sublimación Full', category: 'Estampado/Bordado', manualCost: 3100 }
+        ],
+        logisticsItems: [
+          { label: 'Flete / Traslado a taller', mode: 'batch', amount: 15000 }
+        ],
+        createdAt: '2026-12-01T10:00:00.000Z',
+        updatedAt: '2026-12-01T10:00:00.000Z'
+      },
+      {
+        id: 'gar_seed_buzo',
+        name: 'Buzo Egresados Full Bordado',
+        line: 'Egresados',
+        batchQty: 25,
+        quoteCurrency: 'ARS',
+        fabrics: [
+          { fabricId: 'fab_frisa', mode: 'kg', qty: 0.58, wastePct: 5 }
+        ],
+        trims: [
+          { trimId: 'trim_cierre', qty: 1 },
+          { trimId: 'trim_cordon', qty: 1.2 },
+          { trimId: 'trim_rib', qty: 0.45 },
+          { trimId: 'trim_etiqueta', qty: 1 },
+          { trimId: 'trim_bolsa', qty: 1 }
+        ],
+        laborItems: [
+          { rateId: 'lab_corte_buzo', label: 'Corte Buzo / Campera', category: 'Corte', manualCost: 1350 },
+          { rateId: 'lab_conf_buzo', label: 'Confección Buzo con Capucha y Cierre', category: 'Confección', manualCost: 5200 },
+          { rateId: 'lab_bordado', label: 'Bordado Escudo + Nombre', category: 'Estampado/Bordado', manualCost: 2200 }
+        ],
+        logisticsItems: [
+          { label: 'Flete / Traslado a taller', mode: 'batch', amount: 22500 }
+        ],
+        createdAt: '2026-12-01T10:05:00.000Z',
+        updatedAt: '2026-12-01T10:05:00.000Z'
+      }
+    ]
+  };
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function generateId(prefix) {
+    const rand = Math.random().toString(36).slice(2, 7);
+    return `${prefix}_${Date.now().toString(36)}_${rand}`;
+  }
+
+  function loadDB() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        const seed = clone(DEFAULT_DATA);
+        saveDB(seed);
+        return seed;
+      }
+      const parsed = JSON.parse(raw);
+      return normalizeDB(parsed);
+    } catch (e) {
+      console.error('Error leyendo localStorage, usando datos iniciales:', e);
+      return clone(DEFAULT_DATA);
+    }
+  }
+
+  function normalizeGarment(g) {
+    const out = Object.assign({ quoteCurrency: 'ARS' }, g);
+
+    // Migrate legacy single fabric -> fabrics[]
+    if (!Array.isArray(out.fabrics)) {
+      out.fabrics = out.fabricId
+        ? [{
+            fabricId: out.fabricId,
+            mode: out.fabricMode || 'kg',
+            qty: out.fabricQty != null ? out.fabricQty : 0.25,
+            wastePct: out.wastePct != null ? out.wastePct : 5
+          }]
+        : [];
+    }
+
+    // Ensure trims[]
+    if (!Array.isArray(out.trims)) {
+      out.trims = [];
+    }
+
+    // Migrate legacy labor object -> laborItems[]
+    if (!Array.isArray(out.laborItems)) {
+      const items = [];
+      if (out.labor && typeof out.labor === 'object') {
+        const slotMap = [
+          ['corte', 'Corte'],
+          ['confeccion', 'Confección'],
+          ['estampado', 'Estampado/Bordado']
+        ];
+        slotMap.forEach(([key, cat]) => {
+          const s = out.labor[key];
+          if (s && ((s.rateId && s.rateId !== 'manual') || (parseFloat(s.manualCost) || 0) > 0)) {
+            items.push({
+              rateId: s.rateId || 'manual',
+              label: cat,
+              category: cat,
+              manualCost: parseFloat(s.manualCost) || 0
+            });
+          }
+        });
+      }
+      out.laborItems = items;
+    }
+
+    // Migrate legacy logistics object -> logisticsItems[]
+    if (!Array.isArray(out.logisticsItems)) {
+      out.logisticsItems =
+        out.logistics && (parseFloat(out.logistics.amount) || 0) > 0
+          ? [{
+              label: 'Logística / Flete',
+              mode: out.logistics.mode || 'unit',
+              amount: parseFloat(out.logistics.amount) || 0
+            }]
+          : [];
+    }
+
+    return out;
+  }
+
+  function normalizeDB(data) {
+    const base = clone(DEFAULT_DATA);
+    const suppliers = (Array.isArray(data.suppliers) ? data.suppliers : base.suppliers).map((s) =>
+      Object.assign({ category: 'General', phone: '', notes: '', rating: 5 }, s)
+    );
+    const fabrics = (Array.isArray(data.fabrics) ? data.fabrics : base.fabrics).map((f) =>
+      Object.assign({ currency: 'ARS', supplierId: '' }, f)
+    );
+    const trims = (Array.isArray(data.trims) ? data.trims : base.trims).map((t) =>
+      Object.assign({ currency: 'ARS', supplierId: '' }, t)
+    );
+    const laborRates = (Array.isArray(data.laborRates) ? data.laborRates : base.laborRates).map((r) =>
+      Object.assign({ supplierId: '' }, r)
+    );
+    const catalog = (Array.isArray(data.catalog) ? data.catalog : base.catalog).map((g) =>
+      Object.assign({ supplierId: '' }, normalizeGarment(g))
+    );
+    return {
+      version: data.version || 1,
+      updatedAt: data.updatedAt || new Date().toISOString(),
+      settings: Object.assign({}, base.settings, data.settings || {}),
+      suppliers,
+      fabrics,
+      trims,
+      laborRates,
+      catalog
+    };
+  }
+
+  function saveDB(db) {
+    db.updatedAt = new Date().toISOString();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    return db;
+  }
+
+  function resetDB() {
+    const seed = clone(DEFAULT_DATA);
+    saveDB(seed);
+    return seed;
+  }
+
+  function exportJSON(db) {
+    return JSON.stringify(db, null, 2);
+  }
+
+  function importJSON(jsonString) {
+    const parsed = JSON.parse(jsonString);
+    if (!parsed || typeof parsed !== 'object') {
+      throw new Error('El archivo JSON no tiene una estructura válida.');
+    }
+    if (!Array.isArray(parsed.fabrics) || !Array.isArray(parsed.trims) || !Array.isArray(parsed.catalog)) {
+      throw new Error('Faltan colecciones requeridas (fabrics, trims, catalog) en el respaldo.');
+    }
+    const normalized = normalizeDB(parsed);
+    saveDB(normalized);
+    return normalized;
+  }
+
+  window.LibertyStore = {
+    loadDB,
+    saveDB,
+    resetDB,
+    exportJSON,
+    importJSON,
+    generateId
+  };
+})(window);
+
+  </script>
+  <script>
+/**
+ * LIBERTY WEAR - Cost & Pricing Calculation Engine
+ * Pure functions that compute unit costs, breakdowns, and channel pricing
+ * dynamically from the master database.
+ */
+
+(function (window) {
+  'use strict';
+
+  function num(value, fallback = 0) {
+    const parsed = parseFloat(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+  }
+
+  function getUsdRate(settings) {
+    const rate = num(settings && settings.usdRate, 1);
+    return rate > 0 ? rate : 1;
+  }
+
+  function toARS(amount, currency, settings) {
+    const val = num(amount);
+    return currency === 'USD' ? val * getUsdRate(settings) : val;
+  }
+
+  function fromARSToUSD(amountARS, settings) {
+    return num(amountARS) / getUsdRate(settings);
+  }
+
+  function getFabricPricePerKgARS(fabric, settings) {
+    if (!fabric) return 0;
+    return toARS(fabric.pricePerKg, fabric.currency, settings);
+  }
+
+  function getFabricPricePerMeter(fabric, settings) {
+    if (!fabric) return 0;
+    const pricePerKgARS = getFabricPricePerKgARS(fabric, settings);
+    const yieldM = num(fabric.yieldMetersPerKg);
+    if (yieldM <= 0) return 0;
+    return pricePerKgARS / yieldM;
+  }
+
+  function resolveLaborCost(slot, laborRates) {
+    if (!slot) return 0;
+    if (slot.rateId && slot.rateId !== 'manual') {
+      const found = laborRates.find((r) => r.id === slot.rateId);
+      if (found) return num(found.costPerGarment);
+    }
+    return num(slot.manualCost);
+  }
+
+  function calculateChannelPrice(unitCost, marginPct, feePct = 0) {
+    const cost = num(unitCost);
+    const margin = num(marginPct);
+    const fee = Math.min(num(feePct), 95); // guard against >=100% fee
+
+    if (cost <= 0) {
+      return {
+        finalPrice: 0,
+        feeAmount: 0,
+        netProfit: 0,
+        netMarginOnCostPct: 0,
+        marginPct: margin,
+        feePct: fee
+      };
+    }
+
+    // Target price before platform fee: cost * (1 + margin/100)
+    // Gross-up for platform fee so net after fee preserves the target margin
+    const targetNetRevenue = cost * (1 + margin / 100);
+    const feeFactor = 1 - fee / 100;
+    const finalPrice = feeFactor > 0 ? targetNetRevenue / feeFactor : targetNetRevenue;
+    const feeAmount = finalPrice * (fee / 100);
+    const netProfit = finalPrice - feeAmount - cost;
+    const netMarginOnCostPct = (netProfit / cost) * 100;
+
+    return {
+      finalPrice,
+      feeAmount,
+      netProfit,
+      netMarginOnCostPct,
+      marginPct: margin,
+      feePct: fee
+    };
+  }
+
+  function calculateGarment(recipe, db) {
+    const settings = db.settings || {};
+    const fabrics = db.fabrics || [];
+    const trims = db.trims || [];
+    const laborRates = db.laborRates || [];
+
+    const batchQty = Math.max(1, Math.round(num(recipe.batchQty, 1)));
+
+    // 1. Fabrics cost (up to 50 items, with waste/merma %, converted to ARS if quoted in USD)
+    const fabricItems = Array.isArray(recipe.fabrics)
+      ? recipe.fabrics
+      : recipe.fabricId
+      ? [{ fabricId: recipe.fabricId, mode: recipe.fabricMode || 'kg', qty: recipe.fabricQty, wastePct: recipe.wastePct }]
+      : [];
+
+    const fabricDetails = fabricItems.map((item) => {
+      const fabric = fabrics.find((f) => f.id === item.fabricId) || null;
+      const pricePerKgARS = getFabricPricePerKgARS(fabric, settings);
+      const pricePerMeter = getFabricPricePerMeter(fabric, settings);
+      const qty = num(item.qty);
+      const wastePct = num(item.wastePct, num(settings.defaultWastePct));
+      let baseCost = 0;
+      if (fabric) {
+        baseCost = item.mode === 'meters' ? qty * pricePerMeter : qty * pricePerKgARS;
+      }
+      const wasteCost = baseCost * (wastePct / 100);
+      const subtotal = baseCost + wasteCost;
+      return {
+        fabricId: item.fabricId,
+        fabric,
+        mode: item.mode || 'kg',
+        qty,
+        wastePct,
+        pricePerKgARS,
+        pricePerMeter,
+        baseCost,
+        wasteCost,
+        subtotal
+      };
+    });
+    const fabricTotalCost = fabricDetails.reduce((acc, f) => acc + f.subtotal, 0);
+    const fabric = fabricDetails[0] ? fabricDetails[0].fabric : null;
+
+    // 2. Trims (Avíos, up to 50 items, converted to ARS if quoted in USD)
+    const trimDetails = (recipe.trims || []).map((item) => {
+      const trim = trims.find((t) => t.id === item.trimId) || null;
+      const qty = num(item.qty);
+      const unitPriceARS = trim ? toARS(trim.unitPrice, trim.currency, settings) : 0;
+      const subtotal = qty * unitPriceARS;
+      return {
+        trimId: item.trimId,
+        name: trim ? trim.name : 'Avío eliminado',
+        unit: trim ? trim.unit : '-',
+        currency: trim ? (trim.currency || 'ARS') : 'ARS',
+        unitPriceOriginal: trim ? num(trim.unitPrice) : 0,
+        unitPrice: unitPriceARS,
+        qty,
+        subtotal,
+        missing: !trim
+      };
+    });
+    const trimsTotalCost = trimDetails.reduce((acc, t) => acc + t.subtotal, 0);
+
+    // 3. Cutting & Labor (up to 50 items)
+    let laborItems = Array.isArray(recipe.laborItems) ? recipe.laborItems : null;
+    if (!laborItems && recipe.labor) {
+      laborItems = [
+        { ...recipe.labor.corte, category: 'Corte' },
+        { ...recipe.labor.confeccion, category: 'Confección' },
+        { ...recipe.labor.estampado, category: 'Estampado/Bordado' }
+      ];
+    }
+    const laborDetails = (laborItems || []).map((item) => {
+      const foundRate =
+        item.rateId && item.rateId !== 'manual'
+          ? laborRates.find((r) => r.id === item.rateId)
+          : null;
+      const cost = foundRate ? num(foundRate.costPerGarment) : num(item.manualCost);
+      const category = foundRate ? foundRate.category : item.category || 'Confección';
+      const label = foundRate ? foundRate.name : item.label || category;
+      return { rateId: item.rateId || 'manual', label, category, cost };
+    });
+
+    const corteCost = laborDetails
+      .filter((l) => l.category === 'Corte' || l.label.toLowerCase().includes('corte'))
+      .reduce((acc, l) => acc + l.cost, 0);
+    const allLaborCost = laborDetails.reduce((acc, l) => acc + l.cost, 0);
+    const laborOnlyCost = Math.max(0, allLaborCost - corteCost);
+
+    // 4. Logistics (up to 50 items, Per unit vs Batch prorated)
+    const logisticsItems = Array.isArray(recipe.logisticsItems)
+      ? recipe.logisticsItems
+      : recipe.logistics
+      ? [recipe.logistics]
+      : [];
+    const logisticsDetails = logisticsItems.map((item) => {
+      const amount = num(item.amount);
+      const unitCost = item.mode === 'batch' ? amount / batchQty : amount;
+      return {
+        label: item.label || 'Logística',
+        mode: item.mode || 'unit',
+        amount,
+        unitCost
+      };
+    });
+    const logisticsUnitCost = logisticsDetails.reduce((acc, l) => acc + l.unitCost, 0);
+
+    // 5. Total Unit Cost
+    const totalUnitCost =
+      fabricTotalCost + trimsTotalCost + corteCost + laborOnlyCost + logisticsUnitCost;
+
+    // Cost breakdown percentages
+    const pct = (part) => (totalUnitCost > 0 ? (part / totalUnitCost) * 100 : 0);
+    const breakdown = {
+      fabric: { cost: fabricTotalCost, pct: pct(fabricTotalCost) },
+      trims: { cost: trimsTotalCost, pct: pct(trimsTotalCost) },
+      corte: { cost: corteCost, pct: pct(corteCost) },
+      labor: { cost: laborOnlyCost, pct: pct(laborOnlyCost) },
+      logistics: { cost: logisticsUnitCost, pct: pct(logisticsUnitCost) }
+    };
+
+    // 6. Automated Selling Prices
+    const prices = {
+      retail: calculateChannelPrice(
+        totalUnitCost,
+        settings.retailMarginPct,
+        settings.platformFeePct
+      ),
+      egresados: calculateChannelPrice(totalUnitCost, settings.egresadosMarginPct, 0),
+      wholesale: calculateChannelPrice(totalUnitCost, settings.wholesaleMarginPct, 0)
+    };
+
+    return {
+      usdRate: getUsdRate(settings),
+      quoteCurrency: recipe.quoteCurrency || 'ARS',
+      batchQty,
+      fabric,
+      fabricDetails,
+      fabricTotalCost,
+      trimDetails,
+      trimsTotalCost,
+      laborDetails,
+      corteCost,
+      laborOnlyCost,
+      allLaborCost,
+      logisticsDetails,
+      logisticsUnitCost,
+      totalUnitCost,
+      breakdown,
+      prices
+    };
+  }
+
+  function formatARS(value) {
+    const amount = Number.isFinite(value) ? value : 0;
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(amount);
+  }
+
+  function formatNumber(value, decimals = 2) {
+    const amount = Number.isFinite(value) ? value : 0;
+    return new Intl.NumberFormat('es-AR', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals
+    }).format(amount);
+  }
+
+  function formatUSD(value) {
+    const amount = Number.isFinite(value) ? value : 0;
+    return `U$S ${formatNumber(amount, 2)}`;
+  }
+
+  window.LibertyCalc = {
+    getUsdRate,
+    toARS,
+    fromARSToUSD,
+    getFabricPricePerKgARS,
+    getFabricPricePerMeter,
+    calculateGarment,
+    formatARS,
+    formatUSD,
+    formatNumber
+  };
+})(window);
+
+  </script>
+  <script>
+/**
+ * LIBERTY WEAR - Main Application Controller
+ */
+
+(function (window, document) {
+  'use strict';
+
+  const Store = window.LibertyStore;
+  const Calc = window.LibertyCalc;
+
+  const MAX_SECTION_ITEMS = 50;
+
+  let db = Store.loadDB();
+  let activeTab = 'quoter';
+  let editingGarmentId = null;
+  let catalogLineFilter = 'Todas';
+  let catalogSearchQuery = '';
+  let suppliersRatingFilter = 0;
+  let suppliersSearchQuery = '';
+  let modalContext = null; // { type: 'fabric'|'trim'|'labor'|'supplier', id: string|null }
+
+  let quoter = createDefaultQuoter();
+
+  function createDefaultQuoter() {
+    return {
+      name: '',
+      line: 'Deportivo',
+      batchQty: 1,
+      quoteCurrency: 'ARS',
+      supplierId: '',
+      fabrics: [],
+      trims: [],
+      laborItems: [],
+      logisticsItems: []
+    };
+  }
+
+  function renderStarsText(rating) {
+    const r = Math.max(0, Math.min(5, Math.round(Number(rating) || 0)));
+    return '★'.repeat(r) + '☆'.repeat(5 - r);
+  }
+
+  function buildSupplierOptions(selectedId = '') {
+    const opts = ['<option value="">-- Sin proveedor asignado --</option>'];
+    (db.suppliers || []).forEach((s) => {
+      opts.push(
+        `<option value="${escapeHtml(s.id)}" ${
+          s.id === selectedId ? 'selected' : ''
+        }>${escapeHtml(s.name)} (${renderStarsText(s.rating)})</option>`
+      );
+    });
+    return opts.join('');
+  }
+
+  function getSupplierBadgeHtml(supplierId) {
+    if (!supplierId) return '';
+    const sup = (db.suppliers || []).find((s) => s.id === supplierId);
+    if (!sup) return '';
+    return `<div class="mt-0.5 text-[11px] text-slate-500 flex items-center gap-1"><span class="text-amber-500">${renderStarsText(
+      sup.rating
+    )}</span><span>${escapeHtml(sup.name)}</span></div>`;
+  }
+
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    const bg =
+      type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+        ? 'bg-navy-900 text-white'
+        : 'bg-emerald-600 text-white';
+
+    toast.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-semibold flex items-center gap-2 ${bg}`;
+    toast.textContent = message;
+    container.appendChild(toast);
+
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transition = 'opacity 0.2s ease';
+      setTimeout(() => toast.remove(), 220);
+    }, 3000);
+  }
+
+  // =========================================================================
+  // NAVIGATION
+  // =========================================================================
+  function switchTab(tabName) {
+    activeTab = tabName;
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.tab === tabName);
+    });
+    ['quoter', 'master', 'catalog', 'suppliers'].forEach((id) => {
+      const el = document.getElementById(`tab-${id}`);
+      if (el) el.classList.toggle('hidden', id !== tabName);
+    });
+
+    if (tabName === 'catalog') renderCatalog();
+    if (tabName === 'master') renderMasterTables();
+    if (tabName === 'quoter') renderQuoter();
+    if (tabName === 'suppliers') renderSuppliers();
+  }
+
+  // =========================================================================
+  // QUOTER RENDER & EVENTS
+  // =========================================================================
+  function renderQuoter() {
+    // Editing badges
+    const editBadge = document.getElementById('editingModeBadge');
+    const btnDup = document.getElementById('btnDuplicateNew');
+    const btnLabel = document.getElementById('btnSaveGarmentLabel');
+    if (editingGarmentId) {
+      editBadge.classList.remove('hidden');
+      btnDup.classList.remove('hidden');
+      btnLabel.textContent = 'Actualizar Prenda en Catálogo';
+    } else {
+      editBadge.classList.add('hidden');
+      btnDup.classList.add('hidden');
+      btnLabel.textContent = 'Guardar Prenda en el Catálogo';
+    }
+
+    // Basic fields
+    document.getElementById('qName').value = quoter.name;
+    document.getElementById('qLine').value = quoter.line;
+    document.getElementById('qBatchQty').value = quoter.batchQty;
+    document.getElementById('qQuoteCurrency').value = quoter.quoteCurrency || 'ARS';
+    const qSupEl = document.getElementById('qSupplier');
+    if (qSupEl) {
+      qSupEl.innerHTML = buildSupplierOptions(quoter.supplierId || '');
+      qSupEl.value = quoter.supplierId || '';
+    }
+
+    // Dynamic 4 sections (up to 50 items each, hidden when empty)
+    renderQuoterFabrics();
+    renderQuoterTrims();
+    renderQuoterLabor();
+    renderQuoterLogistics();
+
+    // Live calculation
+    updateQuoterTicket();
+  }
+
+  function updateSectionCounter(count, badgeId, btnId) {
+    const badge = document.getElementById(badgeId);
+    const btn = document.getElementById(btnId);
+    if (badge) badge.textContent = `${count}/${MAX_SECTION_ITEMS}`;
+    if (btn) btn.disabled = count >= MAX_SECTION_ITEMS;
+  }
+
+  // --- 2. TEJIDOS (hasta 50) ---
+  function renderQuoterFabrics() {
+    const list = document.getElementById('qFabricsList');
+    const empty = document.getElementById('qFabricsEmpty');
+    updateSectionCounter(quoter.fabrics.length, 'qFabricsCountBadge', 'btnAddFabric');
+
+    if (!quoter.fabrics.length) {
+      list.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
+    }
+
+    empty.classList.add('hidden');
+    list.innerHTML = quoter.fabrics
+      .map((item, idx) => {
+        const fabObj = db.fabrics.find((f) => f.id === item.fabricId);
+        const priceKgARS = fabObj ? Calc.getFabricPricePerKgARS(fabObj, db.settings) : 0;
+        const priceMeterARS = fabObj ? Calc.getFabricPricePerMeter(fabObj, db.settings) : 0;
+        const base = fabObj
+          ? (item.mode === 'meters' ? priceMeterARS : priceKgARS) * (parseFloat(item.qty) || 0)
+          : 0;
+        const subtotal = base * (1 + (parseFloat(item.wastePct) || 0) / 100);
+
+        const fabOptions = db.fabrics
+          .map((f) => {
+            const arsKg = Calc.getFabricPricePerKgARS(f, db.settings);
+            const label =
+              f.currency === 'USD'
+                ? `${Calc.formatUSD(f.pricePerKg)} → ${Calc.formatARS(arsKg)}`
+                : Calc.formatARS(arsKg);
+            return `<option value="${escapeHtml(f.id)}" ${
+              f.id === item.fabricId ? 'selected' : ''
+            }>${escapeHtml(f.name)} (${label}/kg)</option>`;
+          })
+          .join('');
+
+        const specsText = fabObj
+          ? `Ancho: ${Calc.formatNumber(fabObj.widthMeters)}m · Rinde: ${Calc.formatNumber(
+              fabObj.yieldMetersPerKg
+            )} m/kg · $/m: ${Calc.formatARS(priceMeterARS)}`
+          : 'Tejido no encontrado';
+
+        return `
+          <div class="bg-surface p-3 rounded-lg border border-slate-200 space-y-2">
+            <div class="grid grid-cols-12 gap-2 items-center">
+              <div class="col-span-12 sm:col-span-5">
+                <select data-fab-idx="${idx}" class="q-fab-select w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                  ${fabOptions}
+                </select>
+              </div>
+              <div class="col-span-4 sm:col-span-2">
+                <select data-fab-idx="${idx}" class="q-fab-mode w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                  <option value="kg" ${item.mode !== 'meters' ? 'selected' : ''}>kg</option>
+                  <option value="meters" ${item.mode === 'meters' ? 'selected' : ''}>metros</option>
+                </select>
+              </div>
+              <div class="col-span-4 sm:col-span-2">
+                <input data-fab-idx="${idx}" type="number" min="0" step="0.01" value="${
+                  item.qty
+                }" title="Consumo" class="q-fab-qty w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs sm:text-sm tabular-nums bg-white focus:outline-none focus:ring-2 focus:ring-navy-800" />
+              </div>
+              <div class="col-span-4 sm:col-span-1">
+                <input data-fab-idx="${idx}" type="number" min="0" max="100" step="0.5" value="${
+                  item.wastePct
+                }" title="% Merma" class="q-fab-waste w-full rounded-md border border-slate-300 px-1.5 py-1.5 text-xs tabular-nums bg-white focus:outline-none focus:ring-2 focus:ring-navy-800" />
+              </div>
+              <div class="col-span-10 sm:col-span-1 text-right font-bold text-xs text-navy-950 tabular-nums q-fab-sub">
+                ${Calc.formatARS(subtotal)}
+              </div>
+              <div class="col-span-2 sm:col-span-1 text-right">
+                <button type="button" onclick="LibertyApp.removeFabricRow(${idx})" title="Quitar tejido" class="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                  <svg class="w-4 h-4 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-500 flex justify-between">
+              <span>${specsText}</span>
+              <span>Merma: ${Calc.formatNumber(item.wastePct, 1)}%</span>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    list.querySelectorAll('.q-fab-select').forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        quoter.fabrics[Number(e.target.dataset.fabIdx)].fabricId = e.target.value;
+        renderQuoterFabrics();
+        updateQuoterTicket();
+      });
+    });
+    list.querySelectorAll('.q-fab-mode').forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        quoter.fabrics[Number(e.target.dataset.fabIdx)].mode = e.target.value;
+        renderQuoterFabrics();
+        updateQuoterTicket();
+      });
+    });
+    const updateFabInline = (idx, row) => {
+      const item = quoter.fabrics[idx];
+      const fabObj = db.fabrics.find((f) => f.id === item.fabricId);
+      const priceKgARS = fabObj ? Calc.getFabricPricePerKgARS(fabObj, db.settings) : 0;
+      const priceMeterARS = fabObj ? Calc.getFabricPricePerMeter(fabObj, db.settings) : 0;
+      const base = fabObj
+        ? (item.mode === 'meters' ? priceMeterARS : priceKgARS) * (parseFloat(item.qty) || 0)
+        : 0;
+      const subtotal = base * (1 + (parseFloat(item.wastePct) || 0) / 100);
+      const subCell = row.querySelector('.q-fab-sub');
+      if (subCell) subCell.textContent = Calc.formatARS(subtotal);
+      updateQuoterTicket();
+    };
+    list.querySelectorAll('.q-fab-qty').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.fabIdx);
+        quoter.fabrics[idx].qty = Math.max(0, parseFloat(e.target.value) || 0);
+        updateFabInline(idx, e.target.closest('.bg-surface'));
+      });
+    });
+    list.querySelectorAll('.q-fab-waste').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.fabIdx);
+        quoter.fabrics[idx].wastePct = Math.max(0, parseFloat(e.target.value) || 0);
+        updateFabInline(idx, e.target.closest('.bg-surface'));
+      });
+    });
+  }
+
+  function addFabricRow() {
+    if (!db.fabrics.length) {
+      showToast('Primero cargá al menos un tejido en la Base de Insumos.', 'error');
+      return;
+    }
+    if (quoter.fabrics.length >= MAX_SECTION_ITEMS) {
+      showToast(`Máximo ${MAX_SECTION_ITEMS} ítems de tejido por cotización.`, 'error');
+      return;
+    }
+    quoter.fabrics.push({
+      fabricId: db.fabrics[0].id,
+      mode: 'kg',
+      qty: 0.25,
+      wastePct: db.settings.defaultWastePct
+    });
+    renderQuoterFabrics();
+    updateQuoterTicket();
+  }
+
+  function removeFabricRow(idx) {
+    quoter.fabrics.splice(idx, 1);
+    renderQuoterFabrics();
+    updateQuoterTicket();
+  }
+
+  function renderQuoterTrims() {
+    const list = document.getElementById('qTrimsList');
+    const empty = document.getElementById('qTrimsEmpty');
+    updateSectionCounter(quoter.trims.length, 'qTrimsCountBadge', 'btnAddTrim');
+
+    if (!quoter.trims.length) {
+      list.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
+    }
+
+    empty.classList.add('hidden');
+    list.innerHTML = quoter.trims
+      .map((item, idx) => {
+        const trimObj = db.trims.find((t) => t.id === item.trimId);
+        const unitLabel = trimObj ? trimObj.unit : '-';
+        const unitPriceARS = trimObj ? Calc.toARS(trimObj.unitPrice, trimObj.currency, db.settings) : 0;
+        const subtotal = unitPriceARS * (parseFloat(item.qty) || 0);
+
+        const trimOptions = db.trims
+          .map((t) => {
+            const tARS = Calc.toARS(t.unitPrice, t.currency, db.settings);
+            const tLabel =
+              t.currency === 'USD'
+                ? `${Calc.formatUSD(t.unitPrice)} → ${Calc.formatARS(tARS)}`
+                : Calc.formatARS(tARS);
+            return `<option value="${escapeHtml(t.id)}" ${
+              t.id === item.trimId ? 'selected' : ''
+            }>${escapeHtml(t.name)} (${tLabel} / ${escapeHtml(t.unit)})</option>`;
+          })
+          .join('');
+
+        return `
+          <div class="grid grid-cols-12 gap-2.5 items-center bg-surface p-2.5 rounded-lg border border-slate-200">
+            <div class="col-span-12 sm:col-span-6">
+              <select data-trim-idx="${idx}" class="q-trim-select w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                ${trimOptions}
+              </select>
+            </div>
+            <div class="col-span-5 sm:col-span-3 flex items-center gap-1.5">
+              <input data-trim-idx="${idx}" type="number" min="0" step="0.05" value="${
+                item.qty
+              }" class="q-trim-qty w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm tabular-nums bg-white focus:outline-none focus:ring-2 focus:ring-navy-800" />
+              <span class="text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(unitLabel)}</span>
+            </div>
+            <div class="col-span-5 sm:col-span-2 text-right font-bold text-xs sm:text-sm text-navy-950 tabular-nums">
+              ${Calc.formatARS(subtotal)}
+            </div>
+            <div class="col-span-2 sm:col-span-1 text-right">
+              <button type="button" onclick="LibertyApp.removeTrimRow(${idx})" title="Quitar avío" class="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <svg class="w-4 h-4 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    list.querySelectorAll('.q-trim-select').forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        const idx = Number(e.target.dataset.trimIdx);
+        quoter.trims[idx].trimId = e.target.value;
+        renderQuoterTrims();
+        updateQuoterTicket();
+      });
+    });
+
+    list.querySelectorAll('.q-trim-qty').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.trimIdx);
+        quoter.trims[idx].qty = Math.max(0, parseFloat(e.target.value) || 0);
+        // Update row subtotal inline without losing focus
+        const row = e.target.closest('.grid');
+        const trimObj = db.trims.find((t) => t.id === quoter.trims[idx].trimId);
+        const unitPriceARS = trimObj ? Calc.toARS(trimObj.unitPrice, trimObj.currency, db.settings) : 0;
+        const subtotal = unitPriceARS * quoter.trims[idx].qty;
+        const subCell = row.querySelector('.text-right.font-bold');
+        if (subCell) subCell.textContent = Calc.formatARS(subtotal);
+        updateQuoterTicket();
+      });
+    });
+  }
+
+  function addTrimRow() {
+    if (!db.trims.length) {
+      showToast('Primero cargá al menos un avío en la Base de Insumos.', 'error');
+      return;
+    }
+    if (quoter.trims.length >= MAX_SECTION_ITEMS) {
+      showToast(`Máximo ${MAX_SECTION_ITEMS} ítems de avíos por cotización.`, 'error');
+      return;
+    }
+    quoter.trims.push({ trimId: db.trims[0].id, qty: 1 });
+    renderQuoterTrims();
+    updateQuoterTicket();
+  }
+
+  function removeTrimRow(idx) {
+    quoter.trims.splice(idx, 1);
+    renderQuoterTrims();
+    updateQuoterTicket();
+  }
+
+  // --- 4. MANO DE OBRA / TALLERES (hasta 50) ---
+  function renderQuoterLabor() {
+    const list = document.getElementById('qLaborList');
+    const empty = document.getElementById('qLaborEmpty');
+    updateSectionCounter(quoter.laborItems.length, 'qLaborCountBadge', 'btnAddLabor');
+
+    if (!quoter.laborItems.length) {
+      list.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
+    }
+
+    empty.classList.add('hidden');
+    list.innerHTML = quoter.laborItems
+      .map((item, idx) => {
+        const foundRate =
+          item.rateId && item.rateId !== 'manual'
+            ? db.laborRates.find((r) => r.id === item.rateId)
+            : null;
+        const costVal = foundRate ? foundRate.costPerGarment : item.manualCost || 0;
+
+        const rateOptions = [
+          '<option value="manual">-- Ingreso manual --</option>',
+          ...db.laborRates.map(
+            (r) =>
+              `<option value="${escapeHtml(r.id)}" ${
+                r.id === item.rateId ? 'selected' : ''
+              }>${escapeHtml(r.name)} (${Calc.formatARS(r.costPerGarment)})</option>`
+          )
+        ].join('');
+
+        return `
+          <div class="grid grid-cols-12 gap-2 items-center bg-surface p-2.5 rounded-lg border border-slate-200">
+            <div class="col-span-12 sm:col-span-5">
+              <select data-lab-idx="${idx}" class="q-lab-select w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                ${rateOptions}
+              </select>
+            </div>
+            <div class="col-span-6 sm:col-span-4">
+              <input data-lab-idx="${idx}" type="text" value="${escapeHtml(
+                foundRate ? foundRate.name : item.label || ''
+              )}" placeholder="Concepto / Taller" class="q-lab-label w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-800" />
+            </div>
+            <div class="col-span-4 sm:col-span-2">
+              <input data-lab-idx="${idx}" type="number" min="0" step="10" value="${costVal}" class="q-lab-cost w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm tabular-nums bg-white text-right font-bold focus:outline-none focus:ring-2 focus:ring-navy-800" />
+            </div>
+            <div class="col-span-2 sm:col-span-1 text-right">
+              <button type="button" onclick="LibertyApp.removeLaborRow(${idx})" title="Quitar taller" class="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <svg class="w-4 h-4 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    list.querySelectorAll('.q-lab-select').forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        const idx = Number(e.target.dataset.labIdx);
+        const rateId = e.target.value;
+        quoter.laborItems[idx].rateId = rateId;
+        if (rateId !== 'manual') {
+          const rate = db.laborRates.find((r) => r.id === rateId);
+          if (rate) {
+            quoter.laborItems[idx].manualCost = rate.costPerGarment;
+            quoter.laborItems[idx].label = rate.name;
+            quoter.laborItems[idx].category = rate.category;
+          }
+        }
+        renderQuoterLabor();
+        updateQuoterTicket();
+      });
+    });
+
+    list.querySelectorAll('.q-lab-label').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.labIdx);
+        quoter.laborItems[idx].label = e.target.value;
+      });
+    });
+
+    list.querySelectorAll('.q-lab-cost').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.labIdx);
+        quoter.laborItems[idx].rateId = 'manual';
+        quoter.laborItems[idx].manualCost = Math.max(0, parseFloat(e.target.value) || 0);
+        const row = e.target.closest('.grid');
+        const sel = row.querySelector('.q-lab-select');
+        if (sel) sel.value = 'manual';
+        updateQuoterTicket();
+      });
+    });
+  }
+
+  function addLaborRow() {
+    if (quoter.laborItems.length >= MAX_SECTION_ITEMS) {
+      showToast(`Máximo ${MAX_SECTION_ITEMS} ítems de mano de obra por cotización.`, 'error');
+      return;
+    }
+    const firstRate = db.laborRates[0];
+    quoter.laborItems.push(
+      firstRate
+        ? {
+            rateId: firstRate.id,
+            label: firstRate.name,
+            category: firstRate.category,
+            manualCost: firstRate.costPerGarment
+          }
+        : { rateId: 'manual', label: 'Mano de obra', category: 'Confección', manualCost: 0 }
+    );
+    renderQuoterLabor();
+    updateQuoterTicket();
+  }
+
+  function removeLaborRow(idx) {
+    quoter.laborItems.splice(idx, 1);
+    renderQuoterLabor();
+    updateQuoterTicket();
+  }
+
+  // --- 5. LOGÍSTICA (hasta 50) ---
+  function renderQuoterLogistics() {
+    const list = document.getElementById('qLogisticsList');
+    const empty = document.getElementById('qLogisticsEmpty');
+    updateSectionCounter(quoter.logisticsItems.length, 'qLogisticsCountBadge', 'btnAddLogistics');
+
+    if (!quoter.logisticsItems.length) {
+      list.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
+    }
+
+    empty.classList.add('hidden');
+    const batchQty = Math.max(1, parseInt(quoter.batchQty, 10) || 1);
+
+    list.innerHTML = quoter.logisticsItems
+      .map((item, idx) => {
+        const unitCost =
+          item.mode === 'batch' ? (parseFloat(item.amount) || 0) / batchQty : parseFloat(item.amount) || 0;
+
+        return `
+          <div class="grid grid-cols-12 gap-2 items-center bg-surface p-2.5 rounded-lg border border-slate-200">
+            <div class="col-span-12 sm:col-span-4">
+              <input data-log-idx="${idx}" type="text" value="${escapeHtml(
+                item.label || ''
+              )}" placeholder="Ej. Flete a taller" class="q-log-label w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-navy-800" />
+            </div>
+            <div class="col-span-5 sm:col-span-3">
+              <select data-log-idx="${idx}" class="q-log-mode w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-navy-800">
+                <option value="unit" ${item.mode !== 'batch' ? 'selected' : ''}>Por Prenda ($)</option>
+                <option value="batch" ${item.mode === 'batch' ? 'selected' : ''}>Total Lote ($)</option>
+              </select>
+            </div>
+            <div class="col-span-5 sm:col-span-2">
+              <input data-log-idx="${idx}" type="number" min="0" step="50" value="${
+                item.amount || 0
+              }" class="q-log-amount w-full rounded-md border border-slate-300 px-2 py-1.5 text-xs sm:text-sm tabular-nums bg-white text-right focus:outline-none focus:ring-2 focus:ring-navy-800" />
+            </div>
+            <div class="col-span-10 sm:col-span-2 text-right font-bold text-xs text-navy-950 tabular-nums q-log-sub">
+              ${Calc.formatARS(unitCost)} / u.
+            </div>
+            <div class="col-span-2 sm:col-span-1 text-right">
+              <button type="button" onclick="LibertyApp.removeLogisticsRow(${idx})" title="Quitar logística" class="p-1.5 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                <svg class="w-4 h-4 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    list.querySelectorAll('.q-log-label').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        quoter.logisticsItems[Number(e.target.dataset.logIdx)].label = e.target.value;
+      });
+    });
+
+    list.querySelectorAll('.q-log-mode').forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        quoter.logisticsItems[Number(e.target.dataset.logIdx)].mode = e.target.value;
+        renderQuoterLogistics();
+        updateQuoterTicket();
+      });
+    });
+
+    list.querySelectorAll('.q-log-amount').forEach((inp) => {
+      inp.addEventListener('input', (e) => {
+        const idx = Number(e.target.dataset.logIdx);
+        const amount = Math.max(0, parseFloat(e.target.value) || 0);
+        quoter.logisticsItems[idx].amount = amount;
+        const row = e.target.closest('.grid');
+        const batch = Math.max(1, parseInt(quoter.batchQty, 10) || 1);
+        const unitCost = quoter.logisticsItems[idx].mode === 'batch' ? amount / batch : amount;
+        const subCell = row.querySelector('.q-log-sub');
+        if (subCell) subCell.textContent = `${Calc.formatARS(unitCost)} / u.`;
+        updateQuoterTicket();
+      });
+    });
+  }
+
+  function addLogisticsRow() {
+    if (quoter.logisticsItems.length >= MAX_SECTION_ITEMS) {
+      showToast(`Máximo ${MAX_SECTION_ITEMS} ítems de logística por cotización.`, 'error');
+      return;
+    }
+    quoter.logisticsItems.push({ label: 'Flete / Traslado', mode: 'unit', amount: 0 });
+    renderQuoterLogistics();
+    updateQuoterTicket();
+  }
+
+  function removeLogisticsRow(idx) {
+    quoter.logisticsItems.splice(idx, 1);
+    renderQuoterLogistics();
+    updateQuoterTicket();
+  }
+
+  function updateQuoterTicket() {
+    const res = Calc.calculateGarment(quoter, db);
+
+    // Section subtotals
+    document.getElementById('qFabricSubtotalBadge').textContent = `Subtotal: ${Calc.formatARS(
+      res.fabricTotalCost
+    )}`;
+    document.getElementById('qTrimsSubtotalBadge').textContent = `Subtotal: ${Calc.formatARS(
+      res.trimsTotalCost
+    )}`;
+    document.getElementById('qLaborSubtotalBadge').textContent = `Subtotal: ${Calc.formatARS(
+      res.allLaborCost
+    )}`;
+    document.getElementById('qLogisticsSubtotalBadge').textContent = `Por prenda: ${Calc.formatARS(
+      res.logisticsUnitCost
+    )}`;
+
+    // Ticket summary
+    document.getElementById('ticketBatchTag').textContent = `Lote: ${res.batchQty} u.`;
+    document.getElementById('tCostFabric').textContent = Calc.formatARS(res.fabricTotalCost);
+    document.getElementById('tCostTrims').textContent = Calc.formatARS(res.trimsTotalCost);
+    document.getElementById('tCostCorte').textContent = Calc.formatARS(res.corteCost);
+    document.getElementById('tCostLabor').textContent = Calc.formatARS(res.laborOnlyCost);
+    document.getElementById('tCostLogistics').textContent = Calc.formatARS(res.logisticsUnitCost);
+    document.getElementById('tTotalUnitCost').textContent = Calc.formatARS(res.totalUnitCost);
+
+    // Stacked Bar
+    document.getElementById('barFabric').style.width = `${res.breakdown.fabric.pct}%`;
+    document.getElementById('barTrims').style.width = `${res.breakdown.trims.pct}%`;
+    document.getElementById('barCorte').style.width = `${res.breakdown.corte.pct}%`;
+    document.getElementById('barLabor').style.width = `${res.breakdown.labor.pct}%`;
+    document.getElementById('barLogistics').style.width = `${res.breakdown.logistics.pct}%`;
+
+    const legendItems = [
+      { label: 'Tejido', pct: res.breakdown.fabric.pct },
+      { label: 'Avíos', pct: res.breakdown.trims.pct },
+      { label: 'Corte', pct: res.breakdown.corte.pct },
+      { label: 'M. Obra', pct: res.breakdown.labor.pct },
+      { label: 'Logística', pct: res.breakdown.logistics.pct }
+    ];
+    document.getElementById('tBreakdownLegend').innerHTML = legendItems
+      .map((i) => `<span>${i.label}: <strong>${Calc.formatNumber(i.pct, 1)}%</strong></span>`)
+      .join('');
+
+    // Selling prices
+    const { retail, egresados, wholesale } = res.prices;
+    document.getElementById('tPriceRetail').textContent = Calc.formatARS(retail.finalPrice);
+    document.getElementById('tProfitRetail').textContent = `Ganancia neta: ${Calc.formatARS(
+      retail.netProfit
+    )} (${Calc.formatNumber(retail.netMarginOnCostPct, 1)}%)`;
+    document.getElementById('tFeeRetail').textContent = `Comisión (${Calc.formatNumber(
+      retail.feePct,
+      1
+    )}%): ${Calc.formatARS(retail.feeAmount)}`;
+
+    document.getElementById('tPriceEgresados').textContent = Calc.formatARS(egresados.finalPrice);
+    document.getElementById('tProfitEgresados').textContent = `Ganancia neta: ${Calc.formatARS(
+      egresados.netProfit
+    )} (${Calc.formatNumber(egresados.netMarginOnCostPct, 1)}%)`;
+
+    document.getElementById('tPriceWholesale').textContent = Calc.formatARS(wholesale.finalPrice);
+    document.getElementById('tProfitWholesale').textContent = `Ganancia neta: ${Calc.formatARS(
+      wholesale.netProfit
+    )} (${Calc.formatNumber(wholesale.netMarginOnCostPct, 1)}%)`;
+
+    // Show USD equivalents when finished product is quoted in USD
+    const showUsd = res.quoteCurrency === 'USD';
+    const usdMappings = [
+      ['tTotalUnitCostUsd', res.totalUnitCost],
+      ['tPriceRetailUsd', retail.finalPrice],
+      ['tPriceEgresadosUsd', egresados.finalPrice],
+      ['tPriceWholesaleUsd', wholesale.finalPrice]
+    ];
+    usdMappings.forEach(([elId, arsVal]) => {
+      const el = document.getElementById(elId);
+      el.classList.toggle('hidden', !showUsd);
+      if (showUsd) el.textContent = Calc.formatUSD(Calc.fromARSToUSD(arsVal, db.settings));
+    });
+    const refTag = document.getElementById('tUsdRefTag');
+    refTag.classList.toggle('hidden', !showUsd);
+    if (showUsd) refTag.textContent = `1 USD = ${Calc.formatARS(res.usdRate)}`;
+  }
+
+  function notifyParentCRM(eventType, payload) {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(
+        {
+          source: 'liberty-wear-costos',
+          type: eventType,
+          payload
+        },
+        '*'
+      );
+    }
+  }
+
+  function saveCurrentGarment(forceNew = false) {
+    const name = quoter.name.trim();
+    if (!name) {
+      showToast('Ingresá un nombre para la prenda antes de guardar.', 'error');
+      document.getElementById('qName').focus();
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const payload = JSON.parse(JSON.stringify(quoter));
+    payload.name = name;
+
+    if (editingGarmentId && !forceNew) {
+      const idx = db.catalog.findIndex((g) => g.id === editingGarmentId);
+      if (idx !== -1) {
+        payload.id = editingGarmentId;
+        payload.createdAt = db.catalog[idx].createdAt || now;
+        payload.updatedAt = now;
+        db.catalog[idx] = payload;
+        Store.saveDB(db);
+        updateNavBadge();
+        notifyParentCRM('GARMENT_SAVED', {
+          garment: payload,
+          calculation: Calc.calculateGarment(payload, db)
+        });
+        showToast(`"${name}" actualizada en el catálogo.`);
+        return;
+      }
+    }
+
+    payload.id = Store.generateId('gar');
+    payload.createdAt = now;
+    payload.updatedAt = now;
+    db.catalog.unshift(payload);
+    editingGarmentId = payload.id;
+    Store.saveDB(db);
+    updateNavBadge();
+    renderQuoter();
+    notifyParentCRM('GARMENT_SAVED', {
+      garment: payload,
+      calculation: Calc.calculateGarment(payload, db)
+    });
+    showToast(`"${name}" guardada en el catálogo.`);
+  }
+
+  function resetQuoter() {
+    editingGarmentId = null;
+    quoter = createDefaultQuoter();
+    renderQuoter();
+    showToast('Cotizador listo para una nueva prenda.', 'info');
+  }
+
+  // =========================================================================
+  // MASTER TABLES (BASE DE INSUMOS Y PRECIOS)
+  // =========================================================================
+  function renderMasterTables() {
+    // Global Settings & USD Rate
+    const usdRateVal = Calc.getUsdRate(db.settings);
+    const sUsdEl = document.getElementById('sUsdRate');
+    if (document.activeElement !== sUsdEl) sUsdEl.value = usdRateVal;
+    const navUsd = document.getElementById('navUsdRate');
+    if (navUsd && document.activeElement !== navUsd) navUsd.value = usdRateVal;
+
+    document.getElementById('sWastePct').value = db.settings.defaultWastePct;
+    document.getElementById('sRetailMargin').value = db.settings.retailMarginPct;
+    document.getElementById('sPlatformFee').value = db.settings.platformFeePct;
+    document.getElementById('sEgresadosMargin').value = db.settings.egresadosMarginPct;
+    document.getElementById('sWholesaleMargin').value = db.settings.wholesaleMarginPct;
+
+    // 1. Fabrics
+    const fabBody = document.getElementById('tableFabricsBody');
+    fabBody.innerHTML = db.fabrics
+      .map((f) => {
+        const isUsd = f.currency === 'USD';
+        const priceKgARS = Calc.getFabricPricePerKgARS(f, db.settings);
+        const pricePerMeter = Calc.getFabricPricePerMeter(f, db.settings);
+        const priceKgCell = isUsd
+          ? `<div class="font-bold text-emerald-700">${Calc.formatUSD(f.pricePerKg)}</div><div class="text-[11px] text-slate-500">${Calc.formatARS(priceKgARS)}</div>`
+          : `<div class="font-medium text-slate-900">${Calc.formatARS(priceKgARS)}</div>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3 font-semibold text-navy-950">
+              <div>
+                ${escapeHtml(f.name)}
+                ${isUsd ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">USD</span>' : ''}
+              </div>
+              ${getSupplierBadgeHtml(f.supplierId)}
+            </td>
+            <td class="px-4 py-3 text-right tabular-nums text-slate-600">${Calc.formatNumber(f.widthMeters)} m</td>
+            <td class="px-4 py-3 text-right tabular-nums text-slate-600">${Calc.formatNumber(f.yieldMetersPerKg)} m/kg</td>
+            <td class="px-4 py-3 text-right tabular-nums">${priceKgCell}</td>
+            <td class="px-4 py-3 text-right tabular-nums font-bold text-navy-800">${Calc.formatARS(pricePerMeter)}</td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
+              <button type="button" onclick="LibertyApp.openMasterModal('fabric', '${escapeHtml(f.id)}')" class="text-xs font-semibold text-navy-800 hover:underline">Editar</button>
+              <button type="button" onclick="LibertyApp.deleteMasterItem('fabric', '${escapeHtml(f.id)}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    // 2. Trims
+    const trimBody = document.getElementById('tableTrimsBody');
+    trimBody.innerHTML = db.trims
+      .map((t) => {
+        const isUsd = t.currency === 'USD';
+        const priceARS = Calc.toARS(t.unitPrice, t.currency, db.settings);
+        const priceCell = isUsd
+          ? `<div class="font-bold text-emerald-700">${Calc.formatUSD(t.unitPrice)}</div><div class="text-[11px] text-slate-500">${Calc.formatARS(priceARS)}</div>`
+          : `<div class="font-bold text-slate-900">${Calc.formatARS(priceARS)}</div>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3 font-semibold text-navy-950">
+              <div>
+                ${escapeHtml(t.name)}
+                ${isUsd ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">USD</span>' : ''}
+              </div>
+              ${getSupplierBadgeHtml(t.supplierId)}
+            </td>
+            <td class="px-4 py-3 text-slate-600"><span class="px-2 py-0.5 rounded bg-slate-100 text-xs font-medium">${escapeHtml(t.unit)}</span></td>
+            <td class="px-4 py-3 text-right tabular-nums">${priceCell}</td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
+              <button type="button" onclick="LibertyApp.openMasterModal('trim', '${escapeHtml(t.id)}')" class="text-xs font-semibold text-navy-800 hover:underline">Editar</button>
+              <button type="button" onclick="LibertyApp.deleteMasterItem('trim', '${escapeHtml(t.id)}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    // 3. Labor Rates
+    const labBody = document.getElementById('tableLaborBody');
+    labBody.innerHTML = db.laborRates
+      .map(
+        (r) => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3 font-semibold text-navy-950">
+              <div>${escapeHtml(r.name)}</div>
+              ${getSupplierBadgeHtml(r.supplierId)}
+            </td>
+            <td class="px-4 py-3 text-slate-600"><span class="px-2 py-0.5 rounded bg-navy-800/10 text-navy-800 text-xs font-semibold">${escapeHtml(r.category || 'General')}</span></td>
+            <td class="px-4 py-3 text-right tabular-nums font-bold text-slate-900">${Calc.formatARS(r.costPerGarment)}</td>
+            <td class="px-5 py-3 text-right whitespace-nowrap space-x-2">
+              <button type="button" onclick="LibertyApp.openMasterModal('labor', '${escapeHtml(r.id)}')" class="text-xs font-semibold text-navy-800 hover:underline">Editar</button>
+              <button type="button" onclick="LibertyApp.deleteMasterItem('labor', '${escapeHtml(r.id)}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar</button>
+            </td>
+          </tr>
+        `
+      )
+      .join('');
+  }
+
+  function openMasterModal(type, id = null) {
+    modalContext = { type, id };
+    const modal = document.getElementById('masterModal');
+    const title = document.getElementById('masterModalTitle');
+    const fields = document.getElementById('masterModalFields');
+
+    if (type === 'fabric') {
+      const item = id ? db.fabrics.find((f) => f.id === id) : null;
+      title.textContent = item ? 'Editar Tejido' : 'Nuevo Tejido';
+      fields.innerHTML = `
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del Tejido</label>
+          <input id="mFabName" type="text" required value="${escapeHtml(item ? item.name : '')}" placeholder="Ej. Dry Fit Hydrowick" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Ancho Rollo (m)</label>
+            <input id="mFabWidth" type="number" step="0.01" min="0.1" required value="${item ? item.widthMeters : 1.6}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Rinde (m/kg)</label>
+            <input id="mFabYield" type="number" step="0.01" min="0.1" required value="${item ? item.yieldMetersPerKg : 3.2}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Moneda</label>
+            <select id="mFabCurrency" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-semibold">
+              <option value="ARS" ${!item || item.currency !== 'USD' ? 'selected' : ''}>ARS ($)</option>
+              <option value="USD" ${item && item.currency === 'USD' ? 'selected' : ''}>USD (U$S)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Precio por Kg</label>
+            <input id="mFabPrice" type="number" step="0.01" min="0" required value="${item ? item.pricePerKg : 0}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Proveedor (Opcional)</label>
+          <select id="mFabSupplier" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            ${buildSupplierOptions(item ? item.supplierId : '')}
+          </select>
+        </div>
+      `;
+    } else if (type === 'trim') {
+      const item = id ? db.trims.find((t) => t.id === id) : null;
+      const units = ['Unidad', 'Metro', 'Par', 'Kg'];
+      title.textContent = item ? 'Editar Avío' : 'Nuevo Avío';
+      fields.innerHTML = `
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del Avío</label>
+          <input id="mTrimName" type="text" required value="${escapeHtml(item ? item.name : '')}" placeholder="Ej. Cierre diente de perro" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Unidad</label>
+            <select id="mTrimUnit" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              ${units
+                .map(
+                  (u) =>
+                    `<option value="${u}" ${item && item.unit === u ? 'selected' : ''}>${u}</option>`
+                )
+                .join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Moneda</label>
+            <select id="mTrimCurrency" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white font-semibold">
+              <option value="ARS" ${!item || item.currency !== 'USD' ? 'selected' : ''}>ARS ($)</option>
+              <option value="USD" ${item && item.currency === 'USD' ? 'selected' : ''}>USD (U$S)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Precio Unit.</label>
+            <input id="mTrimPrice" type="number" step="0.01" min="0" required value="${item ? item.unitPrice : 0}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Proveedor (Opcional)</label>
+          <select id="mTrimSupplier" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            ${buildSupplierOptions(item ? item.supplierId : '')}
+          </select>
+        </div>
+      `;
+    } else if (type === 'labor') {
+      const item = id ? db.laborRates.find((r) => r.id === id) : null;
+      const cats = ['Corte', 'Confección', 'Estampado/Bordado'];
+      title.textContent = item ? 'Editar Tarifa de Taller' : 'Nueva Tarifa de Taller';
+      fields.innerHTML = `
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Operación / Prenda</label>
+          <input id="mLabName" type="text" required value="${escapeHtml(item ? item.name : '')}" placeholder="Ej. Confección Buzo Cierre" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Categoría</label>
+            <select id="mLabCat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              ${cats
+                .map(
+                  (c) =>
+                    `<option value="${c}" ${
+                      item && item.category === c ? 'selected' : ''
+                    }>${c}</option>`
+                )
+                .join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Costo por Prenda ($)</label>
+            <input id="mLabCost" type="number" step="10" min="0" required value="${item ? item.costPerGarment : 0}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Proveedor / Taller (Opcional)</label>
+          <select id="mLabSupplier" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+            ${buildSupplierOptions(item ? item.supplierId : '')}
+          </select>
+        </div>
+      `;
+    } else if (type === 'supplier') {
+      const item = id ? db.suppliers.find((s) => s.id === id) : null;
+      const cats = ['Tejidos', 'Avíos', 'Talleres', 'Prendas / General'];
+      const currentRating = item ? Math.max(1, Math.min(5, Number(item.rating) || 5)) : 5;
+      title.textContent = item ? 'Editar Proveedor' : 'Nuevo Proveedor';
+      fields.innerHTML = `
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre del Proveedor</label>
+          <input id="mSupName" type="text" required value="${escapeHtml(item ? item.name : '')}" placeholder="Ej. Textil Norte S.A." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Rubro Principal</label>
+            <select id="mSupCat" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              ${cats
+                .map(
+                  (c) =>
+                    `<option value="${c}" ${
+                      item && item.category === c ? 'selected' : ''
+                    }>${c}</option>`
+                )
+                .join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Teléfono / Contacto</label>
+            <input id="mSupPhone" type="text" value="${escapeHtml(item ? item.phone : '')}" placeholder="Ej. +54 11 5555-1234" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Calificación (Estrellas)</label>
+          <input id="mSupRating" type="hidden" value="${currentRating}" />
+          <div id="mSupStarPicker" class="flex items-center gap-1.5 bg-surface px-3 py-2 rounded-lg border border-slate-200">
+            ${[1, 2, 3, 4, 5]
+              .map(
+                (n) => `<button type="button" data-star="${n}" onclick="LibertyApp.pickModalStar(${n})" class="text-2xl leading-none transition hover:scale-110 ${
+                  n <= currentRating ? 'text-amber-400' : 'text-slate-300'
+                }">★</button>`
+              )
+              .join('')}
+            <span id="mSupRatingText" class="ml-2 text-xs font-bold text-slate-600">${currentRating} / 5</span>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Notas / Condiciones</label>
+          <input id="mSupNotes" type="text" value="${escapeHtml(item ? item.notes : '')}" placeholder="Ej. Plazo de entrega, compra mínima..." class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+      `;
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function closeMasterModal() {
+    const modal = document.getElementById('masterModal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modalContext = null;
+  }
+
+  function handleMasterModalSubmit(e) {
+    e.preventDefault();
+    if (!modalContext) return;
+    const { type, id } = modalContext;
+
+    if (type === 'fabric') {
+      const payload = {
+        id: id || Store.generateId('fab'),
+        name: document.getElementById('mFabName').value.trim(),
+        widthMeters: Math.max(0.1, parseFloat(document.getElementById('mFabWidth').value) || 1.5),
+        yieldMetersPerKg: Math.max(0.1, parseFloat(document.getElementById('mFabYield').value) || 1),
+        currency: document.getElementById('mFabCurrency').value,
+        pricePerKg: Math.max(0, parseFloat(document.getElementById('mFabPrice').value) || 0),
+        supplierId: document.getElementById('mFabSupplier').value
+      };
+      if (id) {
+        const idx = db.fabrics.findIndex((f) => f.id === id);
+        if (idx !== -1) db.fabrics[idx] = payload;
+      } else {
+        db.fabrics.push(payload);
+      }
+    } else if (type === 'trim') {
+      const payload = {
+        id: id || Store.generateId('trim'),
+        name: document.getElementById('mTrimName').value.trim(),
+        unit: document.getElementById('mTrimUnit').value,
+        currency: document.getElementById('mTrimCurrency').value,
+        unitPrice: Math.max(0, parseFloat(document.getElementById('mTrimPrice').value) || 0),
+        supplierId: document.getElementById('mTrimSupplier').value
+      };
+      if (id) {
+        const idx = db.trims.findIndex((t) => t.id === id);
+        if (idx !== -1) db.trims[idx] = payload;
+      } else {
+        db.trims.push(payload);
+      }
+    } else if (type === 'labor') {
+      const payload = {
+        id: id || Store.generateId('lab'),
+        name: document.getElementById('mLabName').value.trim(),
+        category: document.getElementById('mLabCat').value,
+        costPerGarment: Math.max(0, parseFloat(document.getElementById('mLabCost').value) || 0),
+        supplierId: document.getElementById('mLabSupplier').value
+      };
+      if (id) {
+        const idx = db.laborRates.findIndex((r) => r.id === id);
+        if (idx !== -1) db.laborRates[idx] = payload;
+      } else {
+        db.laborRates.push(payload);
+      }
+    } else if (type === 'supplier') {
+      const payload = {
+        id: id || Store.generateId('sup'),
+        name: document.getElementById('mSupName').value.trim(),
+        category: document.getElementById('mSupCat').value,
+        phone: document.getElementById('mSupPhone').value.trim(),
+        rating: Math.max(1, Math.min(5, parseInt(document.getElementById('mSupRating').value, 10) || 5)),
+        notes: document.getElementById('mSupNotes').value.trim()
+      };
+      if (id) {
+        const idx = db.suppliers.findIndex((s) => s.id === id);
+        if (idx !== -1) db.suppliers[idx] = payload;
+      } else {
+        db.suppliers.unshift(payload);
+      }
+    }
+
+    Store.saveDB(db);
+    closeMasterModal();
+    updateNavBadge();
+    renderMasterTables();
+    renderQuoter();
+    renderCatalog();
+    renderSuppliers();
+    showToast('Base actualizada y catálogo recalculado automáticamente.');
+  }
+
+  function deleteMasterItem(type, id) {
+    if (!confirm('¿Eliminar este elemento de la Base Maestra?')) return;
+    if (type === 'fabric') db.fabrics = db.fabrics.filter((f) => f.id !== id);
+    if (type === 'trim') db.trims = db.trims.filter((t) => t.id !== id);
+    if (type === 'labor') db.laborRates = db.laborRates.filter((r) => r.id !== id);
+    if (type === 'supplier') db.suppliers = db.suppliers.filter((s) => s.id !== id);
+
+    Store.saveDB(db);
+    updateNavBadge();
+    renderMasterTables();
+    renderQuoter();
+    renderCatalog();
+    renderSuppliers();
+    showToast('Elemento eliminado y catálogo actualizado.', 'info');
+  }
+
+  function confirmResetDefaults() {
+    if (!confirm('¿Restaurar todos los insumos, reglas y prendas de ejemplo a los valores iniciales?')) {
+      return;
+    }
+    db = Store.resetDB();
+    editingGarmentId = null;
+    quoter = createDefaultQuoter();
+    updateNavBadge();
+    renderMasterTables();
+    renderQuoter();
+    renderCatalog();
+    showToast('Datos iniciales restaurados.');
+  }
+
+  // =========================================================================
+  // CATALOG
+  // =========================================================================
+  function renderCatalog() {
+    const tbody = document.getElementById('tableCatalogBody');
+    const emptyState = document.getElementById('catalogEmptyState');
+
+    const query = catalogSearchQuery.trim().toLowerCase();
+    const filtered = db.catalog.filter((item) => {
+      if (catalogLineFilter !== 'Todas' && item.line !== catalogLineFilter) return false;
+      if (!query) return true;
+      const fabric = db.fabrics.find((f) => f.id === item.fabricId);
+      const fabricName = fabric ? fabric.name.toLowerCase() : '';
+      return item.name.toLowerCase().includes(query) || fabricName.includes(query);
+    });
+
+    if (!filtered.length) {
+      tbody.innerHTML = '';
+      emptyState.classList.remove('hidden');
+      return;
+    }
+
+    emptyState.classList.add('hidden');
+    tbody.innerHTML = filtered
+      .map((item) => {
+        const calc = Calc.calculateGarment(item, db);
+        const fabricName = calc.fabric ? calc.fabric.name : 'Tejido eliminado';
+        const lineBadge =
+          item.line === 'Deportivo'
+            ? 'bg-sky-100 text-sky-800'
+            : item.line === 'Egresados'
+            ? 'bg-amber-100 text-amber-800'
+            : 'bg-slate-200 text-slate-800';
+
+        const isUsdGarment = item.quoteCurrency === 'USD';
+        const usdLine = (ars) =>
+          isUsdGarment
+            ? `<div class="text-[11px] font-semibold text-emerald-700">${Calc.formatUSD(
+                Calc.fromARSToUSD(ars, db.settings)
+              )}</div>`
+            : '';
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition">
+            <td class="px-5 py-3.5">
+              <div class="font-bold text-navy-950">
+                ${escapeHtml(item.name)}
+                ${isUsdGarment ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">USD</span>' : ''}
+              </div>
+              <div class="mt-0.5 flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-semibold ${lineBadge}">${escapeHtml(
+          item.line
+        )}</span>
+                <span class="text-[11px] text-slate-400 tabular-nums">Lote ref: ${calc.batchQty} u.</span>
+              </div>
+              ${getSupplierBadgeHtml(item.supplierId)}
+            </td>
+            <td class="px-4 py-3.5 text-slate-700">
+              <div class="font-medium">${escapeHtml(fabricName)}${
+                calc.fabricDetails.length > 1 ? ` (+${calc.fabricDetails.length - 1})` : ''
+              }</div>
+              <div class="text-[11px] text-slate-400 tabular-nums">${
+                calc.fabricDetails[0]
+                  ? `${Calc.formatNumber(calc.fabricDetails[0].qty)} ${
+                      calc.fabricDetails[0].mode === 'meters' ? 'm' : 'kg'
+                    } + ${calc.fabricDetails[0].wastePct}% merma`
+                  : 'Sin tejido'
+              }</div>
+            </td>
+            <td class="px-4 py-3.5 text-right font-bold text-navy-950 tabular-nums">
+              <div>${Calc.formatARS(calc.totalUnitCost)}</div>
+              ${usdLine(calc.totalUnitCost)}
+            </td>
+            <td class="px-4 py-3.5 text-right tabular-nums">
+              <div class="font-extrabold text-emerald-700">${Calc.formatARS(
+                calc.prices.retail.finalPrice
+              )}</div>
+              ${usdLine(calc.prices.retail.finalPrice)}
+              <div class="text-[11px] text-emerald-600">+${Calc.formatARS(
+                calc.prices.retail.netProfit
+              )} neto</div>
+            </td>
+            <td class="px-4 py-3.5 text-right font-bold text-navy-800 tabular-nums">
+              <div>${Calc.formatARS(calc.prices.egresados.finalPrice)}</div>
+              ${usdLine(calc.prices.egresados.finalPrice)}
+            </td>
+            <td class="px-4 py-3.5 text-right font-bold text-slate-800 tabular-nums">
+              <div>${Calc.formatARS(calc.prices.wholesale.finalPrice)}</div>
+              ${usdLine(calc.prices.wholesale.finalPrice)}
+            </td>
+            <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
+              <button type="button" onclick="LibertyApp.loadFromCatalog('${escapeHtml(
+                item.id
+              )}', false)" class="px-2.5 py-1 rounded-md bg-navy-800/10 hover:bg-navy-800/20 text-navy-800 text-xs font-semibold transition">
+                Editar
+              </button>
+              <button type="button" onclick="LibertyApp.loadFromCatalog('${escapeHtml(
+                item.id
+              )}', true)" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                Duplicar
+              </button>
+              <button type="button" onclick="LibertyApp.deleteFromCatalog('${escapeHtml(
+                item.id
+              )}')" class="px-2.5 py-1 rounded-md hover:bg-rose-50 text-rose-600 text-xs font-semibold transition">
+                Eliminar
+              </button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+
+  function loadFromCatalog(id, asDuplicate = false) {
+    const item = db.catalog.find((g) => g.id === id);
+    if (!item) return;
+
+    quoter = JSON.parse(JSON.stringify(item));
+    if (asDuplicate) {
+      editingGarmentId = null;
+      quoter.name = `${quoter.name} (Copia)`;
+      showToast('Prenda duplicada en el cotizador.', 'info');
+    } else {
+      editingGarmentId = item.id;
+      showToast(`Editando "${item.name}".`, 'info');
+    }
+    switchTab('quoter');
+  }
+
+  function deleteFromCatalog(id) {
+    const item = db.catalog.find((g) => g.id === id);
+    if (!item || !confirm(`¿Eliminar "${item.name}" del catálogo?`)) return;
+    db.catalog = db.catalog.filter((g) => g.id !== id);
+    if (editingGarmentId === id) editingGarmentId = null;
+    Store.saveDB(db);
+    updateNavBadge();
+    renderCatalog();
+    showToast('Prenda eliminada del catálogo.', 'info');
+  }
+
+  function updateNavBadge() {
+    document.getElementById('navCatalogBadge').textContent = db.catalog.length;
+    const supBadge = document.getElementById('navSuppliersBadge');
+    if (supBadge) supBadge.textContent = (db.suppliers || []).length;
+  }
+
+  // =========================================================================
+  // SUPPLIERS (PROVEEDORES, ESTRELLAS Y PRODUCTOS ASOCIADOS)
+  // =========================================================================
+  function pickModalStar(rating) {
+    const input = document.getElementById('mSupRating');
+    if (input) input.value = rating;
+    const txt = document.getElementById('mSupRatingText');
+    if (txt) txt.textContent = `${rating} / 5`;
+    document.querySelectorAll('#mSupStarPicker button[data-star]').forEach((btn) => {
+      const n = Number(btn.dataset.star);
+      btn.className = `text-2xl leading-none transition hover:scale-110 ${
+        n <= rating ? 'text-amber-400' : 'text-slate-300'
+      }`;
+    });
+  }
+
+  function setSupplierRating(supplierId, rating) {
+    const sup = (db.suppliers || []).find((s) => s.id === supplierId);
+    if (!sup) return;
+    sup.rating = Math.max(1, Math.min(5, rating));
+    Store.saveDB(db);
+    renderSuppliers();
+    renderMasterTables();
+    renderQuoter();
+    renderCatalog();
+    showToast(`Calificación de "${sup.name}" actualizada a ${sup.rating} ★.`);
+  }
+
+  function getSupplierProducts(supplierId) {
+    const items = [];
+    (db.fabrics || []).forEach((f) => {
+      if (f.supplierId === supplierId) {
+        items.push({
+          type: 'Tejido',
+          badgeClass: 'bg-sky-100 text-sky-800',
+          name: f.name,
+          priceText: `${Calc.formatARS(Calc.getFabricPricePerKgARS(f, db.settings))}/kg`
+        });
+      }
+    });
+    (db.trims || []).forEach((t) => {
+      if (t.supplierId === supplierId) {
+        items.push({
+          type: 'Avío',
+          badgeClass: 'bg-indigo-100 text-indigo-800',
+          name: t.name,
+          priceText: `${Calc.formatARS(Calc.toARS(t.unitPrice, t.currency, db.settings))} / ${t.unit}`
+        });
+      }
+    });
+    (db.laborRates || []).forEach((r) => {
+      if (r.supplierId === supplierId) {
+        items.push({
+          type: 'Taller',
+          badgeClass: 'bg-amber-100 text-amber-800',
+          name: r.name,
+          priceText: `${Calc.formatARS(r.costPerGarment)} / u.`
+        });
+      }
+    });
+    (db.catalog || []).forEach((g) => {
+      if (g.supplierId === supplierId) {
+        const calc = Calc.calculateGarment(g, db);
+        items.push({
+          type: 'Prenda',
+          badgeClass: 'bg-emerald-100 text-emerald-800',
+          name: g.name,
+          priceText: `Costo: ${Calc.formatARS(calc.totalUnitCost)}`
+        });
+      }
+    });
+    return items;
+  }
+
+  function renderSuppliers() {
+    const grid = document.getElementById('suppliersGrid');
+    const empty = document.getElementById('suppliersEmptyState');
+    if (!grid) return;
+
+    const q = suppliersSearchQuery.trim().toLowerCase();
+    const filtered = (db.suppliers || []).filter((sup) => {
+      if (suppliersRatingFilter > 0 && (Number(sup.rating) || 0) < suppliersRatingFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const products = getSupplierProducts(sup.id);
+      const matchProduct = products.some((p) => p.name.toLowerCase().includes(q));
+      return (
+        sup.name.toLowerCase().includes(q) ||
+        (sup.category || '').toLowerCase().includes(q) ||
+        matchProduct
+      );
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = '';
+      empty.classList.remove('hidden');
+      return;
+    }
+
+    empty.classList.add('hidden');
+    grid.innerHTML = filtered
+      .map((sup) => {
+        const products = getSupplierProducts(sup.id);
+        const rating = Math.max(1, Math.min(5, Number(sup.rating) || 5));
+
+        const starsHtml = [1, 2, 3, 4, 5]
+          .map(
+            (n) => `<button type="button" onclick="LibertyApp.setSupplierRating('${escapeHtml(
+              sup.id
+            )}', ${n})" title="Calificar ${n} estrellas" class="text-lg leading-none transition hover:scale-125 ${
+              n <= rating ? 'text-amber-400' : 'text-slate-300'
+            }">★</button>`
+          )
+          .join('');
+
+        const productsHtml = products.length
+          ? products
+              .map(
+                (p) => `
+                  <div class="flex items-center justify-between gap-2 bg-surface px-3 py-2 rounded-lg border border-slate-200/80 text-xs">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="px-2 py-0.5 rounded font-semibold text-[10px] shrink-0 ${p.badgeClass}">${escapeHtml(
+                  p.type
+                )}</span>
+                      <span class="font-semibold text-navy-950 truncate">${escapeHtml(p.name)}</span>
+                    </div>
+                    <span class="font-bold text-slate-700 tabular-nums shrink-0">${escapeHtml(
+                      p.priceText
+                    )}</span>
+                  </div>
+                `
+              )
+              .join('')
+          : `<p class="text-xs text-slate-400 italic py-2">Sin productos asignados aún. Asignalo al crear/editar un Tejido, Avío, Taller o Prenda.</p>`;
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-200/90 overflow-hidden flex flex-col">
+            <div class="bg-gradient-to-r from-slate-50 to-white px-5 py-4 border-b border-slate-200/80 flex items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-bold text-navy-950 text-base">${escapeHtml(sup.name)}</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-navy-800/10 text-navy-800 text-[11px] font-semibold">${escapeHtml(
+                    sup.category || 'General'
+                  )}</span>
+                </div>
+                ${
+                  sup.phone
+                    ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(sup.phone)}</p>`
+                    : ''
+                }
+                ${
+                  sup.notes
+                    ? `<p class="text-xs text-slate-400 mt-0.5">${escapeHtml(sup.notes)}</p>`
+                    : ''
+                }
+              </div>
+              <div class="flex flex-col items-end shrink-0">
+                <div class="flex items-center gap-0.5" title="Clic para cambiar calificación">${starsHtml}</div>
+                <span class="text-[11px] font-semibold text-slate-500 mt-0.5">${rating} / 5 estrellas</span>
+              </div>
+            </div>
+            <div class="p-5 flex-1 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Productos que provee (${products.length})</span>
+              </div>
+              <div class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+                ${productsHtml}
+              </div>
+            </div>
+            <div class="px-5 py-3 bg-slate-50/70 border-t border-slate-100 flex items-center justify-end gap-3">
+              <button type="button" onclick="LibertyApp.openMasterModal('supplier', '${escapeHtml(
+                sup.id
+              )}')" class="text-xs font-semibold text-navy-800 hover:underline">Editar</button>
+              <button type="button" onclick="LibertyApp.deleteMasterItem('supplier', '${escapeHtml(
+                sup.id
+              )}')" class="text-xs font-semibold text-rose-600 hover:underline">Eliminar</button>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  // =========================================================================
+  // JSON EXPORT / IMPORT BACKUP
+  // =========================================================================
+  function exportBackup() {
+    const json = Store.exportJSON(db);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const dateStr = new Date().toISOString().slice(0, 10);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `liberty-wear-respaldo-${dateStr}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    showToast('Respaldo JSON exportado.');
+  }
+
+  function triggerImport() {
+    document.getElementById('importFileInput').click();
+  }
+
+  // =========================================================================
+  // INITIALIZATION & EVENT BINDINGS
+  // =========================================================================
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll('.nav-tab').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Quoter basic fields
+    document.getElementById('qName').addEventListener('input', (e) => {
+      quoter.name = e.target.value;
+    });
+    document.getElementById('qLine').addEventListener('change', (e) => {
+      quoter.line = e.target.value;
+    });
+    document.getElementById('qBatchQty').addEventListener('input', (e) => {
+      quoter.batchQty = Math.max(1, parseInt(e.target.value, 10) || 1);
+      renderQuoterLogistics();
+      updateQuoterTicket();
+    });
+    document.getElementById('qQuoteCurrency').addEventListener('change', (e) => {
+      quoter.quoteCurrency = e.target.value;
+      updateQuoterTicket();
+    });
+    document.getElementById('qSupplier').addEventListener('change', (e) => {
+      quoter.supplierId = e.target.value;
+    });
+
+    // USD manual rate (synced between navbar & master settings)
+    const updateUsdRate = (val, sourceId) => {
+      const rate = Math.max(1, parseFloat(val) || 1);
+      db.settings.usdRate = rate;
+      Store.saveDB(db);
+      if (sourceId !== 'sUsdRate') document.getElementById('sUsdRate').value = rate;
+      if (sourceId !== 'navUsdRate') {
+        const navUsd = document.getElementById('navUsdRate');
+        if (navUsd) navUsd.value = rate;
+      }
+      renderMasterTables();
+      renderQuoter();
+      renderCatalog();
+    };
+    document.getElementById('sUsdRate').addEventListener('input', (e) => updateUsdRate(e.target.value, 'sUsdRate'));
+    const navUsdEl = document.getElementById('navUsdRate');
+    if (navUsdEl) {
+      navUsdEl.addEventListener('input', (e) => updateUsdRate(e.target.value, 'navUsdRate'));
+    }
+
+    // Master settings auto-save
+    const settingBindings = [
+      ['sWastePct', 'defaultWastePct'],
+      ['sRetailMargin', 'retailMarginPct'],
+      ['sPlatformFee', 'platformFeePct'],
+      ['sEgresadosMargin', 'egresadosMarginPct'],
+      ['sWholesaleMargin', 'wholesaleMarginPct']
+    ];
+    settingBindings.forEach(([elId, key]) => {
+      document.getElementById(elId).addEventListener('input', (e) => {
+        db.settings[key] = Math.max(0, parseFloat(e.target.value) || 0);
+        Store.saveDB(db);
+        updateQuoterTicket();
+        renderCatalog();
+      });
+    });
+
+    // Suppliers search & star rating filter
+    document.getElementById('suppliersSearch').addEventListener('input', (e) => {
+      suppliersSearchQuery = e.target.value;
+      renderSuppliers();
+    });
+    document.querySelectorAll('.filter-rating-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        suppliersRatingFilter = parseInt(btn.dataset.rating, 10) || 0;
+        document.querySelectorAll('.filter-rating-btn').forEach((b) => {
+          const isActive = b === btn;
+          b.className = isActive
+            ? 'filter-rating-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-950 text-white transition'
+            : 'filter-rating-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        });
+        renderSuppliers();
+      });
+    });
+
+    // Master modal submit
+    document.getElementById('masterModalForm').addEventListener('submit', handleMasterModalSubmit);
+
+    // Catalog search & filter
+    document.getElementById('catalogSearch').addEventListener('input', (e) => {
+      catalogSearchQuery = e.target.value;
+      renderCatalog();
+    });
+    document.querySelectorAll('.filter-line-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        catalogLineFilter = btn.dataset.line;
+        document.querySelectorAll('.filter-line-btn').forEach((b) => {
+          const isActive = b === btn;
+          b.className = isActive
+            ? 'filter-line-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-950 text-white transition'
+            : 'filter-line-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        });
+        renderCatalog();
+      });
+    });
+
+    // Suppliers search & star rating filter
+    document.getElementById('suppliersSearch').addEventListener('input', (e) => {
+      suppliersSearchQuery = e.target.value;
+      renderSuppliers();
+    });
+    document.querySelectorAll('.filter-rating-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        suppliersRatingFilter = parseInt(btn.dataset.rating, 10) || 0;
+        document.querySelectorAll('.filter-rating-btn').forEach((b) => {
+          const isActive = b === btn;
+          b.className = isActive
+            ? 'filter-rating-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-navy-950 text-white transition'
+            : 'filter-rating-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        });
+        renderSuppliers();
+      });
+    });
+
+    // JSON Import
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          db = Store.importJSON(ev.target.result);
+          editingGarmentId = null;
+          quoter = createDefaultQuoter();
+          updateNavBadge();
+          renderMasterTables();
+          renderQuoter();
+          renderCatalog();
+          showToast('Respaldo JSON importado correctamente.');
+        } catch (err) {
+          showToast(err.message || 'Error al importar el archivo JSON.', 'error');
+        }
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+  }
+
+  function init() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('embed') === '1') {
+      document.body.classList.add('embed-mode');
+    }
+    bindEvents();
+    updateNavBadge();
+    renderQuoter();
+    renderMasterTables();
+    renderCatalog();
+    renderSuppliers();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+
+  window.LibertyApp = {
+    switchTab,
+    addFabricRow,
+    removeFabricRow,
+    addTrimRow,
+    removeTrimRow,
+    addLaborRow,
+    removeLaborRow,
+    addLogisticsRow,
+    removeLogisticsRow,
+    saveCurrentGarment,
+    resetQuoter,
+    openMasterModal,
+    closeMasterModal,
+    deleteMasterItem,
+    confirmResetDefaults,
+    loadFromCatalog,
+    deleteFromCatalog,
+    pickModalStar,
+    setSupplierRating,
+    exportBackup,
+    triggerImport
+  };
+})(window, document);
+
+  </script>
+</body>
+</html>
