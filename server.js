@@ -707,13 +707,16 @@ app.post('/api/portal/:token/save', async (req, res) => {
       try {
         await client.query('BEGIN');
         if (Array.isArray(items)) {
-          await client.query('DELETE FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id]);
+          // Solo insertar ítems NUEVOS; lo ya grabado queda inmutable y no se puede editar ni borrar
+          const existingIdsRes = await client.query('SELECT id FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id]);
+          const existingIds = new Set(existingIdsRes.rows.map(r => String(r.id)));
           for (const it of items) {
-            const itemId = it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6));
+            if (it._locked || (it.id && existingIds.has(String(it.id)))) continue;
+            const itemId = 'itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
             await client.query(
               `INSERT INTO pedido_items_detalle (id, pedido_id, producto_id, talle, nombre_estampa, numero_dorsal, notas, precio_unitario)
                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-              [itemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '', Number(it.precio_unitario) || 0]
+              [itemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '', 0]
             );
           }
         }
@@ -737,17 +740,18 @@ app.post('/api/portal/:token/save', async (req, res) => {
         client.release();
       }
 
+      const iRes = await pool.query('SELECT * FROM pedido_items_detalle WHERE pedido_id = $1 ORDER BY created_at ASC', [portalRow.pedido_id]);
       const gRes = await pool.query('SELECT * FROM pedido_pagos_cliente WHERE pedido_id = $1 ORDER BY created_at DESC', [portalRow.pedido_id]);
       const snap = portalRow.datos_snapshot || {};
       if (confirmFinal || (newPayment && Number(newPayment.monto) > 0)) {
         const clientLabel = snap.clientName || 'Cliente';
         const notifTitle = confirmFinal ? '👕 Cliente Confirmó Talles' : '💳 Cliente Informó un Pago';
         const notifMsg = confirmFinal
-          ? `${clientLabel} completó y envió su planilla de talles (${Array.isArray(items) ? items.length : 0} prendas).`
+          ? `${clientLabel} completó y envió su planilla de talles (${iRes.rows.length} prendas).`
           : `${clientLabel} informó un pago de $ ${Number(newPayment.monto).toLocaleString('es-AR')}.`;
         await pushPortalActivityNotification(notifTitle, notifMsg, 'ordersControlSection');
       }
-      return res.json({ ok: true, estado_carga_cliente: nextStatus, pagos: gRes.rows });
+      return res.json({ ok: true, estado_carga_cliente: nextStatus, items: iRes.rows, pagos: gRes.rows });
     } else {
       const { raw, portal } = getLocalPortalStore();
       const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
@@ -755,17 +759,18 @@ app.post('/api/portal/:token/save', async (req, res) => {
       if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Portal desactivado.' });
 
       if (Array.isArray(items)) {
-        portal.items = portal.items.filter(i => i.pedido_id !== portalRow.pedido_id);
+        const existingIds = new Set(portal.items.filter(i => i.pedido_id === portalRow.pedido_id).map(i => String(i.id)));
         items.forEach(it => {
+          if (it._locked || (it.id && existingIds.has(String(it.id)))) return;
           portal.items.push({
-            id: it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6)),
+            id: 'itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
             pedido_id: portalRow.pedido_id,
             producto_id: it.producto_id || '',
             talle: it.talle || '',
             nombre_estampa: it.nombre_estampa || '',
             numero_dorsal: it.numero_dorsal || '',
             notas: it.notas || '',
-            precio_unitario: Number(it.precio_unitario) || 0
+            precio_unitario: 0
           });
         });
       }
@@ -788,6 +793,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
       return res.json({
         ok: true,
         estado_carga_cliente: nextStatus,
+        items: portal.items.filter(i => i.pedido_id === portalRow.pedido_id),
         pagos: portal.pagos.filter(pg => pg.pedido_id === portalRow.pedido_id)
       });
     }

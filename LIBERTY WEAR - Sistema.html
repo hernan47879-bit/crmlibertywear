@@ -4759,13 +4759,8 @@
                         Resumen por talle: Sin prendas cargadas todavía.
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
-                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                            <button type="button" onclick="addPortalAdminItemRow()" class="btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: 700;">
-                                ➕ Agregar Fila
-                            </button>
-                            <button type="button" onclick="savePortalAdminItems(false)" class="btn-submit" style="width: auto; padding: 8px 16px; font-size: 0.82rem; font-weight: 800; background: #16a34a;">
-                                💾 Guardar Cambios de Planilla
-                            </button>
+                        <div style="font-size: 0.82rem; font-weight: 700; color: #475569;">
+                            🔒 Datos grabados por los compradores (solo lectura)
                         </div>
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                             <button type="button" onclick="exportPortalItemsCSV()" class="btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: 700;">
@@ -4786,8 +4781,6 @@
                                     <th style="padding: 9px;">Nombre / Apodo</th>
                                     <th style="padding: 9px;">N° Dorsal</th>
                                     <th style="padding: 9px;">Notas</th>
-                                    <th style="padding: 9px;">Precio</th>
-                                    <th style="padding: 9px; text-align: center;">Quitar</th>
                                 </tr>
                             </thead>
                             <tbody id="portalAdminItemsTbody"></tbody>
@@ -14369,19 +14362,17 @@
                         : 'Resumen por talle: Sin prendas cargadas todavía por el cliente.';
                 }
                 if (currentPortalAdminItems.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:#64748b;">Todavía no hay talles cargados. Podés enviarle el link al cliente o agregar filas manualmente.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b;">Todavía no hay talles cargados por el cliente.</td></tr>';
                     return;
                 }
                 tbody.innerHTML = currentPortalAdminItems.map((it, idx) => `
-                    <tr style="border-bottom:1px solid #e2e8f0;">
-                        <td style="padding:7px;font-weight:700;color:#64748b;">${idx + 1}</td>
-                        <td style="padding:6px;"><input type="text" value="${escapeHTML(it.producto_id || '')}" onchange="currentPortalAdminItems[${idx}].producto_id=this.value" style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
-                        <td style="padding:6px;"><input type="text" value="${escapeHTML(it.talle || '')}" onchange="currentPortalAdminItems[${idx}].talle=this.value" style="width:80px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;" /></td>
-                        <td style="padding:6px;"><input type="text" value="${escapeHTML(it.nombre_estampa || '')}" onchange="currentPortalAdminItems[${idx}].nombre_estampa=this.value" style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
-                        <td style="padding:6px;"><input type="text" value="${escapeHTML(it.numero_dorsal || '')}" onchange="currentPortalAdminItems[${idx}].numero_dorsal=this.value" style="width:65px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
-                        <td style="padding:6px;"><input type="text" value="${escapeHTML(it.notas || '')}" onchange="currentPortalAdminItems[${idx}].notas=this.value" style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
-                        <td style="padding:6px;"><input type="number" step="0.01" value="${Number(it.precio_unitario || 0)}" onchange="currentPortalAdminItems[${idx}].precio_unitario=Number(this.value||0)" style="width:90px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
-                        <td style="padding:6px;text-align:center;"><button type="button" onclick="removePortalAdminItemRow(${idx})" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:5px 9px;cursor:pointer;font-weight:700;">✕</button></td>
+                    <tr style="border-bottom:1px solid #e2e8f0; background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+                        <td style="padding:9px;font-weight:700;color:#64748b;">${idx + 1}</td>
+                        <td style="padding:9px;font-weight:600;color:#0f172a;">${escapeHTML(it.producto_id || '-')}</td>
+                        <td style="padding:9px;"><span style="background:#dbeafe;color:#1e40af;padding:2px 9px;border-radius:999px;font-weight:800;font-size:0.8rem;">${escapeHTML(it.talle || '-')}</span></td>
+                        <td style="padding:9px;font-weight:700;color:#0f172a;">${escapeHTML(it.nombre_estampa || '-')}</td>
+                        <td style="padding:9px;color:#334155;">${escapeHTML(it.numero_dorsal || '-')}</td>
+                        <td style="padding:9px;color:#475569;">${escapeHTML(it.notas || '-')}</td>
                     </tr>
                 `).join('');
             }
@@ -14415,15 +14406,14 @@
             };
 
             window.exportPortalItemsCSV = function() {
-                const headers = ['Nro', 'Prenda', 'Talle', 'Nombre_Estampa', 'Numero_Dorsal', 'Notas', 'Precio_Unitario'];
+                const headers = ['Nro', 'Prenda', 'Talle', 'Nombre_Estampa', 'Numero_Dorsal', 'Notas'];
                 const rows = currentPortalAdminItems.map((it, i) => [
                     i + 1,
                     `"${String(it.producto_id || '').replace(/"/g, '""')}"`,
                     `"${String(it.talle || '').replace(/"/g, '""')}"`,
                     `"${String(it.nombre_estampa || '').replace(/"/g, '""')}"`,
                     `"${String(it.numero_dorsal || '').replace(/"/g, '""')}"`,
-                    `"${String(it.notas || '').replace(/"/g, '""')}"`,
-                    Number(it.precio_unitario || 0)
+                    `"${String(it.notas || '').replace(/"/g, '""')}"`
                 ].join(','));
                 const csv = [headers.join(','), ...rows].join('\n');
                 const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });

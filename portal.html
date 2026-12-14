@@ -368,20 +368,12 @@
             <!-- SECCIÓN CARGA DE PAGO / SEÑA -->
             <section class="portal-card">
                 <h2 class="portal-card-title">💳 Pago / Seña del Pedido</h2>
-                <p class="portal-card-sub">El total se actualiza según las prendas cargadas (o el presupuesto base). Informá tu transferencia o seña adjuntando el comprobante.</p>
+                <p class="portal-card-sub">Informá tu transferencia o seña adjuntando el comprobante. Una vez enviado no puede editarse.</p>
 
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px;">
                     <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px 12px;">
-                        <span class="field-label" style="color: #1e40af;">Total Actualizado</span>
-                        <strong id="pTotalUpdated" style="font-size: 1.15rem; color: #0f172a;">$ 0,00</strong>
-                    </div>
-                    <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 12px;">
-                        <span class="field-label" style="color: #047857;">Seña Sugerida (50%)</span>
-                        <strong id="pSuggestedAdvance" style="font-size: 1.15rem; color: #065f46;">$ 0,00</strong>
-                    </div>
-                    <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px;">
-                        <span class="field-label">Prendas Cargadas</span>
-                        <strong id="pLoadedQtyCount" style="font-size: 1.15rem;">0</strong>
+                        <span class="field-label" style="color: #1e40af;">Prendas Cargadas</span>
+                        <strong id="pLoadedQtyCount" style="font-size: 1.15rem; color: #0f172a;">0</strong>
                     </div>
                 </div>
 
@@ -493,13 +485,8 @@
             }
 
             function updateTotalsUI() {
-                const snap = (portalData && portalData.datos_snapshot) || {};
-                const baseTotal = Number(snap.totalAmount) || 0;
-                const itemsSum = currentItems.reduce((acc, it) => acc + (Number(it.precio_unitario) || 0), 0);
-                const finalTotal = itemsSum > 0 ? itemsSum : baseTotal;
-                document.getElementById('pTotalUpdated').textContent = formatMoney(finalTotal);
-                document.getElementById('pSuggestedAdvance').textContent = formatMoney(finalTotal * 0.5);
-                document.getElementById('pLoadedQtyCount').textContent = String(currentItems.length);
+                const el = document.getElementById('pLoadedQtyCount');
+                if (el) el.textContent = String(currentItems.length);
             }
 
             function renderItemsList() {
@@ -517,8 +504,30 @@
                     const card = document.createElement('div');
                     card.className = 'item-row-card';
 
+                    if (item._locked) {
+                        card.style.background = '#f8fafc';
+                        card.style.borderColor = '#cbd5e1';
+                        card.innerHTML = `
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <strong style="font-size:0.84rem; color:#0f172a;">#${idx + 1} ${escapeHtml(item.producto_id || 'Prenda')}</strong>
+                                    <span style="background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:999px; font-size:0.74rem; font-weight:800;">Talle: ${escapeHtml(item.talle || '-')}</span>
+                                    <span style="background:#e2e8f0; color:#475569; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700;">🔒 Grabado (No editable)</span>
+                                </div>
+                                <button type="button" class="btn btn-outline btn-sm" data-dup-idx="${idx}">📋 Duplicar nuevo</button>
+                            </div>
+                            <div style="margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; font-size:0.84rem; color:#334155;">
+                                <span><strong>Nombre/Apodo:</strong> ${escapeHtml(item.nombre_estampa || '-')}</span>
+                                <span><strong>Dorsal:</strong> ${escapeHtml(item.numero_dorsal || '-')}</span>
+                                ${item.notas ? `<span><strong>Notas:</strong> ${escapeHtml(item.notas)}</span>` : ''}
+                            </div>
+                        `;
+                        container.appendChild(card);
+                        return;
+                    }
+
                     const prodSelectHtml = prodOpts.map(p =>
-                        `<option value="${escapeHtml(p.name)}" data-price="${p.price}" ${p.name === item.producto_id ? 'selected' : ''}>${escapeHtml(p.name)}${p.price > 0 ? ' (' + formatMoney(p.price) + ')' : ''}</option>`
+                        `<option value="${escapeHtml(p.name)}" data-price="0" ${p.name === item.producto_id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
                     ).join('') + `<option value="__CUSTOM__" ${!prodOpts.some(p => p.name === item.producto_id) && item.producto_id ? 'selected' : ''}>Otra prenda</option>`;
 
                     const sizeSelectHtml = SIZE_OPTIONS.map(s =>
@@ -527,7 +536,7 @@
 
                     card.innerHTML = `
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                            <strong style="font-size:0.82rem; color:#1e3a8a;">#${idx + 1} Integrante / Prenda</strong>
+                            <strong style="font-size:0.82rem; color:#1e3a8a;">#${idx + 1} Nuevo Integrante / Prenda</strong>
                             <div style="display:flex; gap:6px;">
                                 <button type="button" class="btn btn-outline btn-sm" data-dup-idx="${idx}">📋 Duplicar</button>
                                 <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fecaca;" data-del-idx="${idx}">✕ Quitar</button>
@@ -599,12 +608,14 @@
                 btn.disabled = true;
                 btn.textContent = '⏳ Guardando...';
 
+                const newItemsToSave = currentItems.filter(it => !it._locked);
+
                 try {
                     const res = await fetch(`/api/portal/${encodeURIComponent(token)}/save`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            items: currentItems,
+                            items: newItemsToSave,
                             newPayment,
                             confirmFinal
                         })
@@ -615,6 +626,11 @@
                         return;
                     }
 
+                    if (Array.isArray(data.items)) {
+                        currentItems = data.items.map(it => ({ ...it, _locked: true }));
+                    } else {
+                        currentItems = currentItems.map(it => ({ ...it, _locked: true }));
+                    }
                     currentPayments = data.pagos || currentPayments;
                     if (newPayment) {
                         document.getElementById('payAmountInput').value = '';
@@ -624,8 +640,9 @@
                         pendingProofDataUrl = '';
                     }
                     document.getElementById('portalStatusBadge').textContent = confirmFinal ? '✅ Completado por cliente' : '🟡 En carga parcial';
+                    renderItemsList();
                     renderPaymentsList();
-                    showToast(confirmFinal ? '✅ ¡Listado y datos enviados a LIBERTY WEAR!' : '💾 Avance guardado correctamente');
+                    showToast(confirmFinal ? '✅ ¡Listado y datos grabados! Ya no pueden editarse.' : '💾 Datos grabados (bloqueados contra edición)');
                 } catch (e) {
                     showToast('⚠️ Error de conexión al guardar');
                 } finally {
@@ -664,11 +681,17 @@
                 if (dupBtn) {
                     const idx = Number(dupBtn.getAttribute('data-dup-idx'));
                     if (currentItems[idx]) {
-                        currentItems.splice(idx + 1, 0, { ...currentItems[idx] });
+                        currentItems.splice(idx + 1, 0, {
+                            ...currentItems[idx],
+                            id: undefined,
+                            _locked: false,
+                            precio_unitario: 0
+                        });
                         renderItemsList();
                     }
                 } else if (delBtn) {
                     const idx = Number(delBtn.getAttribute('data-del-idx'));
+                    if (currentItems[idx] && currentItems[idx]._locked) return;
                     currentItems.splice(idx, 1);
                     renderItemsList();
                 }
@@ -725,14 +748,14 @@
                         summaryEl.innerHTML = snapItems.map(i =>
                             `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; display:flex; justify-content:space-between; gap:8px;">
                                 <strong>${escapeHtml(i.description || 'Prenda')}</strong>
-                                <span>Cant. ref: <strong>${i.quantity || 1}</strong>${i.unitPrice ? ' · ' + formatMoney(i.unitPrice) + ' c/u' : ''}</span>
+                                <span>Cant. ref: <strong>${i.quantity || 1}</strong></span>
                             </div>`
                         ).join('');
                     } else {
                         summaryEl.innerHTML = `<div style="color:#475569;">${escapeHtml(snap.description || 'Indumentaria personalizada Liberty Wear')}</div>`;
                     }
 
-                    currentItems = Array.isArray(data.items) ? data.items : [];
+                    currentItems = (Array.isArray(data.items) ? data.items : []).map(it => ({ ...it, _locked: true }));
                     currentPayments = Array.isArray(data.pagos) ? data.pagos : [];
                     renderItemsList();
                     renderPaymentsList();
