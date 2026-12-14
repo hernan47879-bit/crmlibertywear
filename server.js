@@ -94,6 +94,16 @@ async function initDatabase() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `);
+    await pool.query(`ALTER TABLE portal_pedidos ADD COLUMN IF NOT EXISTS edicion_habilitada BOOLEAN NOT NULL DEFAULT FALSE;`);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS portal_edit_requests (
+        id TEXT PRIMARY KEY,
+        pedido_id TEXT NOT NULL,
+        mensaje TEXT NOT NULL,
+        estado TEXT NOT NULL DEFAULT 'Pendiente',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
     console.log('✅ Tablas PostgreSQL verificadas y listas (store + portal autogestión).');
   } catch (err) {
     console.error('❌ Error al inicializar la tabla en PostgreSQL:', err.message);
@@ -460,9 +470,13 @@ app.get('/api/portal/admin/states', async (req, res) => {
   try {
     const states = {};
     if (pool) {
-      const portals = await pool.query('SELECT pedido_id, token_publico, portal_activo, estado_carga_cliente, presupuesto_id, datos_snapshot, updated_at FROM portal_pedidos ORDER BY updated_at DESC');
+      const portals = await pool.query('SELECT pedido_id, token_publico, portal_activo, estado_carga_cliente, edicion_habilitada, presupuesto_id, datos_snapshot, updated_at FROM portal_pedidos ORDER BY updated_at DESC');
       const itemsRows = await pool.query('SELECT pedido_id, talle FROM pedido_items_detalle');
       const payRows = await pool.query('SELECT pedido_id, monto, estado_verificacion FROM pedido_pagos_cliente');
+      const editReqRows = await pool.query(`SELECT pedido_id, COUNT(*) FILTER (WHERE estado = 'Pendiente')::int AS cnt FROM portal_edit_requests GROUP BY pedido_id`);
+
+      const editReqMap = {};
+      for (const r of editReqRows.rows) editReqMap[r.pedido_id] = r.cnt;
 
       const itemCountMap = {};
       const sizeSummaryMap = {};
@@ -491,6 +505,8 @@ app.get('/api/portal/admin/states', async (req, res) => {
           token_publico: p.token_publico,
           portal_activo: p.portal_activo,
           estado_carga_cliente: p.estado_carga_cliente,
+          edicion_habilitada: Boolean(p.edicion_habilitada),
+          edit_requests_pending_count: editReqMap[p.pedido_id] || 0,
           datos_snapshot: p.datos_snapshot || {},
           updated_at: p.updated_at,
           items_count: itemCountMap[p.pedido_id] || 0,
@@ -518,6 +534,8 @@ app.get('/api/portal/admin/states', async (req, res) => {
           token_publico: p.token_publico,
           portal_activo: p.portal_activo,
           estado_carga_cliente: p.estado_carga_cliente,
+          edicion_habilitada: Boolean(p.edicion_habilitada),
+          edit_requests_pending_count: (portal.editRequests || []).filter(er => er.pedido_id === pid && er.estado === 'Pendiente').length,
           datos_snapshot: p.datos_snapshot || {},
           updated_at: p.updated_at || new Date().toISOString(),
           items_count: pItems.length,
@@ -543,11 +561,13 @@ app.get('/api/portal/admin/pedido/:pedidoId', async (req, res) => {
       const pRes = await pool.query('SELECT * FROM portal_pedidos WHERE pedido_id = $1', [pedidoId]);
       const iRes = await pool.query('SELECT * FROM pedido_items_detalle WHERE pedido_id = $1 ORDER BY created_at ASC', [pedidoId]);
       const gRes = await pool.query('SELECT * FROM pedido_pagos_cliente WHERE pedido_id = $1 ORDER BY created_at DESC', [pedidoId]);
+      const eRes = await pool.query('SELECT * FROM portal_edit_requests WHERE pedido_id = $1 ORDER BY created_at DESC', [pedidoId]);
       return res.json({
         ok: true,
         portal: pRes.rows[0] || null,
         items: iRes.rows,
-        pagos: gRes.rows
+        pagos: gRes.rows,
+        editRequests: eRes.rows
       });
     } else {
       const { portal } = getLocalPortalStore();
@@ -555,7 +575,8 @@ app.get('/api/portal/admin/pedido/:pedidoId', async (req, res) => {
         ok: true,
         portal: portal.pedidos[pedidoId] || null,
         items: portal.items.filter(i => i.pedido_id === pedidoId),
-        pagos: portal.pagos.filter(pg => pg.pedido_id === pedidoId)
+        pagos: portal.pagos.filter(pg => pg.pedido_id === pedidoId),
+        editRequests: (portal.editRequests || []).filter(er => er.pedido_id === pedidoId)
       });
     }
   } catch (err) {
@@ -660,6 +681,37 @@ app.post('/api/portal/admin/pago/:pagoId/estado', async (req, res) => {
   }
 });
 
+// Admin CRM: aprobar o rechazar solicitud de edición del cliente
+app.post('/api/portal/admin/pedido/:pedidoId/edit-request/:reqId', async (req, res) => {
+  try {
+    const pedidoId = String(req.params.pedidoId);
+    const reqId = String(req.params.reqId);
+    const { accion } = req.body || {};
+    if (!['Aprobada', 'Rechazada'].includes(accion)) {
+      return res.status(400).json({ ok: false, error: 'Acción inválida' });
+    }
+    if (pool) {
+      await pool.query('UPDATE portal_edit_requests SET estado = $2 WHERE id = $1 AND pedido_id = $3', [reqId, accion, pedidoId]);
+      if (accion === 'Aprobada') {
+        await pool.query('UPDATE portal_pedidos SET edicion_habilitada = TRUE, updated_at = NOW() WHERE pedido_id = $1', [pedidoId]);
+      }
+      return res.json({ ok: true });
+    } else {
+      const { raw, portal } = getLocalPortalStore();
+      if (!Array.isArray(portal.editRequests)) portal.editRequests = [];
+      const rIdx = portal.editRequests.findIndex(r => r.id === reqId && r.pedido_id === pedidoId);
+      if (rIdx !== -1) portal.editRequests[rIdx].estado = accion;
+      if (accion === 'Aprobada' && portal.pedidos[pedidoId]) {
+        portal.pedidos[pedidoId].edicion_habilitada = true;
+      }
+      writeLocalFallback(raw);
+      return res.json({ ok: true });
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 // API Pública del Portal para el Cliente (valida token)
 app.get('/api/portal/:token', async (req, res) => {
   try {
@@ -672,7 +724,8 @@ app.get('/api/portal/:token', async (req, res) => {
 
       const iRes = await pool.query('SELECT * FROM pedido_items_detalle WHERE pedido_id = $1 ORDER BY created_at ASC', [portalRow.pedido_id]);
       const gRes = await pool.query('SELECT * FROM pedido_pagos_cliente WHERE pedido_id = $1 ORDER BY created_at DESC', [portalRow.pedido_id]);
-      return res.json({ ok: true, portal: portalRow, items: iRes.rows, pagos: gRes.rows });
+      const eRes = await pool.query('SELECT * FROM portal_edit_requests WHERE pedido_id = $1 ORDER BY created_at DESC', [portalRow.pedido_id]);
+      return res.json({ ok: true, portal: portalRow, items: iRes.rows, pagos: gRes.rows, editRequests: eRes.rows });
     } else {
       const { portal } = getLocalPortalStore();
       const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
@@ -682,8 +735,47 @@ app.get('/api/portal/:token', async (req, res) => {
         ok: true,
         portal: portalRow,
         items: portal.items.filter(i => i.pedido_id === portalRow.pedido_id),
-        pagos: portal.pagos.filter(pg => pg.pedido_id === portalRow.pedido_id)
+        pagos: portal.pagos.filter(pg => pg.pedido_id === portalRow.pedido_id),
+        editRequests: (portal.editRequests || []).filter(er => er.pedido_id === portalRow.pedido_id)
       });
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// API Pública: el cliente solicita autorización para editar talles ya enviados
+app.post('/api/portal/:token/request-edit', async (req, res) => {
+  try {
+    const token = String(req.params.token || '').trim();
+    const mensaje = String((req.body && req.body.mensaje) || '').trim();
+    if (!mensaje) return res.status(400).json({ ok: false, error: 'Indicá el motivo o qué talle necesitás modificar.' });
+
+    const reqId = 'edr_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+    if (pool) {
+      const pRes = await pool.query('SELECT * FROM portal_pedidos WHERE token_publico = $1', [token]);
+      if (pRes.rows.length === 0) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
+      const portalRow = pRes.rows[0];
+      await pool.query(
+        'INSERT INTO portal_edit_requests (id, pedido_id, mensaje, estado) VALUES ($1, $2, $3, $4)',
+        [reqId, portalRow.pedido_id, mensaje, 'Pendiente']
+      );
+      const snap = portalRow.datos_snapshot || {};
+      await pushPortalActivityNotification(
+        '📝 Solicitud de Edición de Talles',
+        `${snap.clientName || 'Cliente'} (Pedido #${snap.orderNumber || 'S/N'}): "${mensaje}"`,
+        'portalAdminSection'
+      );
+      const eRes = await pool.query('SELECT * FROM portal_edit_requests WHERE pedido_id = $1 ORDER BY created_at DESC', [portalRow.pedido_id]);
+      return res.json({ ok: true, editRequests: eRes.rows });
+    } else {
+      const { raw, portal } = getLocalPortalStore();
+      const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
+      if (!portalRow) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
+      if (!Array.isArray(portal.editRequests)) portal.editRequests = [];
+      portal.editRequests.unshift({ id: reqId, pedido_id: portalRow.pedido_id, mensaje, estado: 'Pendiente', created_at: new Date().toISOString() });
+      writeLocalFallback(raw);
+      return res.json({ ok: true, editRequests: portal.editRequests.filter(er => er.pedido_id === portalRow.pedido_id) });
     }
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message });
@@ -706,18 +798,62 @@ app.post('/api/portal/:token/save', async (req, res) => {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
+        const snapPrendas = Array.isArray((portalRow.datos_snapshot || {}).prendas)
+          ? portalRow.datos_snapshot.prendas
+          : (Array.isArray((portalRow.datos_snapshot || {}).items) ? portalRow.datos_snapshot.items : []);
+        const maxByProd = {};
+        snapPrendas.forEach(p => {
+          const pName = String(p.nombre || p.description || p.name || '').trim();
+          const pQty = Number(p.cantidad || p.quantity || 0);
+          if (pName && pQty > 0) maxByProd[pName] = (maxByProd[pName] || 0) + pQty;
+        });
+
         if (Array.isArray(items)) {
-          // Solo insertar ítems NUEVOS; lo ya grabado queda inmutable y no se puede editar ni borrar
-          const existingIdsRes = await client.query('SELECT id FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id]);
-          const existingIds = new Set(existingIdsRes.rows.map(r => String(r.id)));
-          for (const it of items) {
-            if (it._locked || (it.id && existingIds.has(String(it.id)))) continue;
-            const itemId = 'itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
-            await client.query(
-              `INSERT INTO pedido_items_detalle (id, pedido_id, producto_id, talle, nombre_estampa, numero_dorsal, notas, precio_unitario)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-              [itemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '', 0]
-            );
+          if (Object.keys(maxByProd).length > 0) {
+            const existingRows = portalRow.edicion_habilitada
+              ? []
+              : (await client.query('SELECT id, producto_id FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id])).rows;
+            const existingIds = new Set(existingRows.map(r => String(r.id)));
+            const counts = {};
+            existingRows.forEach(r => {
+              const k = String(r.producto_id || '').trim();
+              counts[k] = (counts[k] || 0) + 1;
+            });
+            for (const it of items) {
+              if (!portalRow.edicion_habilitada && (it._locked || (it.id && existingIds.has(String(it.id))))) continue;
+              const k = String(it.producto_id || '').trim();
+              counts[k] = (counts[k] || 0) + 1;
+              if (maxByProd[k] !== undefined && counts[k] > maxByProd[k]) {
+                await client.query('ROLLBACK');
+                return res.status(400).json({ ok: false, error: `Se superó la cantidad presupuestada para "${k}" (máximo ${maxByProd[k]}).` });
+              }
+            }
+          }
+
+          if (portalRow.edicion_habilitada) {
+            // Edición aprobada por el administrador: actualizar planilla y volver a bloquear al guardar
+            await client.query('DELETE FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id]);
+            for (const it of items) {
+              const itemId = it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
+              await client.query(
+                `INSERT INTO pedido_items_detalle (id, pedido_id, producto_id, talle, nombre_estampa, numero_dorsal, notas, precio_unitario)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [itemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '', 0]
+              );
+            }
+          } else {
+            // Sin permiso de edición: solo insertar ítems NUEVOS; lo ya grabado queda fijo
+            const existingIdsRes = await client.query('SELECT id FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id]);
+            const existingIds = new Set(existingIdsRes.rows.map(r => String(r.id)));
+            for (const it of items) {
+              if (it._locked || (it.id && existingIds.has(String(it.id)))) continue;
+              const itemId = 'itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+              await client.query(
+                `INSERT INTO pedido_items_detalle (id, pedido_id, producto_id, talle, nombre_estampa, numero_dorsal, notas, precio_unitario)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [itemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '', 0]
+              );
+            }
           }
         }
         if (newPayment && Number(newPayment.monto) > 0) {
@@ -729,7 +865,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
           );
         }
         await client.query(
-          `UPDATE portal_pedidos SET estado_carga_cliente = $2, updated_at = NOW() WHERE pedido_id = $1`,
+          `UPDATE portal_pedidos SET estado_carga_cliente = $2, edicion_habilitada = FALSE, updated_at = NOW() WHERE pedido_id = $1`,
           [portalRow.pedido_id, nextStatus]
         );
         await client.query('COMMIT');
@@ -751,7 +887,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
           : `${clientLabel} informó un pago de $ ${Number(newPayment.monto).toLocaleString('es-AR')}.`;
         await pushPortalActivityNotification(notifTitle, notifMsg, 'ordersControlSection');
       }
-      return res.json({ ok: true, estado_carga_cliente: nextStatus, items: iRes.rows, pagos: gRes.rows });
+      return res.json({ ok: true, estado_carga_cliente: nextStatus, edicion_habilitada: false, items: iRes.rows, pagos: gRes.rows });
     } else {
       const { raw, portal } = getLocalPortalStore();
       const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
@@ -759,20 +895,36 @@ app.post('/api/portal/:token/save', async (req, res) => {
       if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Portal desactivado.' });
 
       if (Array.isArray(items)) {
-        const existingIds = new Set(portal.items.filter(i => i.pedido_id === portalRow.pedido_id).map(i => String(i.id)));
-        items.forEach(it => {
-          if (it._locked || (it.id && existingIds.has(String(it.id)))) return;
-          portal.items.push({
-            id: 'itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
-            pedido_id: portalRow.pedido_id,
-            producto_id: it.producto_id || '',
-            talle: it.talle || '',
-            nombre_estampa: it.nombre_estampa || '',
-            numero_dorsal: it.numero_dorsal || '',
-            notas: it.notas || '',
-            precio_unitario: 0
+        if (portalRow.edicion_habilitada) {
+          portal.items = portal.items.filter(i => i.pedido_id !== portalRow.pedido_id);
+          items.forEach(it => {
+            portal.items.push({
+              id: it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
+              pedido_id: portalRow.pedido_id,
+              producto_id: it.producto_id || '',
+              talle: it.talle || '',
+              nombre_estampa: it.nombre_estampa || '',
+              numero_dorsal: it.numero_dorsal || '',
+              notas: it.notas || '',
+              precio_unitario: 0
+            });
           });
-        });
+        } else {
+          const existingIds = new Set(portal.items.filter(i => i.pedido_id === portalRow.pedido_id).map(i => String(i.id)));
+          items.forEach(it => {
+            if (it._locked || (it.id && existingIds.has(String(it.id)))) return;
+            portal.items.push({
+              id: 'itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+              pedido_id: portalRow.pedido_id,
+              producto_id: it.producto_id || '',
+              talle: it.talle || '',
+              nombre_estampa: it.nombre_estampa || '',
+              numero_dorsal: it.numero_dorsal || '',
+              notas: it.notas || '',
+              precio_unitario: 0
+            });
+          });
+        }
       }
       if (newPayment && Number(newPayment.monto) > 0) {
         portal.pagos.unshift({
@@ -788,11 +940,13 @@ app.post('/api/portal/:token/save', async (req, res) => {
         });
       }
       portalRow.estado_carga_cliente = nextStatus;
+      portalRow.edicion_habilitada = false;
       portalRow.updated_at = new Date().toISOString();
       writeLocalFallback(raw);
       return res.json({
         ok: true,
         estado_carga_cliente: nextStatus,
+        edicion_habilitada: false,
         items: portal.items.filter(i => i.pedido_id === portalRow.pedido_id),
         pagos: portal.pagos.filter(pg => pg.pedido_id === portalRow.pedido_id)
       });

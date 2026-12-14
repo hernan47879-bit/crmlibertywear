@@ -353,6 +353,10 @@
                     </table>
                 </div>
 
+                <div id="editUnlockedBanner" style="display: none; background: #ecfdf5; border: 1.5px solid #34d399; color: #065f46; border-radius: 10px; padding: 11px 14px; margin-bottom: 12px; font-size: 0.84rem; font-weight: 700;">
+                    🔓 Edición habilitada por LIBERTY WEAR. Realizá los cambios necesarios y volvé a guardar para fijar la planilla.
+                </div>
+
                 <div id="itemsListContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
 
                 <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
@@ -362,6 +366,16 @@
                     <button type="button" id="saveProgressBtn" class="btn btn-outline" style="flex: 1; min-width: 160px;">
                         💾 Guardar Avance
                     </button>
+                </div>
+
+                <div id="editRequestBox" style="display: none; margin-top: 16px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 14px;">
+                    <div style="font-size: 0.85rem; font-weight: 800; color: #92400e; margin-bottom: 6px;">🔒 Talles grabados (no editables)</div>
+                    <p style="margin: 0 0 10px 0; font-size: 0.8rem; color: #78350f;">Si necesitás corregir un talle, nombre o dorsal que ya fue enviado, enviá una solicitud a LIBERTY WEAR para que habiliten la edición:</p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <input type="text" id="editRequestMsgInput" class="form-control" style="flex: 1; min-width: 220px;" placeholder="Ej: Cambiar talle de Juan Pérez de M a L...">
+                        <button type="button" id="sendEditRequestBtn" class="btn btn-primary" style="white-space: nowrap;">📝 Solicitar Edición</button>
+                    </div>
+                    <div id="editRequestsHistoryList" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;"></div>
                 </div>
             </section>
 
@@ -474,19 +488,76 @@
 
             function getProductOptions() {
                 const snap = (portalData && portalData.datos_snapshot) || {};
-                const budgetItems = Array.isArray(snap.items) ? snap.items : [];
-                if (budgetItems.length > 0) {
-                    return budgetItems.map(i => ({
-                        name: i.description || i.name || 'Prenda',
-                        price: Number(i.unitPrice) || 0
-                    }));
+                const rawList = Array.isArray(snap.prendas) && snap.prendas.length > 0
+                    ? snap.prendas
+                    : (Array.isArray(snap.items) ? snap.items : []);
+                if (rawList.length > 0) {
+                    const grouped = {};
+                    rawList.forEach(i => {
+                        const n = String(i.nombre || i.description || i.name || 'Prenda').trim();
+                        const q = Number(i.cantidad || i.quantity || i.qty || 1);
+                        if (!grouped[n]) grouped[n] = { name: n, maxQty: 0 };
+                        grouped[n].maxQty += q;
+                    });
+                    return Object.values(grouped);
                 }
-                return [{ name: snap.description || 'Indumentaria Personalizada', price: 0 }];
+                return [{ name: snap.description || 'Indumentaria Personalizada', maxQty: 0 }];
+            }
+
+            function getLoadedCountForProduct(prodName) {
+                return currentItems.filter(it => String(it.producto_id || '').trim() === String(prodName || '').trim()).length;
+            }
+
+            function renderBudgetSummaryUI() {
+                const summaryEl = document.getElementById('pBudgetItemsSummary');
+                if (!summaryEl) return;
+                const prodOpts = getProductOptions();
+                const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
+                if (!hasDefinedCaps) {
+                    const snap = (portalData && portalData.datos_snapshot) || {};
+                    summaryEl.innerHTML = `<div style="color:#475569;">${escapeHtml(snap.description || 'Indumentaria personalizada Liberty Wear')}</div>`;
+                    return;
+                }
+                summaryEl.innerHTML = prodOpts.map(p => {
+                    const loaded = getLoadedCountForProduct(p.name);
+                    const full = loaded >= p.maxQty;
+                    return `<div style="background:${full ? '#ecfdf5' : '#f8fafc'}; border:1px solid ${full ? '#6ee7b7' : '#e2e8f0'}; border-radius:8px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <strong>${escapeHtml(p.name)}</strong>
+                        <span style="font-size:0.84rem; font-weight:700; color:${full ? '#047857' : '#1e3a8a'};">
+                            ${loaded} / ${p.maxQty} cargadas ${full ? '✅ Completo' : `(faltan ${p.maxQty - loaded})`}
+                        </span>
+                    </div>`;
+                }).join('');
+            }
+
+            function updateAddButtonQuotaUI() {
+                const addBtn = document.getElementById('addItemRowBtn');
+                if (!addBtn) return;
+                const prodOpts = getProductOptions();
+                const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
+                if (!hasDefinedCaps) {
+                    addBtn.disabled = false;
+                    addBtn.style.opacity = '1';
+                    addBtn.textContent = '➕ Agregar Integrante / Prenda';
+                    return;
+                }
+                const remainingProd = prodOpts.find(p => getLoadedCountForProduct(p.name) < p.maxQty);
+                if (!remainingProd) {
+                    addBtn.disabled = true;
+                    addBtn.style.opacity = '0.55';
+                    addBtn.textContent = '✅ Cantidad presupuestada completa';
+                } else {
+                    addBtn.disabled = false;
+                    addBtn.style.opacity = '1';
+                    addBtn.textContent = '➕ Agregar Integrante / Prenda';
+                }
             }
 
             function updateTotalsUI() {
                 const el = document.getElementById('pLoadedQtyCount');
                 if (el) el.textContent = String(currentItems.length);
+                renderBudgetSummaryUI();
+                updateAddButtonQuotaUI();
             }
 
             function renderItemsList() {
@@ -514,7 +585,6 @@
                                     <span style="background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:999px; font-size:0.74rem; font-weight:800;">Talle: ${escapeHtml(item.talle || '-')}</span>
                                     <span style="background:#e2e8f0; color:#475569; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700;">🔒 Grabado (No editable)</span>
                                 </div>
-                                <button type="button" class="btn btn-outline btn-sm" data-dup-idx="${idx}">📋 Duplicar nuevo</button>
                             </div>
                             <div style="margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; font-size:0.84rem; color:#334155;">
                                 <span><strong>Nombre/Apodo:</strong> ${escapeHtml(item.nombre_estampa || '-')}</span>
@@ -526,9 +596,13 @@
                         return;
                     }
 
-                    const prodSelectHtml = prodOpts.map(p =>
-                        `<option value="${escapeHtml(p.name)}" data-price="0" ${p.name === item.producto_id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
-                    ).join('') + `<option value="__CUSTOM__" ${!prodOpts.some(p => p.name === item.producto_id) && item.producto_id ? 'selected' : ''}>Otra prenda</option>`;
+                    const prodSelectHtml = prodOpts.map(p => {
+                        const loaded = getLoadedCountForProduct(p.name);
+                        const isCurrent = p.name === item.producto_id;
+                        const atCap = p.maxQty > 0 && loaded >= p.maxQty && !isCurrent;
+                        const quotaText = p.maxQty > 0 ? ` (${loaded}/${p.maxQty})` : '';
+                        return `<option value="${escapeHtml(p.name)}" ${isCurrent ? 'selected' : ''} ${atCap ? 'disabled' : ''}>${escapeHtml(p.name)}${quotaText}${atCap ? ' — Completo' : ''}</option>`;
+                    }).join('');
 
                     const sizeSelectHtml = SIZE_OPTIONS.map(s =>
                         `<option value="${escapeHtml(s)}" ${s === item.talle ? 'selected' : ''}>${escapeHtml(s)}</option>`
@@ -536,9 +610,8 @@
 
                     card.innerHTML = `
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                            <strong style="font-size:0.82rem; color:#1e3a8a;">#${idx + 1} Nuevo Integrante / Prenda</strong>
+                            <strong style="font-size:0.82rem; color:#1e3a8a;">#${idx + 1} Integrante / Prenda</strong>
                             <div style="display:flex; gap:6px;">
-                                <button type="button" class="btn btn-outline btn-sm" data-dup-idx="${idx}">📋 Duplicar</button>
                                 <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fecaca;" data-del-idx="${idx}">✕ Quitar</button>
                             </div>
                         </div>
@@ -608,14 +681,15 @@
                 btn.disabled = true;
                 btn.textContent = '⏳ Guardando...';
 
-                const newItemsToSave = currentItems.filter(it => !it._locked);
+                const isEditUnlocked = Boolean(portalData && portalData.edicion_habilitada);
+                const itemsPayload = isEditUnlocked ? currentItems : currentItems.filter(it => !it._locked);
 
                 try {
                     const res = await fetch(`/api/portal/${encodeURIComponent(token)}/save`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
-                            items: newItemsToSave,
+                            items: itemsPayload,
                             newPayment,
                             confirmFinal
                         })
@@ -626,6 +700,7 @@
                         return;
                     }
 
+                    if (portalData) portalData.edicion_habilitada = false;
                     if (Array.isArray(data.items)) {
                         currentItems = data.items.map(it => ({ ...it, _locked: true }));
                     } else {
@@ -642,7 +717,8 @@
                     document.getElementById('portalStatusBadge').textContent = confirmFinal ? '✅ Completado por cliente' : '🟡 En carga parcial';
                     renderItemsList();
                     renderPaymentsList();
-                    showToast(confirmFinal ? '✅ ¡Listado y datos grabados! Ya no pueden editarse.' : '💾 Datos grabados (bloqueados contra edición)');
+                    renderEditRequestUI();
+                    showToast(confirmFinal ? '✅ ¡Listado y datos grabados! Ya no pueden editarse.' : '💾 Datos grabados (fijos contra edición)');
                 } catch (e) {
                     showToast('⚠️ Error de conexión al guardar');
                 } finally {
@@ -663,33 +739,29 @@
             });
 
             document.getElementById('addItemRowBtn').addEventListener('click', () => {
-                const firstProd = getProductOptions()[0];
+                const prodOpts = getProductOptions();
+                const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
+                const availableProd = hasDefinedCaps
+                    ? prodOpts.find(p => getLoadedCountForProduct(p.name) < p.maxQty)
+                    : prodOpts[0];
+                if (!availableProd) {
+                    showToast('⚠️ Ya completaste la cantidad total presupuestada para todas las prendas');
+                    return;
+                }
                 currentItems.push({
-                    producto_id: firstProd.name,
+                    producto_id: availableProd.name,
                     talle: 'M',
                     nombre_estampa: '',
                     numero_dorsal: '',
                     notas: '',
-                    precio_unitario: firstProd.price
+                    precio_unitario: 0
                 });
                 renderItemsList();
             });
 
             document.getElementById('itemsListContainer').addEventListener('click', (e) => {
-                const dupBtn = e.target.closest('[data-dup-idx]');
                 const delBtn = e.target.closest('[data-del-idx]');
-                if (dupBtn) {
-                    const idx = Number(dupBtn.getAttribute('data-dup-idx'));
-                    if (currentItems[idx]) {
-                        currentItems.splice(idx + 1, 0, {
-                            ...currentItems[idx],
-                            id: undefined,
-                            _locked: false,
-                            precio_unitario: 0
-                        });
-                        renderItemsList();
-                    }
-                } else if (delBtn) {
+                if (delBtn) {
                     const idx = Number(delBtn.getAttribute('data-del-idx'));
                     if (currentItems[idx] && currentItems[idx]._locked) return;
                     currentItems.splice(idx, 1);
@@ -742,29 +814,68 @@
                     document.getElementById('pLine').textContent = snap.line || 'General';
                     document.getElementById('portalStatusBadge').textContent = portalData.estado_carga_cliente || 'Pendiente';
 
-                    const summaryEl = document.getElementById('pBudgetItemsSummary');
-                    const snapItems = Array.isArray(snap.items) ? snap.items : [];
-                    if (snapItems.length > 0) {
-                        summaryEl.innerHTML = snapItems.map(i =>
-                            `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; display:flex; justify-content:space-between; gap:8px;">
-                                <strong>${escapeHtml(i.description || 'Prenda')}</strong>
-                                <span>Cant. ref: <strong>${i.quantity || 1}</strong></span>
-                            </div>`
-                        ).join('');
-                    } else {
-                        summaryEl.innerHTML = `<div style="color:#475569;">${escapeHtml(snap.description || 'Indumentaria personalizada Liberty Wear')}</div>`;
-                    }
+                    renderBudgetSummaryUI();
 
-                    currentItems = (Array.isArray(data.items) ? data.items : []).map(it => ({ ...it, _locked: true }));
+                    const isEditUnlocked = Boolean(portalData.edicion_habilitada);
+                    currentItems = (Array.isArray(data.items) ? data.items : []).map(it => ({ ...it, _locked: !isEditUnlocked }));
                     currentPayments = Array.isArray(data.pagos) ? data.pagos : [];
+                    window._portalEditRequests = Array.isArray(data.editRequests) ? data.editRequests : [];
                     renderItemsList();
                     renderPaymentsList();
+                    renderEditRequestUI();
                     appEl.style.display = 'block';
                 } catch (e) {
                     loadingEl.style.display = 'none';
                     errorEl.style.display = 'block';
                 }
             }
+
+            function renderEditRequestUI() {
+                const unlockedBanner = document.getElementById('editUnlockedBanner');
+                const reqBox = document.getElementById('editRequestBox');
+                const histList = document.getElementById('editRequestsHistoryList');
+                const isUnlocked = Boolean(portalData && portalData.edicion_habilitada);
+                const hasLocked = currentItems.some(it => it._locked);
+
+                if (unlockedBanner) unlockedBanner.style.display = isUnlocked ? 'block' : 'none';
+                if (reqBox) reqBox.style.display = (!isUnlocked && hasLocked) ? 'block' : 'none';
+
+                if (histList) {
+                    const reqs = Array.isArray(window._portalEditRequests) ? window._portalEditRequests : [];
+                    histList.innerHTML = reqs.map(r => {
+                        const c = r.estado === 'Aprobada' ? '#047857' : (r.estado === 'Rechazada' ? '#dc2626' : '#b45309');
+                        return `<div style="background:#ffffff;border:1px solid #fde68a;border-radius:8px;padding:7px 10px;font-size:0.78rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                            <span>"${escapeHtml(r.mensaje)}"</span>
+                            <strong style="color:${c};">${escapeHtml(r.estado)}</strong>
+                        </div>`;
+                    }).join('');
+                }
+            }
+
+            document.getElementById('sendEditRequestBtn').addEventListener('click', async () => {
+                const inp = document.getElementById('editRequestMsgInput');
+                const msg = (inp ? inp.value : '').trim();
+                if (!msg) { showToast('⚠️ Escribí qué cambio necesitás hacer'); return; }
+                const btn = document.getElementById('sendEditRequestBtn');
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/api/portal/${encodeURIComponent(token)}/request-edit`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ mensaje: msg })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) { showToast('⚠️ ' + (data.error || 'Error al enviar solicitud')); return; }
+                    inp.value = '';
+                    window._portalEditRequests = data.editRequests || [];
+                    renderEditRequestUI();
+                    showToast('📩 Solicitud enviada a LIBERTY WEAR');
+                } catch (e) {
+                    showToast('⚠️ Error de conexión');
+                } finally {
+                    btn.disabled = false;
+                }
+            });
             initPortal();
         })();
     </script>

@@ -4754,6 +4754,7 @@
                 </div>
             </div>
             <div class="modal-body" style="padding: 18px 20px; overflow-y: auto; flex: 1; background: #ffffff; color: #0f172a;">
+                <div id="portalAdminEditRequestsBox" style="display: none; margin-bottom: 14px;"></div>
                 <div id="portalAdminTabItems">
                     <div id="portalAdminSizeSummary" style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.86rem; color: #1e3a8a; font-weight: 700;">
                         Resumen por talle: Sin prendas cargadas todavía.
@@ -14086,6 +14087,8 @@
                             </td>
                             <td>
                                 <span style="background:${bg};color:${color};padding:4px 10px;border-radius:999px;font-size:0.78rem;font-weight:800;display:inline-block;">${escapeHTML(estado)}</span>
+                                ${Number(st.edit_requests_pending_count || 0) > 0 ? `<div style="margin-top:4px;"><span style="background:#fef3c7;color:#92400e;border:1px solid #fcd34d;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;display:inline-block;">📝 ${st.edit_requests_pending_count} solicitud edición</span></div>` : ''}
+                                ${st.edicion_habilitada ? `<div style="margin-top:4px;"><span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:0.72rem;font-weight:800;display:inline-block;">🔓 Edición habilitada</span></div>` : ''}
                             </td>
                             <td>
                                 <strong>${Number(st.items_count || 0)} prenda(s)</strong>
@@ -14189,8 +14192,7 @@
                 const pedidoId = existingOrder ? existingOrder.id : b.id;
                 const prendas = (Array.isArray(b.items) ? b.items : []).map(it => ({
                     nombre: it.description || it.name || 'Prenda',
-                    cantidad: Number(it.qty || 1),
-                    precio: Number(it.price || 0)
+                    cantidad: Number(it.quantity || it.qty || 1)
                 }));
                 createAndOpenPortalShare({
                     pedidoId,
@@ -14315,8 +14317,11 @@
                     currentPortalAdminItems = Array.isArray(data.items) ? data.items : [];
                     currentPortalAdminPagos = Array.isArray(data.pagos) ? data.pagos : [];
                     currentPortalAdminSnapshot = (data.portal && data.portal.datos_snapshot) || {};
+                    window._currentPortalEditRequests = Array.isArray(data.editRequests) ? data.editRequests : [];
+                    window._currentPortalEditUnlocked = Boolean(data.portal && data.portal.edicion_habilitada);
                     const estSel = document.getElementById('portalAdminEstadoSelect');
                     if (estSel && data.portal) estSel.value = data.portal.estado_carga_cliente || 'Pendiente';
+                    renderPortalAdminEditRequests();
                     renderPortalAdminItemsTable();
                     renderPortalAdminPagosList();
                 } catch (err) {
@@ -14326,6 +14331,65 @@
 
             window.closePortalAdminModal = function() {
                 document.getElementById('portalAdminDetailModal').style.display = 'none';
+            };
+
+            function renderPortalAdminEditRequests() {
+                const box = document.getElementById('portalAdminEditRequestsBox');
+                if (!box) return;
+                const reqs = Array.isArray(window._currentPortalEditRequests) ? window._currentPortalEditRequests : [];
+                const unlocked = Boolean(window._currentPortalEditUnlocked);
+                if (reqs.length === 0 && !unlocked) {
+                    box.style.display = 'none';
+                    return;
+                }
+                box.style.display = 'block';
+                const unlockedBanner = unlocked
+                    ? `<div style="background:#dcfce7;border:1px solid #86efac;color:#166534;padding:9px 12px;border-radius:8px;font-size:0.83rem;font-weight:700;margin-bottom:8px;">🔓 Edición habilitada para el cliente (se volverá a bloquear automáticamente cuando guarde).</div>`
+                    : '';
+                const reqHtml = reqs.map(r => {
+                    const isPend = r.estado === 'Pendiente';
+                    const badgeColor = r.estado === 'Aprobada' ? '#166534' : (r.estado === 'Rechazada' ? '#b91c1c' : '#92400e');
+                    return `
+                        <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px;">
+                            <div style="flex:1;min-width:200px;">
+                                <div style="font-size:0.78rem;font-weight:800;color:#92400e;">📝 Solicitud de Edición del Cliente · <span style="color:${badgeColor};">${escapeHTML(r.estado)}</span></div>
+                                <div style="font-size:0.86rem;color:#0f172a;margin-top:3px;">"${escapeHTML(r.mensaje || '')}"</div>
+                            </div>
+                            ${isPend ? `
+                                <div style="display:flex;gap:8px;">
+                                    <button type="button" onclick="resolvePortalEditRequest('${r.id}', 'Aprobada')" class="btn-submit" style="width:auto;padding:7px 12px;font-size:0.8rem;background:#16a34a;">🔓 Habilitar Edición</button>
+                                    <button type="button" onclick="resolvePortalEditRequest('${r.id}', 'Rechazada')" class="btn-secondary" style="width:auto;padding:7px 12px;font-size:0.8rem;color:#b91c1c;border-color:#fca5a5;">✕ Rechazar</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+                box.innerHTML = unlockedBanner + reqHtml;
+            }
+
+            window.resolvePortalEditRequest = async function(reqId, accion) {
+                if (!currentPortalAdminOrderId) return;
+                try {
+                    const res = await fetch(`/api/portal/admin/pedido/${encodeURIComponent(currentPortalAdminOrderId)}/edit-request/${encodeURIComponent(reqId)}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ accion })
+                    });
+                    const data = await res.json();
+                    if (!data || !data.ok) throw new Error('Error al actualizar solicitud');
+                    const r = (window._currentPortalEditRequests || []).find(x => x.id === reqId);
+                    if (r) r.estado = accion;
+                    if (accion === 'Aprobada') window._currentPortalEditUnlocked = true;
+                    renderPortalAdminEditRequests();
+                    refreshPortalStatesMap();
+                    showSaveNotification(
+                        accion === 'Aprobada' ? '🔓 Edición Habilitada' : '✕ Solicitud Rechazada',
+                        accion === 'Aprobada' ? 'El cliente ya puede modificar sus talles una vez desde su link.' : 'La solicitud fue rechazada y los talles siguen fijos.',
+                        'success'
+                    );
+                } catch (err) {
+                    showSaveNotification('❌ Error', err.message || 'No se pudo procesar la solicitud', 'error');
+                }
             };
 
             window.switchPortalAdminTab = function(tab) {
