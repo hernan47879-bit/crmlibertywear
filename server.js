@@ -553,6 +553,49 @@ app.get('/api/portal/admin/states', async (req, res) => {
   }
 });
 
+// Sincronizar número de pedido real en el portal cuando se pasa un presupuesto a Pedido
+app.post('/api/portal/admin/sync-order-number', async (req, res) => {
+  try {
+    const { pedidoId, budgetId, orderNumber, budgetNumber } = req.body || {};
+    const realNum = String(orderNumber || '').trim();
+    if (!realNum) return res.json({ ok: true, updated: false });
+
+    if (pool) {
+      const candidates = [String(pedidoId || ''), String(budgetId || '')].filter(Boolean);
+      const qRes = await pool.query(
+        `SELECT pedido_id, datos_snapshot FROM portal_pedidos
+         WHERE pedido_id = ANY($1::text[]) OR presupuesto_id = ANY($1::text[])
+            OR ($2 <> '' AND datos_snapshot->>'budgetNumber' = $2)`,
+        [candidates.length ? candidates : ['__none__'], String(budgetNumber || '')]
+      );
+      for (const row of qRes.rows) {
+        const snap = { ...(row.datos_snapshot || {}), orderNumber: realNum };
+        await pool.query(
+          `UPDATE portal_pedidos SET datos_snapshot = $2::jsonb, updated_at = NOW() WHERE pedido_id = $1`,
+          [row.pedido_id, JSON.stringify(snap)]
+        );
+      }
+      return res.json({ ok: true, updated: qRes.rows.length > 0 });
+    } else {
+      const { raw, portal } = getLocalPortalStore();
+      let updated = false;
+      Object.values(portal.pedidos).forEach(p => {
+        const matchId = (pedidoId && p.pedido_id === pedidoId) || (budgetId && (p.pedido_id === budgetId || p.presupuesto_id === budgetId));
+        const matchBNum = budgetNumber && p.datos_snapshot && p.datos_snapshot.budgetNumber === budgetNumber;
+        if (matchId || matchBNum) {
+          p.datos_snapshot = { ...(p.datos_snapshot || {}), orderNumber: realNum };
+          p.updated_at = new Date().toISOString();
+          updated = true;
+        }
+      });
+      if (updated) writeLocalFallback(raw);
+      return res.json({ ok: true, updated });
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 // Admin CRM: obtener detalle de talles y pagos de un pedido
 app.get('/api/portal/admin/pedido/:pedidoId', async (req, res) => {
   try {

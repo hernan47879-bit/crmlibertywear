@@ -2662,6 +2662,27 @@
                         </tfoot>
                     </table>
 
+                    <!-- LISTADO AUTOMÁTICO DE TALLES, NOMBRES Y DORSALES CARGADOS DESDE PORTAL CLIENTE -->
+                    <div id="viewOrderPortalTallesContainer" style="display: none; margin-top: 14px; border: 1.5px solid #1e3a8a; border-radius: 6px; overflow: hidden;">
+                        <div class="budget-section-header" style="margin-top: 0; display: flex; justify-content: space-between; align-items: center;">
+                            <span>📋 LISTADO DE TALLES, NOMBRES Y DORSALES (CARGADO POR CLIENTE)</span>
+                            <span id="viewOrderPortalTallesSummary" style="font-size: 0.78rem; font-weight: 700;"></span>
+                        </div>
+                        <table class="budget-items-table" style="margin-top: 0;">
+                            <thead>
+                                <tr>
+                                    <th style="width: 45px;">#</th>
+                                    <th style="text-align: left; padding-left: 10px;">PRENDA</th>
+                                    <th style="width: 85px;">TALLE</th>
+                                    <th style="text-align: left; padding-left: 10px;">NOMBRE / APODO</th>
+                                    <th style="width: 85px;">N° DORSAL</th>
+                                    <th style="text-align: left; padding-left: 10px;">NOTAS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="viewOrderPortalTallesTbody"></tbody>
+                        </table>
+                    </div>
+
                     <!-- SECCIÓN DE CONTROL DE CALIDAD Y DESPACHO -->
                     <div class="budget-section-header" style="margin-top: 14px;">SECCIÓN DE CONTROL DE CALIDAD Y DESPACHO</div>
 
@@ -7668,6 +7689,14 @@
                     }
 
                     if (typeof renderOrdersControl === 'function') renderOrdersControl();
+                    if (typeof syncPortalOrderNumberWithRealOrder === 'function') {
+                        syncPortalOrderNumberWithRealOrder({
+                            orderNumber: orderNum,
+                            budgetId: matchedOrder ? matchedOrder.budgetId : '',
+                            orderId: matchedOrder ? matchedOrder.id : '',
+                            budgetNumber: orderBudgetNumInput ? orderBudgetNumInput.value.trim() : ''
+                        });
+                    }
                 }
 
                 renderOrderNotesHistory();
@@ -7707,6 +7736,14 @@
                 currentOrderNoteItems = Array.isArray(noteObj.items) ? noteObj.items.map(it => ({ ...it })) : [];
                 resetOrderItemEditorState();
                 updateOrderDocumentView();
+                if (typeof loadPortalTallesIntoOrderNote === 'function') {
+                    loadPortalTallesIntoOrderNote({
+                        orderId: '',
+                        budgetId: noteObj.budgetId || '',
+                        budgetNumber: noteObj.budgetNumber || '',
+                        orderNumber: noteObj.orderNumber || ''
+                    });
+                }
 
                 if (loadSavedOrderNoteSelect) loadSavedOrderNoteSelect.value = noteObj.id;
                 if (showNotification) {
@@ -7999,6 +8036,26 @@
                 // Abrir la sección Pasar a Pedido con los datos del cliente y su presupuesto (sin precios)
                 switchSection('orderSection');
                 populateOrderSelectors(leadId, budgetId);
+                const realOrderNum = (orderNumberInput && orderNumberInput.value.trim()) ? orderNumberInput.value.trim() : '';
+                const realBudgetNum = (orderBudgetNumInput && orderBudgetNumInput.value.trim()) ? orderBudgetNumInput.value.trim() : '';
+                const ordersNow = typeof getOrdersControl === 'function' ? getOrdersControl() : [];
+                const ordNow = ordersNow.find(o => (budgetId && o.budgetId === budgetId) || (realOrderNum && o.orderNumber === realOrderNum));
+                if (typeof syncPortalOrderNumberWithRealOrder === 'function' && realOrderNum) {
+                    syncPortalOrderNumberWithRealOrder({
+                        orderNumber: realOrderNum,
+                        budgetId: budgetId || (ordNow && ordNow.budgetId) || '',
+                        orderId: (ordNow && ordNow.id) || '',
+                        budgetNumber: realBudgetNum
+                    });
+                }
+                if (typeof loadPortalTallesIntoOrderNote === 'function') {
+                    loadPortalTallesIntoOrderNote({
+                        orderId: (ordNow && ordNow.id) || '',
+                        budgetId: budgetId || (ordNow && ordNow.budgetId) || '',
+                        budgetNumber: realBudgetNum,
+                        orderNumber: realOrderNum
+                    });
+                }
                 showOrderAlert(`✅ Cliente "${leads[idx].clientName}" pasado a Pedido y registrado en Control de Pedidos. Nota de Pedido lista sin precios.`, 'success');
             };
 
@@ -11399,6 +11456,14 @@
                                 }];
                             }
                             updateOrderDocumentView();
+                            if (typeof loadPortalTallesIntoOrderNote === 'function') {
+                                loadPortalTallesIntoOrderNote({
+                                    orderId: order.id || '',
+                                    budgetId: order.budgetId || '',
+                                    budgetNumber: order.budgetNumber || '',
+                                    orderNumber: order.orderNumber || ''
+                                });
+                            }
                             showOrderAlert(`✏️ Nota de Pedido de "${order.clientName}" abierta para editar (Entrega: ${formatDateAR(order.deliveryDate)}).`, 'success');
                         }
                         return;
@@ -14587,6 +14652,77 @@
                     showSaveNotification('❌ Error', err.message || 'No se pudo actualizar el pago', 'error');
                 }
             };
+
+            async function syncPortalOrderNumberWithRealOrder({ orderNumber, budgetId, orderId, budgetNumber }) {
+                if (typeof canUseServerApi !== 'function' || !canUseServerApi() || !orderNumber) return;
+                try {
+                    await fetch('/api/portal/admin/sync-order-number', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ pedidoId: orderId || '', budgetId: budgetId || '', orderNumber, budgetNumber: budgetNumber || '' })
+                    });
+                    refreshPortalStatesMap();
+                } catch (e) {}
+            }
+            window.syncPortalOrderNumberWithRealOrder = syncPortalOrderNumberWithRealOrder;
+
+            async function loadPortalTallesIntoOrderNote({ orderId, budgetId, budgetNumber, orderNumber }) {
+                const container = document.getElementById('viewOrderPortalTallesContainer');
+                const tbody = document.getElementById('viewOrderPortalTallesTbody');
+                const sumEl = document.getElementById('viewOrderPortalTallesSummary');
+                if (!container || !tbody) return;
+                container.style.display = 'none';
+                tbody.innerHTML = '';
+
+                if (typeof canUseServerApi !== 'function' || !canUseServerApi()) return;
+                try {
+                    const statesArr = Object.values(portalStatesMap || {});
+                    let match = statesArr.find(st =>
+                        (orderId && st.pedido_id === orderId) ||
+                        (budgetId && (st.pedido_id === budgetId || st.presupuesto_id === budgetId)) ||
+                        (budgetNumber && st.datos_snapshot && st.datos_snapshot.budgetNumber === budgetNumber) ||
+                        (orderNumber && st.datos_snapshot && st.datos_snapshot.orderNumber === orderNumber)
+                    );
+                    if (!match) {
+                        const resStates = await fetch('/api/portal/admin/states');
+                        const dataStates = await resStates.json();
+                        if (dataStates && dataStates.ok && dataStates.states) {
+                            portalStatesMap = dataStates.states;
+                            match = Object.values(portalStatesMap).find(st =>
+                                (orderId && st.pedido_id === orderId) ||
+                                (budgetId && (st.pedido_id === budgetId || st.presupuesto_id === budgetId)) ||
+                                (budgetNumber && st.datos_snapshot && st.datos_snapshot.budgetNumber === budgetNumber) ||
+                                (orderNumber && st.datos_snapshot && st.datos_snapshot.orderNumber === orderNumber)
+                            );
+                        }
+                    }
+                    if (!match) return;
+                    const res = await fetch(`/api/portal/admin/pedido/${encodeURIComponent(match.pedido_id)}`);
+                    const data = await res.json();
+                    if (!data || !data.ok || !Array.isArray(data.items) || data.items.length === 0) return;
+
+                    const counts = {};
+                    data.items.forEach(it => {
+                        const t = (it.talle || 'S/T').trim();
+                        counts[t] = (counts[t] || 0) + 1;
+                    });
+                    if (sumEl) {
+                        sumEl.textContent = `Total: ${data.items.length} prendas (${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(' · ')})`;
+                    }
+                    tbody.innerHTML = data.items.map((it, idx) => `
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td class="text-left" style="padding-left: 10px;">${escapeHTML(it.producto_id || '-')}</td>
+                            <td style="font-weight: 800;">${escapeHTML(it.talle || '-')}</td>
+                            <td class="text-left" style="padding-left: 10px;"><strong>${escapeHTML(it.nombre_estampa || '-')}</strong></td>
+                            <td>${escapeHTML(it.numero_dorsal || '-')}</td>
+                            <td class="text-left" style="padding-left: 10px;">${escapeHTML(it.notas || '')}</td>
+                        </tr>
+                    `).join('');
+                    container.style.display = 'block';
+                } catch (e) {}
+            }
+            window.loadPortalTallesIntoOrderNote = loadPortalTallesIntoOrderNote;
         });
     </script>
 </body>
