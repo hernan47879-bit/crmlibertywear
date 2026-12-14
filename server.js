@@ -460,34 +460,72 @@ app.get('/api/portal/admin/states', async (req, res) => {
   try {
     const states = {};
     if (pool) {
-      const portals = await pool.query('SELECT pedido_id, token_publico, portal_activo, estado_carga_cliente FROM portal_pedidos');
-      const itemsCounts = await pool.query('SELECT pedido_id, COUNT(*)::int AS cnt FROM pedido_items_detalle GROUP BY pedido_id');
-      const payCounts = await pool.query(`SELECT pedido_id, COUNT(*) FILTER (WHERE estado_verificacion = 'Pendiente de revisión')::int AS pending_cnt FROM pedido_pagos_cliente GROUP BY pedido_id`);
+      const portals = await pool.query('SELECT pedido_id, token_publico, portal_activo, estado_carga_cliente, presupuesto_id, datos_snapshot, updated_at FROM portal_pedidos ORDER BY updated_at DESC');
+      const itemsRows = await pool.query('SELECT pedido_id, talle FROM pedido_items_detalle');
+      const payRows = await pool.query('SELECT pedido_id, monto, estado_verificacion FROM pedido_pagos_cliente');
 
-      const itemMap = {};
-      for (const r of itemsCounts.rows) itemMap[r.pedido_id] = r.cnt;
-      const payMap = {};
-      for (const r of payCounts.rows) payMap[r.pedido_id] = r.pending_cnt;
+      const itemCountMap = {};
+      const sizeSummaryMap = {};
+      for (const r of itemsRows.rows) {
+        itemCountMap[r.pedido_id] = (itemCountMap[r.pedido_id] || 0) + 1;
+        if (!sizeSummaryMap[r.pedido_id]) sizeSummaryMap[r.pedido_id] = {};
+        const t = (r.talle || 'S/T').trim();
+        sizeSummaryMap[r.pedido_id][t] = (sizeSummaryMap[r.pedido_id][t] || 0) + 1;
+      }
+
+      const payStatsMap = {};
+      for (const r of payRows.rows) {
+        if (!payStatsMap[r.pedido_id]) payStatsMap[r.pedido_id] = { total_cnt: 0, pending_cnt: 0, total_monto: 0, approved_monto: 0 };
+        payStatsMap[r.pedido_id].total_cnt += 1;
+        const m = Number(r.monto || 0);
+        payStatsMap[r.pedido_id].total_monto += m;
+        if (r.estado_verificacion === 'Pendiente de revisión') payStatsMap[r.pedido_id].pending_cnt += 1;
+        if (r.estado_verificacion === 'Aprobado') payStatsMap[r.pedido_id].approved_monto += m;
+      }
 
       for (const p of portals.rows) {
+        const ps = payStatsMap[p.pedido_id] || { total_cnt: 0, pending_cnt: 0, total_monto: 0, approved_monto: 0 };
         states[p.pedido_id] = {
+          pedido_id: p.pedido_id,
+          presupuesto_id: p.presupuesto_id || '',
           token_publico: p.token_publico,
           portal_activo: p.portal_activo,
           estado_carga_cliente: p.estado_carga_cliente,
-          items_count: itemMap[p.pedido_id] || 0,
-          pagos_pendientes_count: payMap[p.pedido_id] || 0
+          datos_snapshot: p.datos_snapshot || {},
+          updated_at: p.updated_at,
+          items_count: itemCountMap[p.pedido_id] || 0,
+          sizes_summary: sizeSummaryMap[p.pedido_id] || {},
+          pagos_count: ps.total_cnt,
+          pagos_pendientes_count: ps.pending_cnt,
+          pagos_total_monto: ps.total_monto,
+          pagos_aprobados_monto: ps.approved_monto
         };
       }
     } else {
       const { portal } = getLocalPortalStore();
       for (const pid of Object.keys(portal.pedidos)) {
         const p = portal.pedidos[pid];
+        const pItems = portal.items.filter(i => i.pedido_id === pid);
+        const pPagos = portal.pagos.filter(pg => pg.pedido_id === pid);
+        const sizes = {};
+        pItems.forEach(i => {
+          const t = (i.talle || 'S/T').trim();
+          sizes[t] = (sizes[t] || 0) + 1;
+        });
         states[pid] = {
+          pedido_id: pid,
+          presupuesto_id: p.presupuesto_id || '',
           token_publico: p.token_publico,
           portal_activo: p.portal_activo,
           estado_carga_cliente: p.estado_carga_cliente,
-          items_count: portal.items.filter(i => i.pedido_id === pid).length,
-          pagos_pendientes_count: portal.pagos.filter(pg => pg.pedido_id === pid && pg.estado_verificacion === 'Pendiente de revisión').length
+          datos_snapshot: p.datos_snapshot || {},
+          updated_at: p.updated_at || new Date().toISOString(),
+          items_count: pItems.length,
+          sizes_summary: sizes,
+          pagos_count: pPagos.length,
+          pagos_pendientes_count: pPagos.filter(pg => pg.estado_verificacion === 'Pendiente de revisión').length,
+          pagos_total_monto: pPagos.reduce((acc, pg) => acc + Number(pg.monto || 0), 0),
+          pagos_aprobados_monto: pPagos.filter(pg => pg.estado_verificacion === 'Aprobado').reduce((acc, pg) => acc + Number(pg.monto || 0), 0)
         };
       }
     }

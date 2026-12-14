@@ -1794,6 +1794,10 @@
                                 <span class="sidebar-icon">📦</span>
                                 <span>Pedidos</span>
                             </a>
+                            <a href="#portalAdminSection" class="sidebar-link" data-section="portalAdminSection">
+                                <span class="sidebar-icon">🌐</span>
+                                <span>Portal Autogestión</span>
+                            </a>
                             <a href="#costosPreciosSection" class="sidebar-link" data-section="costosPreciosSection">
                                 <span class="sidebar-icon">💰</span>
                                 <span>Costos y Precios</span>
@@ -2017,9 +2021,6 @@
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                     <button type="button" id="newBudgetBtn" class="btn-secondary" style="width: auto;" title="Nuevo presupuesto en blanco">
                         📄 Nuevo Presupuesto
-                    </button>
-                    <button type="button" id="headerPortalBudgetLinkBtn" onclick="openPortalShareForCurrentBudget()" class="btn-secondary" style="width: auto; background-color: #eff6ff; color: #1d4ed8; border: 1.5px solid #93c5fd; font-weight: 800;" title="Generar link público para que el cliente cargue talles, nombres y comprobante de pago">
-                        🔗 Link Cliente (Talles y Pago)
                     </button>
                     <button type="button" id="headerPassBudgetToOrderBtn" class="btn-submit" style="width: auto; background-color: #16a34a; padding: 10px 18px; font-weight: 800;" title="Pasar este Presupuesto a Nota de Pedido">
                         📦 Pasar a Pedido
@@ -2436,9 +2437,6 @@
                     <button type="button" id="toggleEditOrderNoteBtn" class="btn-edit" style="padding: 9px 16px; font-size: 0.86rem; font-weight: 800;" title="Mostrar u ocultar el editor completo de la Nota de Pedido">
                         ✏️ Editar Nota
                     </button>
-                    <button type="button" id="headerPortalOrderNoteLinkBtn" onclick="openPortalShareForCurrentOrderNote()" class="btn-secondary" style="width: auto; background-color: #eff6ff; color: #1d4ed8; border: 1.5px solid #93c5fd; padding: 9px 14px; font-weight: 800;" title="Generar link público para que el cliente cargue talles, nombres y comprobante de pago">
-                        🔗 Link Cliente (Talles y Pago)
-                    </button>
                     <button type="button" id="saveOrderNoteBtn" class="btn-submit" style="background-color: var(--color-primary); width: auto; padding: 9px 16px;" title="Guardar cambios de esta Nota de Pedido">
                         💾 Guardar Nota
                     </button>
@@ -2748,6 +2746,76 @@
                 <div id="orderNotesHistoryEmptyState" class="empty-state" style="padding: 20px;">
                     <p class="empty-state-text">Todavía no hay Notas de Pedido guardadas. Usá el botón "💾 Guardar Nota de Pedido" para registrarlas.</p>
                 </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+           2.B2 SECCIÓN: ADMINISTRADOR PORTAL AUTOGESTIÓN
+           ========================================== -->
+        <section id="portalAdminSection" class="card full-width-card app-section" style="margin-top: 0;">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+                <div>
+                    <h2 class="card-title">🌐 Portal Autogestión de Clientes</h2>
+                    <p class="card-description">Administrá en un solo pedido todos los talles, nombres y comprobantes de pago cargados por tus compradores desde el link de presupuesto.</p>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <span id="portalAdminTotalBadge" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 8px 14px; border-radius: 9999px; font-size: 0.85rem; font-weight: 700;">
+                        0 Portales Activos
+                    </span>
+                    <button type="button" onclick="refreshPortalStatesMap(true)" class="btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: 700; background: #ffffff; border: 1.5px solid var(--color-primary); color: var(--color-primary);">
+                        🔄 Actualizar Cargas
+                    </button>
+                </div>
+            </div>
+
+            <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 18px;">
+                <div class="kpi-card">
+                    <div class="kpi-label">🔗 Portales Generados</div>
+                    <div id="paKpiTotal" class="kpi-value">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">✅ Completados por Cliente</div>
+                    <div id="paKpiCompletados" class="kpi-value" style="color: #16a34a;">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">💳 Comprobantes Pendientes</div>
+                    <div id="paKpiPagosPend" class="kpi-value" style="color: #dc2626;">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">👕 Total Prendas Cargadas</div>
+                    <div id="paKpiPrendas" class="kpi-value" style="color: #1d4ed8;">0</div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; align-items: center;">
+                <input type="text" id="paSearchInput" oninput="renderPortalAdminSection()" placeholder="🔍 Buscar por N° Pedido, N° Presupuesto o Cliente..." style="flex: 1; min-width: 240px; padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px;" />
+                <select id="paEstadoFilter" onchange="renderPortalAdminSection()" style="padding: 10px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-weight: 600;">
+                    <option value="TODOS">Todos los estados</option>
+                    <option value="Pendiente">Pendiente</option>
+                    <option value="En carga parcial">En carga parcial</option>
+                    <option value="Completado por cliente">Completado por cliente</option>
+                    <option value="Aprobado por taller">Aprobado por taller</option>
+                </select>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="data-table" style="width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>N° Pedido</th>
+                            <th>N° Presupuesto</th>
+                            <th>Cliente / Institución</th>
+                            <th>Estado del Portal</th>
+                            <th>Talles Cargados</th>
+                            <th>Comprobantes de Pago</th>
+                            <th style="text-align: center;">Administrar</th>
+                        </tr>
+                    </thead>
+                    <tbody id="portalAdminSectionTbody"></tbody>
+                </table>
+            </div>
+            <div id="portalAdminSectionEmpty" class="empty-state" style="display: none; padding: 28px;">
+                <p class="empty-state-text">Todavía no generaste ningún link de Portal Autogestión. Podés levantarlo desde el menú <strong>⚙️ Acciones → 🔗 Link Cliente (Talles y Pago)</strong> en el historial de <strong>Presupuestos</strong>.</p>
             </div>
         </section>
 
@@ -11265,10 +11333,6 @@
                                         <span>👕</span>
                                         <span>Talles y Pagos (Cliente)</span>
                                     </button>
-                                    <button type="button" class="task-dropdown-item" onclick="openPortalShareForOrderId('${order.id}')" title="Copiar link público o enviar por WhatsApp al cliente">
-                                        <span>🔗</span>
-                                        <span>Link Cliente (Talles y Pago)</span>
-                                    </button>
                                     ${order.status !== 'Cumplido' ? `
                                         <button type="button" class="task-dropdown-item item-advance" data-oc-status-id="${order.id}" data-oc-new-status="Cumplido" title="Dar por Cumplido este pedido">
                                             <span>✅</span>
@@ -13931,7 +13995,7 @@
                 return 'https://crmlibertywear-production.up.railway.app';
             }
 
-            async function refreshPortalStatesMap() {
+            async function refreshPortalStatesMap(showToast) {
                 if (typeof canUseServerApi !== 'function' || !canUseServerApi()) return;
                 try {
                     const res = await fetch('/api/portal/admin/states');
@@ -13939,10 +14003,114 @@
                     if (data && data.ok && data.states) {
                         portalStatesMap = data.states;
                         if (typeof renderOrdersControl === 'function') renderOrdersControl();
+                        renderPortalAdminSection();
+                        if (showToast) {
+                            showSaveNotification('🌐 Portales Actualizados', 'Se sincronizaron las últimas cargas de talles y comprobantes.', 'success');
+                        }
                     }
                 } catch (e) {}
             }
             window.refreshPortalStatesMap = refreshPortalStatesMap;
+
+            function renderPortalAdminSection() {
+                const tbody = document.getElementById('portalAdminSectionTbody');
+                const emptyBox = document.getElementById('portalAdminSectionEmpty');
+                if (!tbody) return;
+
+                const states = Object.values(portalStatesMap || {});
+                const orders = typeof getOrdersControl === 'function' ? getOrdersControl() : [];
+                const budgets = typeof getPresupuestos === 'function' ? getPresupuestos() : [];
+
+                const totalPortals = states.length;
+                const completados = states.filter(s => s.estado_carga_cliente === 'Completado por cliente' || s.estado_carga_cliente === 'Aprobado por taller').length;
+                const pagosPend = states.reduce((acc, s) => acc + Number(s.pagos_pendientes_count || 0), 0);
+                const totalPrendas = states.reduce((acc, s) => acc + Number(s.items_count || 0), 0);
+
+                const badge = document.getElementById('portalAdminTotalBadge');
+                if (badge) badge.textContent = `${totalPortals} ${totalPortals === 1 ? 'Portal Activo' : 'Portales Activos'}`;
+                const k1 = document.getElementById('paKpiTotal'); if (k1) k1.textContent = String(totalPortals);
+                const k2 = document.getElementById('paKpiCompletados'); if (k2) k2.textContent = String(completados);
+                const k3 = document.getElementById('paKpiPagosPend'); if (k3) k3.textContent = String(pagosPend);
+                const k4 = document.getElementById('paKpiPrendas'); if (k4) k4.textContent = String(totalPrendas);
+
+                const q = (document.getElementById('paSearchInput') ? document.getElementById('paSearchInput').value : '').trim().toLowerCase();
+                const estFilter = document.getElementById('paEstadoFilter') ? document.getElementById('paEstadoFilter').value : 'TODOS';
+
+                const enriched = states.map(st => {
+                    const snap = st.datos_snapshot || {};
+                    const ord = orders.find(o => o.id === st.pedido_id || (st.presupuesto_id && o.budgetId === st.presupuesto_id));
+                    const bud = budgets.find(b => b.id === st.presupuesto_id || b.id === st.pedido_id);
+                    const orderNum = (ord && ord.orderNumber) || snap.orderNumber || 'S/N';
+                    const budgetNum = (bud && bud.numeroPresupuesto) || (ord && ord.budgetNumber) || snap.budgetNumber || 'S/N';
+                    const clientName = (ord && ord.clientName) || (bud && bud.cliente && bud.cliente.nombre) || snap.clientName || 'Cliente';
+                    const line = (bud && bud.linea) || snap.line || '-';
+                    return { st, orderNum, budgetNum, clientName, line };
+                }).filter(row => {
+                    const matchEst = estFilter === 'TODOS' || (row.st.estado_carga_cliente || 'Pendiente') === estFilter;
+                    const matchQ = !q ||
+                        String(row.orderNum).toLowerCase().includes(q) ||
+                        String(row.budgetNum).toLowerCase().includes(q) ||
+                        String(row.clientName).toLowerCase().includes(q);
+                    return matchEst && matchQ;
+                });
+
+                if (enriched.length === 0) {
+                    tbody.innerHTML = '';
+                    if (emptyBox) emptyBox.style.display = 'block';
+                    return;
+                }
+                if (emptyBox) emptyBox.style.display = 'none';
+
+                tbody.innerHTML = enriched.map(({ st, orderNum, budgetNum, clientName, line }) => {
+                    const estado = st.estado_carga_cliente || 'Pendiente';
+                    let bg = '#f1f5f9', color = '#475569';
+                    if (estado === 'En carga parcial') { bg = '#fef3c7'; color = '#92400e'; }
+                    else if (estado === 'Completado por cliente') { bg = '#dcfce7'; color = '#166534'; }
+                    else if (estado === 'Aprobado por taller') { bg = '#dbeafe'; color = '#1e40af'; }
+
+                    const sizesEntries = Object.entries(st.sizes_summary || {});
+                    const sizesText = sizesEntries.length > 0
+                        ? sizesEntries.map(([t, c]) => `${c} ${t}`).join(' · ')
+                        : 'Sin talles cargados';
+
+                    const pagosCnt = Number(st.pagos_count || 0);
+                    const pagosPendCnt = Number(st.pagos_pendientes_count || 0);
+                    const pagosTotal = Number(st.pagos_total_monto || 0);
+                    const pagosHtml = pagosCnt > 0
+                        ? `<div><strong>${pagosCnt}</strong> comprobante(s) · <strong>${formatCurrency(pagosTotal)}</strong></div>` +
+                          (pagosPendCnt > 0
+                            ? `<span style="background:#fee2e2;color:#b91c1c;padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:800;">⏳ ${pagosPendCnt} por revisar</span>`
+                            : `<span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:999px;font-size:0.74rem;font-weight:800;">✅ Revisados</span>`)
+                        : '<span style="color:#94a3b8;font-size:0.82rem;">Sin comprobantes</span>';
+
+                    return `
+                        <tr>
+                            <td><strong style="color:#0f172a;">Pedido #${escapeHTML(orderNum)}</strong></td>
+                            <td><strong style="color:#1d4ed8;">Presup. #${escapeHTML(budgetNum)}</strong></td>
+                            <td>
+                                <strong>${escapeHTML(clientName)}</strong>
+                                <div style="font-size:0.76rem;color:#64748b;">Línea: ${escapeHTML(line)}</div>
+                            </td>
+                            <td>
+                                <span style="background:${bg};color:${color};padding:4px 10px;border-radius:999px;font-size:0.78rem;font-weight:800;display:inline-block;">${escapeHTML(estado)}</span>
+                            </td>
+                            <td>
+                                <strong>${Number(st.items_count || 0)} prenda(s)</strong>
+                                <div style="font-size:0.76rem;color:#475569;">${escapeHTML(sizesText)}</div>
+                            </td>
+                            <td>${pagosHtml}</td>
+                            <td style="text-align: center;">
+                                <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+                                    <button type="button" onclick="openPortalAdminModal('${st.pedido_id}')" class="btn-submit" style="width:auto;padding:7px 12px;font-size:0.8rem;font-weight:800;">
+                                        👕 Talles y Comprobantes
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+            window.renderPortalAdminSection = renderPortalAdminSection;
 
             function renderPortalOrderBadgeHTML(orderId) {
                 const st = (portalStatesMap || {})[orderId];
@@ -14139,7 +14307,12 @@
                 currentPortalAdminOrderId = orderId;
                 const orders = getOrdersControl();
                 const order = orders.find(o => o.id === orderId);
-                document.getElementById('portalAdminModalTitle').textContent = `👕 Talles y Pagos — ${order ? (order.clientName + ' (Pedido ' + (order.orderNumber || 'S/N') + ')') : orderId}`;
+                const stMeta = (portalStatesMap || {})[orderId] || {};
+                const snapMeta = stMeta.datos_snapshot || {};
+                const pNum = (order && order.orderNumber) || snapMeta.orderNumber || 'S/N';
+                const bNum = (order && order.budgetNumber) || snapMeta.budgetNumber || 'S/N';
+                const cName = (order && order.clientName) || snapMeta.clientName || orderId;
+                document.getElementById('portalAdminModalTitle').textContent = `👕 Talles y Comprobantes — ${cName} | Pedido #${pNum} | Presupuesto #${bNum}`;
                 document.getElementById('portalAdminDetailModal').style.display = 'flex';
                 switchPortalAdminTab('items');
                 try {
