@@ -2018,6 +2018,9 @@
                     <button type="button" id="newBudgetBtn" class="btn-secondary" style="width: auto;" title="Nuevo presupuesto en blanco">
                         📄 Nuevo Presupuesto
                     </button>
+                    <button type="button" id="headerPortalBudgetLinkBtn" onclick="openPortalShareForCurrentBudget()" class="btn-secondary" style="width: auto; background-color: #eff6ff; color: #1d4ed8; border: 1.5px solid #93c5fd; font-weight: 800;" title="Generar link público para que el cliente cargue talles, nombres y comprobante de pago">
+                        🔗 Link Cliente (Talles y Pago)
+                    </button>
                     <button type="button" id="headerPassBudgetToOrderBtn" class="btn-submit" style="width: auto; background-color: #16a34a; padding: 10px 18px; font-weight: 800;" title="Pasar este Presupuesto a Nota de Pedido">
                         📦 Pasar a Pedido
                     </button>
@@ -2432,6 +2435,9 @@
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                     <button type="button" id="toggleEditOrderNoteBtn" class="btn-edit" style="padding: 9px 16px; font-size: 0.86rem; font-weight: 800;" title="Mostrar u ocultar el editor completo de la Nota de Pedido">
                         ✏️ Editar Nota
+                    </button>
+                    <button type="button" id="headerPortalOrderNoteLinkBtn" onclick="openPortalShareForCurrentOrderNote()" class="btn-secondary" style="width: auto; background-color: #eff6ff; color: #1d4ed8; border: 1.5px solid #93c5fd; padding: 9px 14px; font-weight: 800;" title="Generar link público para que el cliente cargue talles, nombres y comprobante de pago">
+                        🔗 Link Cliente (Talles y Pago)
                     </button>
                     <button type="button" id="saveOrderNoteBtn" class="btn-submit" style="background-color: var(--color-primary); width: auto; padding: 9px 16px;" title="Guardar cambios de esta Nota de Pedido">
                         💾 Guardar Nota
@@ -4614,6 +4620,119 @@
         </div>
     </div>
 
+    <!-- MODAL COMPARTIR LINK DE PORTAL CLIENTE -->
+    <div id="portalShareLinkModal" class="modal-overlay no-print" style="display: none; z-index: 9500;">
+        <div class="modal-card" style="max-width: 580px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; border-bottom: 1px solid #1e40af;">
+                <div>
+                    <h3 style="margin: 0; color: #ffffff; font-size: 1.08rem;">🔗 Link Portal Autogestión de Cliente</h3>
+                    <p id="portalShareSubtitle" style="margin: 4px 0 0 0; font-size: 0.8rem; color: #bfdbfe;">El cliente podrá cargar talles, nombres, números y comprobante de pago sin usuario ni contraseña.</p>
+                </div>
+                <button type="button" class="modal-close" onclick="closePortalShareModal()" style="color: #ffffff;">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 20px;">
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;">
+                    <div style="font-size: 0.78rem; font-weight: 800; color: #1e3a8a; text-transform: uppercase; margin-bottom: 4px;">Estado actual del portal</div>
+                    <div id="portalShareStatusBadge" style="font-size: 0.9rem; font-weight: 700; color: #0f172a;">Cargando...</div>
+                </div>
+                <div class="form-group">
+                    <label style="font-weight: 700;">Enlace público único para el cliente</label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="text" id="portalShareUrlInput" readonly style="flex: 1; font-family: monospace; font-size: 0.84rem; background: #f8fafc; font-weight: 600;" />
+                        <button type="button" onclick="copyPortalShareUrl()" class="btn-submit" style="width: auto; padding: 10px 16px; white-space: nowrap;">📋 Copiar</button>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px;">
+                    <button type="button" id="portalShareWhatsappBtn" onclick="sendPortalShareWhatsApp()" class="btn-submit" style="flex: 1; min-width: 200px; background: #16a34a; padding: 12px 16px; font-weight: 800;">
+                        💬 Enviar por WhatsApp
+                    </button>
+                    <button type="button" onclick="openPortalPreviewTab()" class="btn-secondary" style="width: auto; padding: 12px 16px; font-weight: 700;">
+                        🌐 Abrir Portal
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADMIN: PLANILLA DE TALLES Y PAGOS DEL PORTAL CLIENTE -->
+    <div id="portalAdminDetailModal" class="modal-overlay no-print" style="display: none; z-index: 9600;">
+        <div class="modal-card" style="max-width: 1050px; width: 96%; max-height: 92vh; display: flex; flex-direction: column;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; border-bottom: 1px solid #1e40af;">
+                <div>
+                    <h3 id="portalAdminModalTitle" style="margin: 0; color: #ffffff; font-size: 1.1rem;">👕 Talles, Nombres y Pagos (Portal Cliente)</h3>
+                    <p id="portalAdminModalSub" style="margin: 4px 0 0 0; font-size: 0.8rem; color: #bfdbfe;">Sincronizado en tiempo real con el portal público del cliente.</p>
+                </div>
+                <button type="button" class="modal-close" onclick="closePortalAdminModal()" style="color: #ffffff;">&times;</button>
+            </div>
+            <div style="padding: 12px 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; gap: 8px;">
+                    <button type="button" id="portalTabItemsBtn" onclick="switchPortalAdminTab('items')" class="btn-submit" style="width: auto; padding: 8px 16px; font-size: 0.84rem;">
+                        👕 Planilla de Talles y Nombres
+                    </button>
+                    <button type="button" id="portalTabPagosBtn" onclick="switchPortalAdminTab('pagos')" class="btn-secondary" style="width: auto; padding: 8px 16px; font-size: 0.84rem;">
+                        💳 Pagos Informados por Cliente
+                    </button>
+                </div>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <select id="portalAdminEstadoSelect" onchange="savePortalAdminItems(true)" style="padding: 7px 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.82rem; font-weight: 700;">
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="En carga parcial">En carga parcial</option>
+                        <option value="Completado por cliente">Completado por cliente</option>
+                        <option value="Aprobado por taller">Aprobado por taller</option>
+                    </select>
+                    <button type="button" onclick="openPortalShareForCurrentAdminOrder()" class="btn-secondary" style="width: auto; padding: 7px 12px; font-size: 0.82rem; font-weight: 700;">
+                        🔗 Link / WhatsApp
+                    </button>
+                </div>
+            </div>
+            <div class="modal-body" style="padding: 18px 20px; overflow-y: auto; flex: 1;">
+                <div id="portalAdminTabItems">
+                    <div id="portalAdminSizeSummary" style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.86rem; color: #1e3a8a; font-weight: 700;">
+                        Resumen por talle: Sin prendas cargadas todavía.
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" onclick="addPortalAdminItemRow()" class="btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: 700;">
+                                ➕ Agregar Fila
+                            </button>
+                            <button type="button" onclick="savePortalAdminItems(false)" class="btn-submit" style="width: auto; padding: 8px 16px; font-size: 0.82rem; font-weight: 800; background: #16a34a;">
+                                💾 Guardar Cambios de Planilla
+                            </button>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" onclick="exportPortalItemsCSV()" class="btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: 700;">
+                                📥 Exportar CSV
+                            </button>
+                            <button type="button" onclick="printPortalCutOrder()" class="btn-print" style="padding: 8px 14px; font-size: 0.82rem;">
+                                🖨️ Imprimir Orden de Corte y Estampado
+                            </button>
+                        </div>
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table style="width: 100%; border-collapse: collapse; font-size: 0.84rem;">
+                            <thead>
+                                <tr style="background: #0f172a; color: #ffffff; text-align: left;">
+                                    <th style="padding: 9px;">#</th>
+                                    <th style="padding: 9px;">Prenda</th>
+                                    <th style="padding: 9px;">Talle</th>
+                                    <th style="padding: 9px;">Nombre / Apodo</th>
+                                    <th style="padding: 9px;">N° Dorsal</th>
+                                    <th style="padding: 9px;">Notas</th>
+                                    <th style="padding: 9px;">Precio</th>
+                                    <th style="padding: 9px; text-align: center;">Quitar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="portalAdminItemsTbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div id="portalAdminTabPagos" style="display: none;">
+                    <div id="portalAdminPagosList" style="display: flex; flex-direction: column; gap: 12px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- CONTENEDOR FLOTANTE DE NOTIFICACIONES DE GUARDADO Y ALERTAS DE DUPLICADOS -->
     <div id="systemToastContainer" class="no-print" style="position: fixed; top: 20px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; max-width: 420px; width: calc(100% - 40px); pointer-events: none;"></div>
 
@@ -5166,6 +5285,7 @@
                     if (res.ok) {
                         isServerDatabaseConnected = true;
                         updateLocalStorageStatusUI();
+                        refreshPortalStatesMap();
                     }
                 } catch (e) {
                     suppressAutoActivityOnce = false;
@@ -6554,6 +6674,10 @@
                                     <button type="button" class="task-dropdown-item item-edit" data-b-load-id="${b.id}" title="Entrar a este presupuesto para verlo, editarlo o pasarlo a Pedido">
                                         <span>📄</span>
                                         <span>Entrar / Editar</span>
+                                    </button>
+                                    <button type="button" class="task-dropdown-item" onclick="openPortalShareForBudgetId('${b.id}')" title="Generar link público de autogestión (talles y pago) para el cliente">
+                                        <span>🔗</span>
+                                        <span>Link Cliente (Talles y Pago)</span>
                                     </button>
                                     <button type="button" class="task-dropdown-item item-advance" data-b-order-id="${b.id}" title="Pasar este presupuesto a Nota de Pedido">
                                         <span>📋</span>
@@ -11126,7 +11250,10 @@
                             </strong>
                             ${cobranzaText}
                         </td>
-                        <td>${statusBadgeHTML}</td>
+                        <td>
+                            ${statusBadgeHTML}
+                            ${renderPortalOrderBadgeHTML(order.id)}
+                        </td>
                         <td style="text-align: center;">
                             <div class="task-dropdown-container">
                                 <button type="button" class="task-dropdown-btn" onclick="toggleTaskDropdown(event, '${order.id}', 'ocOrderDropdown_')" title="Acciones para este pedido">
@@ -11134,6 +11261,14 @@
                                     <span style="font-size: 0.65rem;">▼</span>
                                 </button>
                                 <div id="ocOrderDropdown_${order.id}" class="task-dropdown-menu">
+                                    <button type="button" class="task-dropdown-item" onclick="openPortalAdminModal('${order.id}')" title="Ver planilla de talles, nombres y comprobantes de pago cargados por el cliente">
+                                        <span>👕</span>
+                                        <span>Talles y Pagos (Cliente)</span>
+                                    </button>
+                                    <button type="button" class="task-dropdown-item" onclick="openPortalShareForOrderId('${order.id}')" title="Copiar link público o enviar por WhatsApp al cliente">
+                                        <span>🔗</span>
+                                        <span>Link Cliente (Talles y Pago)</span>
+                                    </button>
                                     ${order.status !== 'Cumplido' ? `
                                         <button type="button" class="task-dropdown-item item-advance" data-oc-status-id="${order.id}" data-oc-new-status="Cumplido" title="Dar por Cumplido este pedido">
                                             <span>✅</span>
@@ -13528,6 +13663,7 @@
                             renderReports();
                         }
                         updateLocalStorageStatusUI();
+                        refreshPortalStatesMap();
                     }
 
                     // Mostrar notificaciones en vivo si llegaron nuevos eventos de otros compañeros
@@ -13776,6 +13912,454 @@
             }
 
             syncStateWithServerOnStartup();
+            refreshPortalStatesMap();
+
+            // ============================================================
+            // PORTAL AUTOGESTIÓN DE CLIENTES (TALLES, NOMBRES Y PAGOS)
+            // ============================================================
+            var portalStatesMap = {};
+            let currentPortalShareData = { url: '', whatsapp: '', clientName: '', orderNumber: '', budgetNumber: '' };
+            let currentPortalAdminOrderId = '';
+            let currentPortalAdminItems = [];
+            let currentPortalAdminPagos = [];
+            let currentPortalAdminSnapshot = {};
+
+            function getPortalBaseUrl() {
+                if (typeof canUseServerApi === 'function' && canUseServerApi()) {
+                    return window.location.origin;
+                }
+                return 'https://crmlibertywear-production.up.railway.app';
+            }
+
+            async function refreshPortalStatesMap() {
+                if (typeof canUseServerApi !== 'function' || !canUseServerApi()) return;
+                try {
+                    const res = await fetch('/api/portal/admin/states');
+                    const data = await res.json();
+                    if (data && data.ok && data.states) {
+                        portalStatesMap = data.states;
+                        if (typeof renderOrdersControl === 'function') renderOrdersControl();
+                    }
+                } catch (e) {}
+            }
+            window.refreshPortalStatesMap = refreshPortalStatesMap;
+
+            function renderPortalOrderBadgeHTML(orderId) {
+                const st = (portalStatesMap || {})[orderId];
+                if (!st) return '';
+                const estado = st.estado_carga_cliente || 'Pendiente';
+                let bg = '#f1f5f9', color = '#475569', border = '#cbd5e1', icon = '🔗';
+                if (estado === 'En carga parcial') { bg = '#fef3c7'; color = '#92400e'; border = '#fcd34d'; icon = '⏳'; }
+                else if (estado === 'Completado por cliente') { bg = '#dcfce7'; color = '#166534'; border = '#86efac'; icon = '✅'; }
+                else if (estado === 'Aprobado por taller') { bg = '#dbeafe'; color = '#1e40af'; border = '#93c5fd'; icon = '🏭'; }
+                const pendingPagos = Number(st.pagos_pendientes_count || 0);
+                const pagosChip = pendingPagos > 0
+                    ? `<span style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:999px;padding:1px 6px;font-size:0.68rem;font-weight:800;margin-left:4px;">💳 ${pendingPagos}</span>`
+                    : '';
+                return `<div style="margin-top:4px;"><button type="button" onclick="openPortalAdminModal('${orderId}')" style="cursor:pointer;background:${bg};color:${color};border:1px solid ${border};border-radius:999px;padding:2px 8px;font-size:0.71rem;font-weight:700;" title="Ver planilla de talles y pagos del portal">${icon} Portal: ${escapeHTML(estado)} (${Number(st.items_count || 0)})${pagosChip}</button></div>`;
+            }
+            window.renderPortalOrderBadgeHTML = renderPortalOrderBadgeHTML;
+
+            async function createAndOpenPortalShare({ pedidoId, budgetId, snapshot, whatsapp }) {
+                if (typeof canUseServerApi !== 'function' || !canUseServerApi()) {
+                    showSaveNotification('⚠️ Servidor requerido', 'Para generar el link público del cliente debés abrir el CRM desde Railway (https://...).', 'warning');
+                    return;
+                }
+                try {
+                    const res = await fetch('/api/portal/link', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ pedidoId, budgetId, snapshot })
+                    });
+                    const data = await res.json();
+                    if (!data || !data.ok) throw new Error(data && data.error ? data.error : 'No se pudo generar el link');
+                    const fullUrl = getPortalBaseUrl() + data.portalPath;
+                    currentPortalShareData = {
+                        url: fullUrl,
+                        whatsapp: whatsapp || '',
+                        clientName: snapshot.clientName || 'Cliente',
+                        orderNumber: snapshot.orderNumber || '',
+                        budgetNumber: snapshot.budgetNumber || ''
+                    };
+                    document.getElementById('portalShareUrlInput').value = fullUrl;
+                    document.getElementById('portalShareStatusBadge').textContent = `${data.estado_carga_cliente || 'Pendiente'} — ${snapshot.clientName || 'Cliente'}`;
+                    document.getElementById('portalShareLinkModal').style.display = 'flex';
+                    refreshPortalStatesMap();
+                } catch (err) {
+                    showSaveNotification('❌ Error al generar link', err.message || 'Error de conexión', 'error');
+                }
+            }
+
+            window.openPortalShareForCurrentBudget = function() {
+                const clientName = (document.getElementById('bClientName') ? document.getElementById('bClientName').value.trim() : '') || 'Cliente';
+                const budgetNumber = (document.getElementById('bNumber') ? document.getElementById('bNumber').value.trim() : '') || '';
+                const line = (document.getElementById('bLine') ? document.getElementById('bLine').value : '') || 'Deportivo';
+                const whatsapp = (document.getElementById('bWhatsApp') ? document.getElementById('bWhatsApp').value.trim() : '') || '';
+                const bId = (document.getElementById('budgetId') ? document.getElementById('budgetId').value.trim() : '') || ('pres_' + (budgetNumber || Date.now()));
+                const orders = getOrdersControl();
+                const existingOrder = orders.find(o => o.budgetId === bId || (budgetNumber && o.budgetNumber === budgetNumber));
+                const pedidoId = existingOrder ? existingOrder.id : bId;
+                const prendas = (Array.isArray(currentBudgetItems) ? currentBudgetItems : []).map(it => ({
+                    nombre: it.description || it.name || 'Prenda',
+                    cantidad: Number(it.qty || 1),
+                    precio: Number(it.price || 0)
+                }));
+                createAndOpenPortalShare({
+                    pedidoId,
+                    budgetId: bId,
+                    whatsapp,
+                    snapshot: {
+                        orderNumber: existingOrder ? (existingOrder.orderNumber || budgetNumber) : budgetNumber,
+                        budgetNumber,
+                        line,
+                        clientName,
+                        prendas
+                    }
+                });
+            };
+
+            window.openPortalShareForBudgetId = function(bId) {
+                closeAllTaskDropdowns();
+                const budgets = typeof getPresupuestos === 'function' ? getPresupuestos() : [];
+                const b = budgets.find(x => x.id === bId);
+                if (!b) return;
+                const orders = getOrdersControl();
+                const existingOrder = orders.find(o => o.budgetId === b.id);
+                const pedidoId = existingOrder ? existingOrder.id : b.id;
+                const prendas = (Array.isArray(b.items) ? b.items : []).map(it => ({
+                    nombre: it.description || it.name || 'Prenda',
+                    cantidad: Number(it.qty || 1),
+                    precio: Number(it.price || 0)
+                }));
+                createAndOpenPortalShare({
+                    pedidoId,
+                    budgetId: b.id,
+                    whatsapp: b.whatsapp || (b.cliente && b.cliente.whatsapp) || '',
+                    snapshot: {
+                        orderNumber: existingOrder ? (existingOrder.orderNumber || b.numeroPresupuesto) : b.numeroPresupuesto,
+                        budgetNumber: b.numeroPresupuesto || '',
+                        line: b.linea || (b.cliente && b.cliente.linea) || 'Deportivo',
+                        clientName: (b.cliente && b.cliente.nombre) || b.clientName || 'Cliente',
+                        prendas
+                    }
+                });
+            };
+
+            window.openPortalShareForCurrentOrderNote = function() {
+                const clientName = (document.getElementById('orderClientNameInput') ? document.getElementById('orderClientNameInput').value.trim() : '') || 'Cliente';
+                const orderNumber = (document.getElementById('orderNumberInput') ? document.getElementById('orderNumberInput').value.trim() : '') || '0001';
+                const line = (document.getElementById('orderLineInput') ? document.getElementById('orderLineInput').value : '') || 'Deportivo';
+                const noteId = (document.getElementById('orderNoteIdInput') ? document.getElementById('orderNoteIdInput').value.trim() : '') || ('nota_' + orderNumber);
+                const orders = getOrdersControl();
+                const existingOrder = orders.find(o => o.orderNoteId === noteId || o.orderNumber === orderNumber);
+                const pedidoId = existingOrder ? existingOrder.id : noteId;
+                const itemsArr = (typeof currentOrderItems !== 'undefined' && Array.isArray(currentOrderItems)) ? currentOrderItems : [];
+                const prendas = itemsArr.map(it => ({
+                    nombre: it.description || it.name || 'Prenda',
+                    cantidad: Number(it.qty || 1),
+                    precio: Number(it.price || 0)
+                }));
+                createAndOpenPortalShare({
+                    pedidoId,
+                    budgetId: existingOrder ? (existingOrder.budgetId || '') : '',
+                    whatsapp: '',
+                    snapshot: {
+                        orderNumber,
+                        budgetNumber: existingOrder ? (existingOrder.budgetNumber || '') : '',
+                        line,
+                        clientName,
+                        prendas
+                    }
+                });
+            };
+
+            window.openPortalShareForOrderId = function(orderId) {
+                closeAllTaskDropdowns();
+                const orders = getOrdersControl();
+                const order = orders.find(o => o.id === orderId);
+                if (!order) return;
+                const leads = typeof getLeads === 'function' ? getLeads() : [];
+                const lead = leads.find(l => (l.clientName || '').toLowerCase() === (order.clientName || '').toLowerCase());
+                const budgets = typeof getPresupuestos === 'function' ? getPresupuestos() : [];
+                const b = order.budgetId ? budgets.find(x => x.id === order.budgetId) : null;
+                const prendas = b && Array.isArray(b.items)
+                    ? b.items.map(it => ({ nombre: it.description || it.name || 'Prenda', cantidad: Number(it.qty || 1), precio: Number(it.price || 0) }))
+                    : [{ nombre: order.description || 'Prenda personalizada', cantidad: 1, precio: Number(order.totalAmount || 0) }];
+                createAndOpenPortalShare({
+                    pedidoId: order.id,
+                    budgetId: order.budgetId || '',
+                    whatsapp: lead ? (lead.phone || '') : '',
+                    snapshot: {
+                        orderNumber: order.orderNumber || '',
+                        budgetNumber: order.budgetNumber || (b ? b.numeroPresupuesto : ''),
+                        line: (lead && lead.category) || 'Deportivo',
+                        clientName: order.clientName || 'Cliente',
+                        prendas
+                    }
+                });
+            };
+
+            window.openPortalShareForCurrentAdminOrder = function() {
+                if (currentPortalAdminOrderId) openPortalShareForOrderId(currentPortalAdminOrderId);
+            };
+
+            window.closePortalShareModal = function() {
+                document.getElementById('portalShareLinkModal').style.display = 'none';
+            };
+
+            window.copyPortalShareUrl = function() {
+                const inp = document.getElementById('portalShareUrlInput');
+                if (!inp) return;
+                inp.select();
+                navigator.clipboard && navigator.clipboard.writeText(inp.value);
+                showSaveNotification('📋 Link Copiado', 'Enlace del portal copiado al portapapeles.', 'success');
+            };
+
+            window.openPortalPreviewTab = function() {
+                if (currentPortalShareData.url) window.open(currentPortalShareData.url, '_blank');
+            };
+
+            window.sendPortalShareWhatsApp = function() {
+                const d = currentPortalShareData;
+                const ref = d.orderNumber ? `Pedido N° ${d.orderNumber}` : (d.budgetNumber ? `Presupuesto N° ${d.budgetNumber}` : 'tu pedido');
+                const msg = `¡Hola ${d.clientName}! 👋 Desde *LIBERTY WEAR* te compartimos el link exclusivo para que cargues los talles, nombres/apodos, números y el comprobante de seña/pago de *${ref}*:\n\n🔗 ${d.url}\n\nPodés guardar tu avance y completarlo en cualquier momento sin usuario ni contraseña. ¡Muchas gracias!`;
+                const cleanPhone = (d.whatsapp || '').replace(/\D/g, '');
+                const waUrl = cleanPhone
+                    ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`
+                    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+                window.open(waUrl, '_blank');
+            };
+
+            window.openPortalAdminModal = async function(orderId) {
+                closeAllTaskDropdowns();
+                if (typeof canUseServerApi !== 'function' || !canUseServerApi()) {
+                    showSaveNotification('⚠️ Servidor requerido', 'Abrí el sistema desde Railway para ver las cargas del portal.', 'warning');
+                    return;
+                }
+                currentPortalAdminOrderId = orderId;
+                const orders = getOrdersControl();
+                const order = orders.find(o => o.id === orderId);
+                document.getElementById('portalAdminModalTitle').textContent = `👕 Talles y Pagos — ${order ? (order.clientName + ' (Pedido ' + (order.orderNumber || 'S/N') + ')') : orderId}`;
+                document.getElementById('portalAdminDetailModal').style.display = 'flex';
+                switchPortalAdminTab('items');
+                try {
+                    const res = await fetch(`/api/portal/admin/pedido/${encodeURIComponent(orderId)}`);
+                    const data = await res.json();
+                    if (!data || !data.ok) throw new Error('Error al cargar datos del portal');
+                    currentPortalAdminItems = Array.isArray(data.items) ? data.items : [];
+                    currentPortalAdminPagos = Array.isArray(data.pagos) ? data.pagos : [];
+                    currentPortalAdminSnapshot = (data.portal && data.portal.datos_snapshot) || {};
+                    const estSel = document.getElementById('portalAdminEstadoSelect');
+                    if (estSel && data.portal) estSel.value = data.portal.estado_carga_cliente || 'Pendiente';
+                    renderPortalAdminItemsTable();
+                    renderPortalAdminPagosList();
+                } catch (err) {
+                    showSaveNotification('❌ Error al cargar portal', err.message || 'No se pudo consultar el servidor', 'error');
+                }
+            };
+
+            window.closePortalAdminModal = function() {
+                document.getElementById('portalAdminDetailModal').style.display = 'none';
+            };
+
+            window.switchPortalAdminTab = function(tab) {
+                const itemsDiv = document.getElementById('portalAdminTabItems');
+                const pagosDiv = document.getElementById('portalAdminTabPagos');
+                const itemsBtn = document.getElementById('portalTabItemsBtn');
+                const pagosBtn = document.getElementById('portalTabPagosBtn');
+                if (tab === 'pagos') {
+                    itemsDiv.style.display = 'none';
+                    pagosDiv.style.display = 'block';
+                    itemsBtn.className = 'btn-secondary';
+                    pagosBtn.className = 'btn-submit';
+                } else {
+                    itemsDiv.style.display = 'block';
+                    pagosDiv.style.display = 'none';
+                    itemsBtn.className = 'btn-submit';
+                    pagosBtn.className = 'btn-secondary';
+                }
+            };
+
+            function renderPortalAdminItemsTable() {
+                const tbody = document.getElementById('portalAdminItemsTbody');
+                const sumDiv = document.getElementById('portalAdminSizeSummary');
+                if (!tbody) return;
+                const counts = {};
+                currentPortalAdminItems.forEach(it => {
+                    const t = (it.talle || 'Sin talle').trim();
+                    counts[t] = (counts[t] || 0) + 1;
+                });
+                const summaryParts = Object.entries(counts).map(([k, v]) => `${v} ${k}`);
+                if (sumDiv) {
+                    sumDiv.textContent = summaryParts.length > 0
+                        ? `Resumen agrupado (${currentPortalAdminItems.length} prendas): ${summaryParts.join('  ·  ')}`
+                        : 'Resumen por talle: Sin prendas cargadas todavía por el cliente.';
+                }
+                if (currentPortalAdminItems.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:#64748b;">Todavía no hay talles cargados. Podés enviarle el link al cliente o agregar filas manualmente.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = currentPortalAdminItems.map((it, idx) => `
+                    <tr style="border-bottom:1px solid #e2e8f0;">
+                        <td style="padding:7px;font-weight:700;color:#64748b;">${idx + 1}</td>
+                        <td style="padding:6px;"><input type="text" value="${escapeHTML(it.producto_id || '')}" onchange="currentPortalAdminItems[${idx}].producto_id=this.value" style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
+                        <td style="padding:6px;"><input type="text" value="${escapeHTML(it.talle || '')}" onchange="currentPortalAdminItems[${idx}].talle=this.value" style="width:80px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;font-weight:700;" /></td>
+                        <td style="padding:6px;"><input type="text" value="${escapeHTML(it.nombre_estampa || '')}" onchange="currentPortalAdminItems[${idx}].nombre_estampa=this.value" style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
+                        <td style="padding:6px;"><input type="text" value="${escapeHTML(it.numero_dorsal || '')}" onchange="currentPortalAdminItems[${idx}].numero_dorsal=this.value" style="width:65px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
+                        <td style="padding:6px;"><input type="text" value="${escapeHTML(it.notas || '')}" onchange="currentPortalAdminItems[${idx}].notas=this.value" style="width:100%;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
+                        <td style="padding:6px;"><input type="number" step="0.01" value="${Number(it.precio_unitario || 0)}" onchange="currentPortalAdminItems[${idx}].precio_unitario=Number(this.value||0)" style="width:90px;padding:5px 7px;border:1px solid #cbd5e1;border-radius:6px;" /></td>
+                        <td style="padding:6px;text-align:center;"><button type="button" onclick="removePortalAdminItemRow(${idx})" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:6px;padding:5px 9px;cursor:pointer;font-weight:700;">✕</button></td>
+                    </tr>
+                `).join('');
+            }
+
+            window.addPortalAdminItemRow = function() {
+                currentPortalAdminItems.push({ producto_id: '', talle: 'M', nombre_estampa: '', numero_dorsal: '', notas: '', precio_unitario: 0 });
+                renderPortalAdminItemsTable();
+            };
+
+            window.removePortalAdminItemRow = function(idx) {
+                currentPortalAdminItems.splice(idx, 1);
+                renderPortalAdminItemsTable();
+            };
+
+            window.savePortalAdminItems = async function(silentStatusOnly) {
+                if (!currentPortalAdminOrderId) return;
+                const estado = document.getElementById('portalAdminEstadoSelect').value;
+                try {
+                    const res = await fetch(`/api/portal/admin/pedido/${encodeURIComponent(currentPortalAdminOrderId)}/items`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ items: currentPortalAdminItems, estado_carga_cliente: estado })
+                    });
+                    const data = await res.json();
+                    if (!data || !data.ok) throw new Error('Error al guardar');
+                    if (!silentStatusOnly) showSaveNotification('💾 Planilla Guardada', 'Talles y nombres actualizados en la base de datos.', 'success');
+                    refreshPortalStatesMap();
+                } catch (err) {
+                    showSaveNotification('❌ Error', err.message || 'No se pudo guardar', 'error');
+                }
+            };
+
+            window.exportPortalItemsCSV = function() {
+                const headers = ['Nro', 'Prenda', 'Talle', 'Nombre_Estampa', 'Numero_Dorsal', 'Notas', 'Precio_Unitario'];
+                const rows = currentPortalAdminItems.map((it, i) => [
+                    i + 1,
+                    `"${String(it.producto_id || '').replace(/"/g, '""')}"`,
+                    `"${String(it.talle || '').replace(/"/g, '""')}"`,
+                    `"${String(it.nombre_estampa || '').replace(/"/g, '""')}"`,
+                    `"${String(it.numero_dorsal || '').replace(/"/g, '""')}"`,
+                    `"${String(it.notas || '').replace(/"/g, '""')}"`,
+                    Number(it.precio_unitario || 0)
+                ].join(','));
+                const csv = [headers.join(','), ...rows].join('\n');
+                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `orden_corte_${currentPortalAdminOrderId}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            window.printPortalCutOrder = function() {
+                const w = window.open('', '_blank');
+                if (!w) return;
+                const orders = getOrdersControl();
+                const order = orders.find(o => o.id === currentPortalAdminOrderId);
+                const rowsHtml = currentPortalAdminItems.map((it, i) => `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHTML(it.producto_id || '')}</td>
+                        <td><strong>${escapeHTML(it.talle || '')}</strong></td>
+                        <td><strong>${escapeHTML(it.nombre_estampa || '-')}</strong></td>
+                        <td>${escapeHTML(it.numero_dorsal || '-')}</td>
+                        <td>${escapeHTML(it.notas || '')}</td>
+                    </tr>
+                `).join('');
+                w.document.write(`<html><head><title>Orden de Corte y Estampado</title><style>body{font-family:sans-serif;padding:24px;color:#0f172a;}table{width:100%;border-collapse:collapse;margin-top:14px;}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:13px;}th{background:#0f172a;color:#fff;}</style></head><body><h2>LIBERTY WEAR — Orden de Corte y Estampado</h2><p><strong>Cliente:</strong> ${escapeHTML(order ? order.clientName : currentPortalAdminOrderId)} | <strong>Pedido:</strong> ${escapeHTML(order ? (order.orderNumber || 'S/N') : '')}</p><p>${document.getElementById('portalAdminSizeSummary').textContent}</p><table><thead><tr><th>#</th><th>Prenda</th><th>Talle</th><th>Nombre / Apodo</th><th>N° Dorsal</th><th>Notas</th></tr></thead><tbody>${rowsHtml}</tbody></table><script>window.onload=function(){window.print();};<\/script></body></html>`);
+                w.document.close();
+            };
+
+            function renderPortalAdminPagosList() {
+                const box = document.getElementById('portalAdminPagosList');
+                if (!box) return;
+                if (currentPortalAdminPagos.length === 0) {
+                    box.innerHTML = '<div style="text-align:center;padding:28px;color:#64748b;background:#f8fafc;border-radius:10px;">El cliente todavía no informó ningún pago o seña desde el portal.</div>';
+                    return;
+                }
+                box.innerHTML = currentPortalAdminPagos.map(p => {
+                    const isPdf = String(p.comprobante_url || '').startsWith('data:application/pdf');
+                    const previewHtml = p.comprobante_url
+                        ? (isPdf
+                            ? `<a href="${p.comprobante_url}" download="comprobante_${p.id}.pdf" style="display:inline-block;padding:8px 12px;background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;color:#1d4ed8;font-weight:700;text-decoration:none;">📄 Descargar Comprobante PDF</a>`
+                            : `<img src="${p.comprobante_url}" alt="Comprobante" style="max-width:260px;max-height:220px;border-radius:8px;border:1px solid #cbd5e1;object-fit:contain;background:#fff;" />`)
+                        : '<span style="color:#94a3b8;font-size:0.82rem;">Sin archivo adjunto</span>';
+                    let badgeBg = '#fef3c7', badgeColor = '#92400e';
+                    if (p.estado_verificacion === 'Aprobado') { badgeBg = '#dcfce7'; badgeColor = '#166534'; }
+                    else if (p.estado_verificacion === 'Rechazado') { badgeBg = '#fee2e2'; badgeColor = '#b91c1c'; }
+                    return `
+                        <div style="border:1px solid #e2e8f0;border-radius:12px;padding:14px;background:#fff;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center;">
+                            <div style="flex:1;min-width:220px;">
+                                <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+                                    <strong style="font-size:1.1rem;color:#0f172a;">${formatCurrency(Number(p.monto || 0))}</strong>
+                                    <span style="background:${badgeBg};color:${badgeColor};padding:3px 10px;border-radius:999px;font-size:0.75rem;font-weight:800;">${escapeHTML(p.estado_verificacion || 'Pendiente de revisión')}</span>
+                                </div>
+                                <div style="font-size:0.84rem;color:#475569;line-height:1.5;">
+                                    <strong>Medio:</strong> ${escapeHTML(p.medio_pago || '-')} · <strong>Titular:</strong> ${escapeHTML(p.titular_cuenta || '-')} · <strong>Fecha:</strong> ${escapeHTML(p.fecha_pago || '-')}
+                                </div>
+                                <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+                                    ${p.estado_verificacion !== 'Aprobado' ? `<button type="button" onclick="updatePortalPagoEstado('${p.id}', 'Aprobado')" class="btn-submit" style="width:auto;padding:7px 14px;background:#16a34a;font-size:0.82rem;font-weight:800;">✅ Aprobar Pago</button>` : ''}
+                                    ${p.estado_verificacion !== 'Rechazado' ? `<button type="button" onclick="updatePortalPagoEstado('${p.id}', 'Rechazado')" class="btn-secondary" style="width:auto;padding:7px 14px;color:#b91c1c;border-color:#fca5a5;font-size:0.82rem;font-weight:700;">✕ Rechazar</button>` : ''}
+                                </div>
+                            </div>
+                            <div>${previewHtml}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            window.updatePortalPagoEstado = async function(pagoId, nuevoEstado) {
+                try {
+                    const res = await fetch(`/api/portal/admin/pago/${encodeURIComponent(pagoId)}/estado`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ estado: nuevoEstado })
+                    });
+                    const data = await res.json();
+                    if (!data || !data.ok) throw new Error('Error al actualizar estado');
+                    const pagoObj = currentPortalAdminPagos.find(x => x.id === pagoId);
+                    const wasApproved = pagoObj && pagoObj.estado_verificacion === 'Aprobado';
+                    if (pagoObj) pagoObj.estado_verificacion = nuevoEstado;
+
+                    // Si se aprueba por primera vez, sumar automáticamente al saldo abonado del pedido
+                    if (nuevoEstado === 'Aprobado' && !wasApproved && pagoObj) {
+                        const orders = getOrdersControl();
+                        const idx = orders.findIndex(o => o.id === currentPortalAdminOrderId);
+                        if (idx !== -1) {
+                            const amount = Number(pagoObj.monto || 0);
+                            const todayStr = new Date().toISOString().split('T')[0];
+                            if (!Number(orders[idx].firstPaymentAmount || 0)) {
+                                orders[idx].firstPaymentAmount = amount;
+                                orders[idx].firstPaymentDate = pagoObj.fecha_pago || todayStr;
+                            } else {
+                                orders[idx].secondPaymentAmount = Number(orders[idx].secondPaymentAmount || 0) + amount;
+                                orders[idx].secondPaymentDate = pagoObj.fecha_pago || todayStr;
+                            }
+                            orders[idx].updatedAt = new Date().toISOString();
+                            saveOrdersControl(orders);
+                            if (typeof renderOrdersControl === 'function') renderOrdersControl();
+                        }
+                        showSaveNotification('✅ Pago Aprobado', 'El monto se sumó automáticamente al saldo abonado del pedido.', 'success');
+                    } else {
+                        showSaveNotification('💳 Estado Actualizado', `Pago marcado como: ${nuevoEstado}`, 'success');
+                    }
+                    renderPortalAdminPagosList();
+                    refreshPortalStatesMap();
+                } catch (err) {
+                    showSaveNotification('❌ Error', err.message || 'No se pudo actualizar el pago', 'error');
+                }
+            };
         });
     </script>
 </body>

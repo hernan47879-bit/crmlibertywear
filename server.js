@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const { Pool } = require('pg');
 
 const app = express();
@@ -56,7 +57,44 @@ async function initDatabase() {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `);
-    console.log('✅ Tabla PostgreSQL "liberty_wear_store" verificada y lista.');
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS portal_pedidos (
+        pedido_id TEXT PRIMARY KEY,
+        token_publico TEXT UNIQUE NOT NULL,
+        portal_activo BOOLEAN NOT NULL DEFAULT TRUE,
+        estado_carga_cliente TEXT NOT NULL DEFAULT 'Pendiente',
+        presupuesto_id TEXT,
+        datos_snapshot JSONB NOT NULL DEFAULT '{}'::jsonb,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS pedido_items_detalle (
+        id TEXT PRIMARY KEY,
+        pedido_id TEXT NOT NULL,
+        producto_id TEXT,
+        talle TEXT,
+        nombre_estampa TEXT,
+        numero_dorsal TEXT,
+        notas TEXT,
+        precio_unitario NUMERIC NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS pedido_pagos_cliente (
+        id TEXT PRIMARY KEY,
+        pedido_id TEXT NOT NULL,
+        monto NUMERIC NOT NULL DEFAULT 0,
+        medio_pago TEXT,
+        titular_cuenta TEXT,
+        fecha_pago TEXT,
+        comprobante_url TEXT,
+        estado_verificacion TEXT NOT NULL DEFAULT 'Pendiente de revisión',
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+    console.log('✅ Tablas PostgreSQL verificadas y listas (store + portal autogestión).');
   } catch (err) {
     console.error('❌ Error al inicializar la tabla en PostgreSQL:', err.message);
   }
@@ -288,6 +326,441 @@ app.post('/api/state', async (req, res) => {
     console.error('Error en POST /api/state:', err.message);
     return res.status(500).json({ ok: false, error: err.message });
   }
+});
+
+// ============================================================
+// PORTAL AUTOGESTIÓN DE CLIENTES (TALLES Y PAGOS)
+// ============================================================
+function generateSecureToken() {
+  return crypto.randomBytes(12).toString('hex');
+}
+
+function getLocalPortalStore() {
+  const raw = readLocalFallback();
+  if (!raw._portal) {
+    raw._portal = { pedidos: {}, items: [], pagos: [] };
+  }
+  return { raw, portal: raw._portal };
+}
+
+async function pushPortalActivityNotification(title, message, targetSection = 'ordersControlSection') {
+  const now = new Date();
+  const timeLabel = now.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const newEv = {
+    id: 'act_portal_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+    actorId: 'PORTAL_CLIENTE',
+    actorName: 'Portal Cliente',
+    actorUsername: 'cliente',
+    title,
+    message,
+    targetSection,
+    timeLabel,
+    createdAt: now.toISOString()
+  };
+
+  try {
+    if (pool) {
+      const res = await pool.query('SELECT value FROM liberty_wear_store WHERE key = $1', ['liberty_wear_activity_feed']);
+      const feed = (res.rows.length > 0 && Array.isArray(res.rows[0].value)) ? res.rows[0].value : [];
+      feed.unshift(newEv);
+      const trimmed = feed.slice(0, 35);
+      await pool.query(
+        `INSERT INTO liberty_wear_store (key, value, updated_at)
+         VALUES ($1, $2::jsonb, NOW())
+         ON CONFLICT (key)
+         DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+        ['liberty_wear_activity_feed', JSON.stringify(trimmed)]
+      );
+    } else {
+      const raw = readLocalFallback();
+      const feed = Array.isArray(raw.liberty_wear_activity_feed) ? raw.liberty_wear_activity_feed : [];
+      feed.unshift(newEv);
+      raw.liberty_wear_activity_feed = feed.slice(0, 35);
+      writeLocalFallback(raw);
+    }
+  } catch (e) {
+    console.error('Error registrando notificación del portal:', e.message);
+  }
+}
+
+// Generar o recuperar link público único para un Pedido o Presupuesto
+app.post('/api/portal/link', async (req, res) => {
+  try {
+    const body = req.body || {};
+    const pedidoId = String(body.pedidoId || body.budgetId || '').trim();
+    if (!pedidoId) {
+      return res.status(400).json({ ok: false, error: 'Falta pedidoId o budgetId' });
+    }
+    const snapshot = body.snapshot || {};
+
+    if (pool) {
+      const existing = await pool.query('SELECT * FROM portal_pedidos WHERE pedido_id = $1', [pedidoId]);
+      let row;
+      if (existing.rows.length > 0) {
+        const upd = await pool.query(
+          `UPDATE portal_pedidos
+           SET datos_snapshot = $2::jsonb,
+               presupuesto_id = COALESCE($3, presupuesto_id),
+               updated_at = NOW()
+           WHERE pedido_id = $1
+           RETURNING *`,
+          [pedidoId, JSON.stringify(snapshot), body.budgetId || null]
+        );
+        row = upd.rows[0];
+      } else {
+        const token = generateSecureToken();
+        const ins = await pool.query(
+          `INSERT INTO portal_pedidos (pedido_id, token_publico, portal_activo, estado_carga_cliente, presupuesto_id, datos_snapshot, updated_at)
+           VALUES ($1, $2, TRUE, 'Pendiente', $3, $4::jsonb, NOW())
+           RETURNING *`,
+          [pedidoId, token, body.budgetId || null, JSON.stringify(snapshot)]
+        );
+        row = ins.rows[0];
+      }
+      return res.json({
+        ok: true,
+        token: row.token_publico,
+        portalPath: `/portal/${row.token_publico}`,
+        portal_activo: row.portal_activo,
+        estado_carga_cliente: row.estado_carga_cliente
+      });
+    } else {
+      const { raw, portal } = getLocalPortalStore();
+      if (!portal.pedidos[pedidoId]) {
+        portal.pedidos[pedidoId] = {
+          pedido_id: pedidoId,
+          token_publico: generateSecureToken(),
+          portal_activo: true,
+          estado_carga_cliente: 'Pendiente',
+          presupuesto_id: body.budgetId || null,
+          datos_snapshot: snapshot,
+          updated_at: new Date().toISOString()
+        };
+      } else {
+        portal.pedidos[pedidoId].datos_snapshot = snapshot;
+        portal.pedidos[pedidoId].updated_at = new Date().toISOString();
+      }
+      writeLocalFallback(raw);
+      const row = portal.pedidos[pedidoId];
+      return res.json({
+        ok: true,
+        token: row.token_publico,
+        portalPath: `/portal/${row.token_publico}`,
+        portal_activo: row.portal_activo,
+        estado_carga_cliente: row.estado_carga_cliente
+      });
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Obtener mapa de estados de todos los portales para el CRM
+app.get('/api/portal/admin/states', async (req, res) => {
+  try {
+    const states = {};
+    if (pool) {
+      const portals = await pool.query('SELECT pedido_id, token_publico, portal_activo, estado_carga_cliente FROM portal_pedidos');
+      const itemsCounts = await pool.query('SELECT pedido_id, COUNT(*)::int AS cnt FROM pedido_items_detalle GROUP BY pedido_id');
+      const payCounts = await pool.query(`SELECT pedido_id, COUNT(*) FILTER (WHERE estado_verificacion = 'Pendiente de revisión')::int AS pending_cnt FROM pedido_pagos_cliente GROUP BY pedido_id`);
+
+      const itemMap = {};
+      for (const r of itemsCounts.rows) itemMap[r.pedido_id] = r.cnt;
+      const payMap = {};
+      for (const r of payCounts.rows) payMap[r.pedido_id] = r.pending_cnt;
+
+      for (const p of portals.rows) {
+        states[p.pedido_id] = {
+          token_publico: p.token_publico,
+          portal_activo: p.portal_activo,
+          estado_carga_cliente: p.estado_carga_cliente,
+          items_count: itemMap[p.pedido_id] || 0,
+          pagos_pendientes_count: payMap[p.pedido_id] || 0
+        };
+      }
+    } else {
+      const { portal } = getLocalPortalStore();
+      for (const pid of Object.keys(portal.pedidos)) {
+        const p = portal.pedidos[pid];
+        states[pid] = {
+          token_publico: p.token_publico,
+          portal_activo: p.portal_activo,
+          estado_carga_cliente: p.estado_carga_cliente,
+          items_count: portal.items.filter(i => i.pedido_id === pid).length,
+          pagos_pendientes_count: portal.pagos.filter(pg => pg.pedido_id === pid && pg.estado_verificacion === 'Pendiente de revisión').length
+        };
+      }
+    }
+    return res.json({ ok: true, states });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Admin CRM: obtener detalle de talles y pagos de un pedido
+app.get('/api/portal/admin/pedido/:pedidoId', async (req, res) => {
+  try {
+    const pedidoId = String(req.params.pedidoId);
+    if (pool) {
+      const pRes = await pool.query('SELECT * FROM portal_pedidos WHERE pedido_id = $1', [pedidoId]);
+      const iRes = await pool.query('SELECT * FROM pedido_items_detalle WHERE pedido_id = $1 ORDER BY created_at ASC', [pedidoId]);
+      const gRes = await pool.query('SELECT * FROM pedido_pagos_cliente WHERE pedido_id = $1 ORDER BY created_at DESC', [pedidoId]);
+      return res.json({
+        ok: true,
+        portal: pRes.rows[0] || null,
+        items: iRes.rows,
+        pagos: gRes.rows
+      });
+    } else {
+      const { portal } = getLocalPortalStore();
+      return res.json({
+        ok: true,
+        portal: portal.pedidos[pedidoId] || null,
+        items: portal.items.filter(i => i.pedido_id === pedidoId),
+        pagos: portal.pagos.filter(pg => pg.pedido_id === pedidoId)
+      });
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Admin CRM: guardar correcciones de talles/nombres y estado del portal
+app.post('/api/portal/admin/pedido/:pedidoId/items', async (req, res) => {
+  try {
+    const pedidoId = String(req.params.pedidoId);
+    const { items, estado_carga_cliente, portal_activo } = req.body || {};
+
+    if (pool) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        if (Array.isArray(items)) {
+          await client.query('DELETE FROM pedido_items_detalle WHERE pedido_id = $1', [pedidoId]);
+          for (const it of items) {
+            const itemId = it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6));
+            await client.query(
+              `INSERT INTO pedido_items_detalle (id, pedido_id, producto_id, talle, nombre_estampa, numero_dorsal, notas, precio_unitario)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+              [itemId, pedidoId, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '', Number(it.precio_unitario) || 0]
+            );
+          }
+        }
+        if (estado_carga_cliente !== undefined || portal_activo !== undefined) {
+          await client.query(
+            `UPDATE portal_pedidos
+             SET estado_carga_cliente = COALESCE($2, estado_carga_cliente),
+                 portal_activo = COALESCE($3, portal_activo),
+                 updated_at = NOW()
+             WHERE pedido_id = $1`,
+            [pedidoId, estado_carga_cliente || null, portal_activo === undefined ? null : Boolean(portal_activo)]
+          );
+        }
+        await client.query('COMMIT');
+      } catch (e) {
+        await client.query('ROLLBACK');
+        throw e;
+      } finally {
+        client.release();
+      }
+      return res.json({ ok: true });
+    } else {
+      const { raw, portal } = getLocalPortalStore();
+      if (Array.isArray(items)) {
+        portal.items = portal.items.filter(i => i.pedido_id !== pedidoId);
+        items.forEach(it => {
+          portal.items.push({
+            id: it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6)),
+            pedido_id: pedidoId,
+            producto_id: it.producto_id || '',
+            talle: it.talle || '',
+            nombre_estampa: it.nombre_estampa || '',
+            numero_dorsal: it.numero_dorsal || '',
+            notas: it.notas || '',
+            precio_unitario: Number(it.precio_unitario) || 0
+          });
+        });
+      }
+      if (portal.pedidos[pedidoId]) {
+        if (estado_carga_cliente !== undefined) portal.pedidos[pedidoId].estado_carga_cliente = estado_carga_cliente;
+        if (portal_activo !== undefined) portal.pedidos[pedidoId].portal_activo = Boolean(portal_activo);
+      }
+      writeLocalFallback(raw);
+      return res.json({ ok: true });
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Admin CRM: aprobar o rechazar pago informado por cliente
+app.post('/api/portal/admin/pago/:pagoId/estado', async (req, res) => {
+  try {
+    const pagoId = String(req.params.pagoId);
+    const { estado } = req.body || {};
+    if (!['Pendiente de revisión', 'Aprobado', 'Rechazado'].includes(estado)) {
+      return res.status(400).json({ ok: false, error: 'Estado inválido' });
+    }
+
+    if (pool) {
+      const upd = await pool.query(
+        'UPDATE pedido_pagos_cliente SET estado_verificacion = $2 WHERE id = $1 RETURNING *',
+        [pagoId, estado]
+      );
+      if (upd.rows.length === 0) return res.status(404).json({ ok: false, error: 'Pago no encontrado' });
+      return res.json({ ok: true, pago: upd.rows[0] });
+    } else {
+      const { raw, portal } = getLocalPortalStore();
+      const idx = portal.pagos.findIndex(pg => pg.id === pagoId);
+      if (idx === -1) return res.status(404).json({ ok: false, error: 'Pago no encontrado' });
+      portal.pagos[idx].estado_verificacion = estado;
+      writeLocalFallback(raw);
+      return res.json({ ok: true, pago: portal.pagos[idx] });
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// API Pública del Portal para el Cliente (valida token)
+app.get('/api/portal/:token', async (req, res) => {
+  try {
+    const token = String(req.params.token || '').trim();
+    if (pool) {
+      const pRes = await pool.query('SELECT * FROM portal_pedidos WHERE token_publico = $1', [token]);
+      if (pRes.rows.length === 0) return res.status(404).json({ ok: false, error: 'Enlace inválido o inexistente.' });
+      const portalRow = pRes.rows[0];
+      if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Este portal fue desactivado por Liberty Wear.' });
+
+      const iRes = await pool.query('SELECT * FROM pedido_items_detalle WHERE pedido_id = $1 ORDER BY created_at ASC', [portalRow.pedido_id]);
+      const gRes = await pool.query('SELECT * FROM pedido_pagos_cliente WHERE pedido_id = $1 ORDER BY created_at DESC', [portalRow.pedido_id]);
+      return res.json({ ok: true, portal: portalRow, items: iRes.rows, pagos: gRes.rows });
+    } else {
+      const { portal } = getLocalPortalStore();
+      const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
+      if (!portalRow) return res.status(404).json({ ok: false, error: 'Enlace inválido o inexistente.' });
+      if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Este portal fue desactivado por Liberty Wear.' });
+      return res.json({
+        ok: true,
+        portal: portalRow,
+        items: portal.items.filter(i => i.pedido_id === portalRow.pedido_id),
+        pagos: portal.pagos.filter(pg => pg.pedido_id === portalRow.pedido_id)
+      });
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// API Pública para guardar avance o confirmar listado y pago del cliente
+app.post('/api/portal/:token/save', async (req, res) => {
+  try {
+    const token = String(req.params.token || '').trim();
+    const { items, newPayment, confirmFinal } = req.body || {};
+    const nextStatus = confirmFinal ? 'Completado por cliente' : 'En carga parcial';
+
+    if (pool) {
+      const pRes = await pool.query('SELECT * FROM portal_pedidos WHERE token_publico = $1', [token]);
+      if (pRes.rows.length === 0) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
+      const portalRow = pRes.rows[0];
+      if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Portal desactivado.' });
+
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        if (Array.isArray(items)) {
+          await client.query('DELETE FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id]);
+          for (const it of items) {
+            const itemId = it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6));
+            await client.query(
+              `INSERT INTO pedido_items_detalle (id, pedido_id, producto_id, talle, nombre_estampa, numero_dorsal, notas, precio_unitario)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+              [itemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '', Number(it.precio_unitario) || 0]
+            );
+          }
+        }
+        if (newPayment && Number(newPayment.monto) > 0) {
+          const payId = 'pay_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
+          await client.query(
+            `INSERT INTO pedido_pagos_cliente (id, pedido_id, monto, medio_pago, titular_cuenta, fecha_pago, comprobante_url, estado_verificacion)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, 'Pendiente de revisión')`,
+            [payId, portalRow.pedido_id, Number(newPayment.monto) || 0, newPayment.medio_pago || '', newPayment.titular_cuenta || '', newPayment.fecha_pago || '', newPayment.comprobante_url || '']
+          );
+        }
+        await client.query(
+          `UPDATE portal_pedidos SET estado_carga_cliente = $2, updated_at = NOW() WHERE pedido_id = $1`,
+          [portalRow.pedido_id, nextStatus]
+        );
+        await client.query('COMMIT');
+      } catch (e) {
+        await client.query('ROLLBACK');
+        throw e;
+      } finally {
+        client.release();
+      }
+
+      const gRes = await pool.query('SELECT * FROM pedido_pagos_cliente WHERE pedido_id = $1 ORDER BY created_at DESC', [portalRow.pedido_id]);
+      const snap = portalRow.datos_snapshot || {};
+      if (confirmFinal || (newPayment && Number(newPayment.monto) > 0)) {
+        const clientLabel = snap.clientName || 'Cliente';
+        const notifTitle = confirmFinal ? '👕 Cliente Confirmó Talles' : '💳 Cliente Informó un Pago';
+        const notifMsg = confirmFinal
+          ? `${clientLabel} completó y envió su planilla de talles (${Array.isArray(items) ? items.length : 0} prendas).`
+          : `${clientLabel} informó un pago de $ ${Number(newPayment.monto).toLocaleString('es-AR')}.`;
+        await pushPortalActivityNotification(notifTitle, notifMsg, 'ordersControlSection');
+      }
+      return res.json({ ok: true, estado_carga_cliente: nextStatus, pagos: gRes.rows });
+    } else {
+      const { raw, portal } = getLocalPortalStore();
+      const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
+      if (!portalRow) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
+      if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Portal desactivado.' });
+
+      if (Array.isArray(items)) {
+        portal.items = portal.items.filter(i => i.pedido_id !== portalRow.pedido_id);
+        items.forEach(it => {
+          portal.items.push({
+            id: it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6)),
+            pedido_id: portalRow.pedido_id,
+            producto_id: it.producto_id || '',
+            talle: it.talle || '',
+            nombre_estampa: it.nombre_estampa || '',
+            numero_dorsal: it.numero_dorsal || '',
+            notas: it.notas || '',
+            precio_unitario: Number(it.precio_unitario) || 0
+          });
+        });
+      }
+      if (newPayment && Number(newPayment.monto) > 0) {
+        portal.pagos.unshift({
+          id: 'pay_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+          pedido_id: portalRow.pedido_id,
+          monto: Number(newPayment.monto) || 0,
+          medio_pago: newPayment.medio_pago || '',
+          titular_cuenta: newPayment.titular_cuenta || '',
+          fecha_pago: newPayment.fecha_pago || '',
+          comprobante_url: newPayment.comprobante_url || '',
+          estado_verificacion: 'Pendiente de revisión',
+          created_at: new Date().toISOString()
+        });
+      }
+      portalRow.estado_carga_cliente = nextStatus;
+      portalRow.updated_at = new Date().toISOString();
+      writeLocalFallback(raw);
+      return res.json({
+        ok: true,
+        estado_carga_cliente: nextStatus,
+        pagos: portal.pagos.filter(pg => pg.pedido_id === portalRow.pedido_id)
+      });
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+// Ruta pública del Portal de Autogestión del Cliente
+app.get('/portal/:token', (req, res) => {
+  res.sendFile(path.join(__dirname, 'portal.html'));
 });
 
 // Servir archivos estáticos y la aplicación principal LIBERTY WEAR - Sistema.html

@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Autogestión — Liberty Wear</title>
+    <link rel="icon" type="image/png" href="/liberty-wear-logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --lw-navy: #0f172a;
+            --lw-navy-deep: #0b0f19;
+            --lw-indigo: #1e3a8a;
+            --lw-accent: #2563eb;
+            --lw-bg: #f1f5f9;
+            --lw-card: #ffffff;
+            --lw-border: #e2e8f0;
+            --lw-muted: #64748b;
+            --lw-success: #059669;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background: var(--lw-bg);
+            color: var(--lw-navy);
+            line-height: 1.45;
+            padding-bottom: 48px;
+        }
+        .portal-header {
+            background: linear-gradient(135deg, var(--lw-navy-deep) 0%, var(--lw-navy) 55%, var(--lw-indigo) 100%);
+            color: #ffffff;
+            padding: 18px 16px 24px 16px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+        }
+        .portal-header-inner {
+            max-width: 920px;
+            margin: 0 auto;
+        }
+        .portal-brand-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .portal-logo-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .portal-logo-pill {
+            background: #ffffff;
+            padding: 5px 10px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .portal-logo-pill img {
+            height: 34px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+        .portal-container {
+            max-width: 920px;
+            margin: -12px auto 0 auto;
+            padding: 0 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .portal-card {
+            background: var(--lw-card);
+            border: 1px solid var(--lw-border);
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+        }
+        .portal-card-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            color: var(--lw-navy);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .portal-card-sub {
+            font-size: 0.82rem;
+            color: var(--lw-muted);
+            margin-bottom: 14px;
+        }
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .meta-pill {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.18);
+            border-radius: 10px;
+            padding: 8px 12px;
+        }
+        .meta-pill span {
+            display: block;
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #93c5fd;
+            font-weight: 700;
+        }
+        .meta-pill strong {
+            font-size: 0.92rem;
+            color: #ffffff;
+            font-weight: 800;
+        }
+        .badge-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 800;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--lw-navy) 0%, var(--lw-indigo) 100%);
+            color: #ffffff;
+        }
+        .btn-accent {
+            background: var(--lw-accent);
+            color: #ffffff;
+        }
+        .btn-success {
+            background: var(--lw-success);
+            color: #ffffff;
+        }
+        .btn-outline {
+            background: #ffffff;
+            color: var(--lw-navy);
+            border-color: var(--lw-border);
+        }
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 0.78rem;
+            border-radius: 8px;
+        }
+        .form-control {
+            width: 100%;
+            padding: 9px 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.88rem;
+            color: var(--lw-navy);
+            background: #ffffff;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: var(--lw-accent);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+        .item-row-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid var(--lw-indigo);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .item-row-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 8px;
+        }
+        .field-label {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #475569;
+            margin-bottom: 3px;
+            text-transform: uppercase;
+        }
+        .size-chart-box {
+            display: none;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 10px;
+            padding: 12px;
+            margin-bottom: 14px;
+            font-size: 0.8rem;
+            overflow-x: auto;
+        }
+        .size-chart-box table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+            background: #ffffff;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .size-chart-box th, .size-chart-box td {
+            border: 1px solid #dbeafe;
+            padding: 5px 6px;
+        }
+        .size-chart-box th {
+            background: #1e3a8a;
+            color: #ffffff;
+            font-size: 0.72rem;
+        }
+        .bank-box {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .toast {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #0f172a;
+            color: #ffffff;
+            padding: 11px 18px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(15,23,42,0.3);
+            z-index: 9999;
+            display: none;
+            max-width: 92vw;
+            text-align: center;
+        }
+        .error-state {
+            max-width: 520px;
+            margin: 60px auto;
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 28px;
+            text-align: center;
+            border: 1px solid #fecaca;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+        }
+    </style>
+</head>
+<body>
+    <div id="portalLoading" style="text-align: center; padding: 60px 20px; font-weight: 700; color: #475569;">
+        ⏳ Cargando Portal de Autogestión Liberty Wear...
+    </div>
+
+    <div id="portalError" class="error-state" style="display: none;">
+        <div style="font-size: 2.4rem; margin-bottom: 10px;">🔒</div>
+        <h2 style="margin-bottom: 8px;">Enlace no disponible</h2>
+        <p id="portalErrorMsg" style="color: #64748b; font-size: 0.92rem;">Este enlace de autogestión no existe o fue desactivado por Liberty Wear.</p>
+    </div>
+
+    <div id="portalApp" style="display: none;">
+        <header class="portal-header">
+            <div class="portal-header-inner">
+                <div class="portal-brand-row">
+                    <div class="portal-logo-wrap">
+                        <div class="portal-logo-pill">
+                            <img src="/liberty-wear-logo.png" alt="Liberty Wear">
+                        </div>
+                        <div>
+                            <div style="font-weight: 800; font-size: 1.05rem;">PORTAL DE AUTOGESTIÓN</div>
+                            <div style="font-size: 0.76rem; color: #bfdbfe;">Carga de Talles, Nombres y Pagos</div>
+                        </div>
+                    </div>
+                    <span id="portalStatusBadge" class="badge-status" style="background: #fef3c7; color: #92400e;">⏳ Pendiente</span>
+                </div>
+
+                <div class="meta-grid">
+                    <div class="meta-pill">
+                        <span>Cliente / Institución</span>
+                        <strong id="pClientName">-</strong>
+                    </div>
+                    <div class="meta-pill">
+                        <span>Pedido N.º</span>
+                        <strong id="pOrderNum">-</strong>
+                    </div>
+                    <div class="meta-pill">
+                        <span>Presupuesto N.º</span>
+                        <strong id="pBudgetNum">-</strong>
+                    </div>
+                    <div class="meta-pill">
+                        <span>Orientación / Línea</span>
+                        <strong id="pLine">-</strong>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="portal-container">
+            <!-- RESUMEN DE PRENDAS PRESUPUESTADAS -->
+            <section class="portal-card">
+                <h2 class="portal-card-title">📋 Resumen de Prendas Presupuestadas</h2>
+                <p class="portal-card-sub">Detalle de los artículos acordados en tu presupuesto:</p>
+                <div id="pBudgetItemsSummary" style="display: flex; flex-direction: column; gap: 6px; font-size: 0.86rem;"></div>
+            </section>
+
+            <!-- SECCIÓN CARGA DE LISTADO DE TALLES Y NOMBRES -->
+            <section class="portal-card">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 6px;">
+                    <h2 class="portal-card-title" style="margin: 0;">👕 Carga de Listado (Talles y Estampado)</h2>
+                    <button type="button" id="toggleSizeChartBtn" class="btn btn-outline btn-sm">
+                        📏 Tabla de Medidas
+                    </button>
+                </div>
+                <p class="portal-card-sub">Agregá cada integrante o prenda con su talle, nombre/apodo y número. Podés guardar tu avance y seguir después.</p>
+
+                <div id="sizeChartBox" class="size-chart-box">
+                    <strong style="display: block; margin-bottom: 8px; color: #1e3a8a;">📏 Guía Referencial de Medidas (Ancho × Largo aprox. en cm)</strong>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Talle</th><th>4</th><th>6</th><th>8</th><th>10</th><th>12</th><th>14</th><th>16</th>
+                                <th>XS</th><th>S</th><th>M</th><th>L</th><th>XL</th><th>XXL</th><th>XXXL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Ancho</strong></td><td>34</td><td>36</td><td>38</td><td>40</td><td>42</td><td>44</td><td>46</td>
+                                <td>48</td><td>50</td><td>53</td><td>56</td><td>59</td><td>62</td><td>66</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Largo</strong></td><td>46</td><td>49</td><td>52</td><td>55</td><td>58</td><td>61</td><td>64</td>
+                                <td>66</td><td>69</td><td>72</td><td>75</td><td>78</td><td>80</td><td>83</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="itemsListContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
+
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+                    <button type="button" id="addItemRowBtn" class="btn btn-accent" style="flex: 1; min-width: 180px;">
+                        ➕ Agregar Integrante / Prenda
+                    </button>
+                    <button type="button" id="saveProgressBtn" class="btn btn-outline" style="flex: 1; min-width: 160px;">
+                        💾 Guardar Avance
+                    </button>
+                </div>
+            </section>
+
+            <!-- SECCIÓN CARGA DE PAGO / SEÑA -->
+            <section class="portal-card">
+                <h2 class="portal-card-title">💳 Pago / Seña del Pedido</h2>
+                <p class="portal-card-sub">El total se actualiza según las prendas cargadas (o el presupuesto base). Informá tu transferencia o seña adjuntando el comprobante.</p>
+
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px;">
+                    <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px 12px;">
+                        <span class="field-label" style="color: #1e40af;">Total Actualizado</span>
+                        <strong id="pTotalUpdated" style="font-size: 1.15rem; color: #0f172a;">$ 0,00</strong>
+                    </div>
+                    <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 12px;">
+                        <span class="field-label" style="color: #047857;">Seña Sugerida (50%)</span>
+                        <strong id="pSuggestedAdvance" style="font-size: 1.15rem; color: #065f46;">$ 0,00</strong>
+                    </div>
+                    <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px;">
+                        <span class="field-label">Prendas Cargadas</span>
+                        <strong id="pLoadedQtyCount" style="font-size: 1.15rem;">0</strong>
+                    </div>
+                </div>
+
+                <div class="bank-box">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                        <div>
+                            <div style="font-size: 0.78rem; font-weight: 800; color: #1e3a8a; text-transform: uppercase;">Datos Bancarios LIBERTY WEAR</div>
+                            <div style="font-size: 0.88rem; margin-top: 4px;">
+                                <strong>Alias:</strong> <code id="lwAliasText" style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: 800;">LIBERTY.WEAR.OK</code>
+                                &nbsp;|&nbsp;
+                                <strong>CBU:</strong> <code id="lwCbuText" style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: 800;">0000003100047879159001</code>
+                            </div>
+                        </div>
+                        <button type="button" id="copyAliasBtn" class="btn btn-outline btn-sm">📋 Copiar Alias</button>
+                    </div>
+                </div>
+
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px;">
+                    <h3 style="font-size: 0.92rem; font-weight: 800; margin-bottom: 10px; color: var(--lw-navy);">📎 Informar Nuevo Pago / Comprobante</h3>
+                    <div class="item-row-grid">
+                        <div>
+                            <label class="field-label" for="payAmountInput">Monto Abonado ($)</label>
+                            <input type="number" id="payAmountInput" class="form-control" placeholder="Ej: 150000" min="0" step="0.01">
+                        </div>
+                        <div>
+                            <label class="field-label" for="payMethodSelect">Medio de Pago</label>
+                            <select id="payMethodSelect" class="form-control">
+                                <option value="Transferencia Bancaria">Transferencia Bancaria</option>
+                                <option value="Mercado Pago">Mercado Pago</option>
+                                <option value="Depósito Bancario">Depósito Bancario</option>
+                                <option value="Efectivo">Efectivo</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="field-label" for="payHolderInput">Titular de la Cuenta</label>
+                            <input type="text" id="payHolderInput" class="form-control" placeholder="Nombre del titular">
+                        </div>
+                        <div>
+                            <label class="field-label" for="payDateInput">Fecha de Pago</label>
+                            <input type="date" id="payDateInput" class="form-control">
+                        </div>
+                    </div>
+                    <div style="margin-top: 10px;">
+                        <label class="field-label" for="payFileInput">Comprobante (Imagen JPG/PNG o PDF)</label>
+                        <input type="file" id="payFileInput" class="form-control" accept="image/*,application/pdf">
+                        <div id="payFileNamePreview" style="font-size: 0.76rem; color: #059669; font-weight: 700; margin-top: 4px;"></div>
+                    </div>
+                </div>
+
+                <div id="reportedPaymentsWrap" style="margin-top: 14px; display: none;">
+                    <h4 style="font-size: 0.86rem; font-weight: 800; margin-bottom: 8px;">🧾 Pagos Informados</h4>
+                    <div id="reportedPaymentsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                </div>
+            </section>
+
+            <button type="button" id="confirmAllBtn" class="btn btn-success" style="width: 100%; padding: 14px 20px; font-size: 1rem; font-weight: 800; box-shadow: 0 8px 20px rgba(5, 150, 105, 0.28);">
+                ✅ Confirmar y Enviar a LIBERTY WEAR
+            </button>
+        </main>
+    </div>
+
+    <div id="portalToast" class="toast"></div>
+
+    <script>
+        (function() {
+            const pathParts = window.location.pathname.split('/').filter(Boolean);
+            const token = pathParts[pathParts.length - 1] || '';
+
+            const SIZE_OPTIONS = [
+                '4 (Niños)', '6 (Niños)', '8 (Niños)', '10 (Niños)', '12 (Niños)', '14 (Niños)', '16 (Niños)',
+                'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', 'Especial'
+            ];
+
+            let portalData = null;
+            let currentItems = [];
+            let currentPayments = [];
+            let pendingProofDataUrl = '';
+
+            const loadingEl = document.getElementById('portalLoading');
+            const errorEl = document.getElementById('portalError');
+            const errorMsgEl = document.getElementById('portalErrorMsg');
+            const appEl = document.getElementById('portalApp');
+            const toastEl = document.getElementById('portalToast');
+
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.style.display = 'block';
+                setTimeout(() => { toastEl.style.display = 'none'; }, 3600);
+            }
+
+            function formatMoney(n) {
+                return '$ ' + (Number(n) || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            }
+
+            function escapeHtml(str) {
+                return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+            }
+
+            function getProductOptions() {
+                const snap = (portalData && portalData.datos_snapshot) || {};
+                const budgetItems = Array.isArray(snap.items) ? snap.items : [];
+                if (budgetItems.length > 0) {
+                    return budgetItems.map(i => ({
+                        name: i.description || i.name || 'Prenda',
+                        price: Number(i.unitPrice) || 0
+                    }));
+                }
+                return [{ name: snap.description || 'Indumentaria Personalizada', price: 0 }];
+            }
+
+            function updateTotalsUI() {
+                const snap = (portalData && portalData.datos_snapshot) || {};
+                const baseTotal = Number(snap.totalAmount) || 0;
+                const itemsSum = currentItems.reduce((acc, it) => acc + (Number(it.precio_unitario) || 0), 0);
+                const finalTotal = itemsSum > 0 ? itemsSum : baseTotal;
+                document.getElementById('pTotalUpdated').textContent = formatMoney(finalTotal);
+                document.getElementById('pSuggestedAdvance').textContent = formatMoney(finalTotal * 0.5);
+                document.getElementById('pLoadedQtyCount').textContent = String(currentItems.length);
+            }
+
+            function renderItemsList() {
+                const container = document.getElementById('itemsListContainer');
+                const prodOpts = getProductOptions();
+                container.innerHTML = '';
+
+                if (currentItems.length === 0) {
+                    container.innerHTML = '<div style="text-align:center; padding: 20px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; color:#64748b; font-size:0.86rem;">Tocá <strong>"➕ Agregar Integrante / Prenda"</strong> para empezar a cargar los talles y nombres.</div>';
+                    updateTotalsUI();
+                    return;
+                }
+
+                currentItems.forEach((item, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'item-row-card';
+
+                    const prodSelectHtml = prodOpts.map(p =>
+                        `<option value="${escapeHtml(p.name)}" data-price="${p.price}" ${p.name === item.producto_id ? 'selected' : ''}>${escapeHtml(p.name)}${p.price > 0 ? ' (' + formatMoney(p.price) + ')' : ''}</option>`
+                    ).join('') + `<option value="__CUSTOM__" ${!prodOpts.some(p => p.name === item.producto_id) && item.producto_id ? 'selected' : ''}>Otra prenda</option>`;
+
+                    const sizeSelectHtml = SIZE_OPTIONS.map(s =>
+                        `<option value="${escapeHtml(s)}" ${s === item.talle ? 'selected' : ''}>${escapeHtml(s)}</option>`
+                    ).join('');
+
+                    card.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                            <strong style="font-size:0.82rem; color:#1e3a8a;">#${idx + 1} Integrante / Prenda</strong>
+                            <div style="display:flex; gap:6px;">
+                                <button type="button" class="btn btn-outline btn-sm" data-dup-idx="${idx}">📋 Duplicar</button>
+                                <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fecaca;" data-del-idx="${idx}">✕ Quitar</button>
+                            </div>
+                        </div>
+                        <div class="item-row-grid">
+                            <div>
+                                <label class="field-label">Prenda</label>
+                                <select class="form-control" data-field="producto_id" data-idx="${idx}">${prodSelectHtml}</select>
+                            </div>
+                            <div>
+                                <label class="field-label">Talle</label>
+                                <select class="form-control" data-field="talle" data-idx="${idx}">${sizeSelectHtml}</select>
+                            </div>
+                            <div>
+                                <label class="field-label">Nombre / Apodo Estampa</label>
+                                <input type="text" class="form-control" data-field="nombre_estampa" data-idx="${idx}" value="${escapeHtml(item.nombre_estampa || '')}" placeholder="Ej: GÓMEZ / LEO">
+                            </div>
+                            <div>
+                                <label class="field-label">N.º Dorsal (Opcional)</label>
+                                <input type="text" class="form-control" data-field="numero_dorsal" data-idx="${idx}" value="${escapeHtml(item.numero_dorsal || '')}" placeholder="Ej: 10">
+                            </div>
+                            <div>
+                                <label class="field-label">Notas</label>
+                                <input type="text" class="form-control" data-field="notas" data-idx="${idx}" value="${escapeHtml(item.notas || '')}" placeholder="Ej: Manga larga">
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+
+                updateTotalsUI();
+            }
+
+            function renderPaymentsList() {
+                const wrap = document.getElementById('reportedPaymentsWrap');
+                const list = document.getElementById('reportedPaymentsList');
+                if (!currentPayments || currentPayments.length === 0) {
+                    wrap.style.display = 'none';
+                    return;
+                }
+                wrap.style.display = 'block';
+                list.innerHTML = currentPayments.map(p => {
+                    const color = p.estado_verificacion === 'Aprobado' ? '#059669' : (p.estado_verificacion === 'Rechazado' ? '#dc2626' : '#b45309');
+                    return `
+                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.84rem;">
+                            <div>
+                                <strong>${formatMoney(p.monto)}</strong> — ${escapeHtml(p.medio_pago || 'Transferencia')}
+                                <div style="font-size:0.75rem; color:#64748b;">Titular: ${escapeHtml(p.titular_cuenta || '-')} · Fecha: ${escapeHtml(p.fecha_pago || '-')}</div>
+                            </div>
+                            <span style="font-weight:800; color:${color};">${escapeHtml(p.estado_verificacion || 'Pendiente de revisión')}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            async function savePortalData(confirmFinal) {
+                const amountVal = parseFloat(document.getElementById('payAmountInput').value || '0') || 0;
+                const newPayment = amountVal > 0 ? {
+                    monto: amountVal,
+                    medio_pago: document.getElementById('payMethodSelect').value,
+                    titular_cuenta: document.getElementById('payHolderInput').value.trim(),
+                    fecha_pago: document.getElementById('payDateInput').value,
+                    comprobante_url: pendingProofDataUrl
+                } : null;
+
+                const btn = confirmFinal ? document.getElementById('confirmAllBtn') : document.getElementById('saveProgressBtn');
+                const prevText = btn.textContent;
+                btn.disabled = true;
+                btn.textContent = '⏳ Guardando...';
+
+                try {
+                    const res = await fetch(`/api/portal/${encodeURIComponent(token)}/save`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            items: currentItems,
+                            newPayment,
+                            confirmFinal
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) {
+                        showToast('⚠️ ' + (data.error || 'No se pudo guardar'));
+                        return;
+                    }
+
+                    currentPayments = data.pagos || currentPayments;
+                    if (newPayment) {
+                        document.getElementById('payAmountInput').value = '';
+                        document.getElementById('payHolderInput').value = '';
+                        document.getElementById('payFileInput').value = '';
+                        document.getElementById('payFileNamePreview').textContent = '';
+                        pendingProofDataUrl = '';
+                    }
+                    document.getElementById('portalStatusBadge').textContent = confirmFinal ? '✅ Completado por cliente' : '🟡 En carga parcial';
+                    renderPaymentsList();
+                    showToast(confirmFinal ? '✅ ¡Listado y datos enviados a LIBERTY WEAR!' : '💾 Avance guardado correctamente');
+                } catch (e) {
+                    showToast('⚠️ Error de conexión al guardar');
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = prevText;
+                }
+            }
+
+            document.getElementById('toggleSizeChartBtn').addEventListener('click', () => {
+                const box = document.getElementById('sizeChartBox');
+                box.style.display = box.style.display === 'block' ? 'none' : 'block';
+            });
+
+            document.getElementById('copyAliasBtn').addEventListener('click', () => {
+                const alias = document.getElementById('lwAliasText').textContent;
+                if (navigator.clipboard) navigator.clipboard.writeText(alias);
+                showToast('📋 Alias copiado: ' + alias);
+            });
+
+            document.getElementById('addItemRowBtn').addEventListener('click', () => {
+                const firstProd = getProductOptions()[0];
+                currentItems.push({
+                    producto_id: firstProd.name,
+                    talle: 'M',
+                    nombre_estampa: '',
+                    numero_dorsal: '',
+                    notas: '',
+                    precio_unitario: firstProd.price
+                });
+                renderItemsList();
+            });
+
+            document.getElementById('itemsListContainer').addEventListener('click', (e) => {
+                const dupBtn = e.target.closest('[data-dup-idx]');
+                const delBtn = e.target.closest('[data-del-idx]');
+                if (dupBtn) {
+                    const idx = Number(dupBtn.getAttribute('data-dup-idx'));
+                    if (currentItems[idx]) {
+                        currentItems.splice(idx + 1, 0, { ...currentItems[idx] });
+                        renderItemsList();
+                    }
+                } else if (delBtn) {
+                    const idx = Number(delBtn.getAttribute('data-del-idx'));
+                    currentItems.splice(idx, 1);
+                    renderItemsList();
+                }
+            });
+
+            document.getElementById('itemsListContainer').addEventListener('input', (e) => {
+                const idx = e.target.getAttribute('data-idx');
+                const field = e.target.getAttribute('data-field');
+                if (idx === null || !field || !currentItems[idx]) return;
+                currentItems[idx][field] = e.target.value;
+                if (field === 'producto_id') {
+                    const opt = e.target.selectedOptions[0];
+                    currentItems[idx].precio_unitario = Number(opt ? opt.getAttribute('data-price') : 0) || 0;
+                    updateTotalsUI();
+                }
+            });
+
+            document.getElementById('payFileInput').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) { pendingProofDataUrl = ''; return; }
+                const reader = new FileReader();
+                reader.onload = () => {
+                    pendingProofDataUrl = String(reader.result || '');
+                    document.getElementById('payFileNamePreview').textContent = '✅ Archivo adjunto: ' + file.name;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            document.getElementById('saveProgressBtn').addEventListener('click', () => savePortalData(false));
+            document.getElementById('confirmAllBtn').addEventListener('click', () => savePortalData(true));
+
+            async function initPortal() {
+                document.getElementById('payDateInput').value = new Date().toISOString().split('T')[0];
+                try {
+                    const res = await fetch(`/api/portal/${encodeURIComponent(token)}`, { cache: 'no-store' });
+                    const data = await res.json();
+                    loadingEl.style.display = 'none';
+                    if (!res.ok || !data.ok) {
+                        errorMsgEl.textContent = (data && data.error) || 'Enlace inválido o desactivado.';
+                        errorEl.style.display = 'block';
+                        return;
+                    }
+                    portalData = data.portal;
+                    const snap = portalData.datos_snapshot || {};
+                    document.getElementById('pClientName').textContent = snap.clientName || '-';
+                    document.getElementById('pOrderNum').textContent = snap.orderNumber || 'Pendiente';
+                    document.getElementById('pBudgetNum').textContent = snap.budgetNumber || '-';
+                    document.getElementById('pLine').textContent = snap.line || 'General';
+                    document.getElementById('portalStatusBadge').textContent = portalData.estado_carga_cliente || 'Pendiente';
+
+                    const summaryEl = document.getElementById('pBudgetItemsSummary');
+                    const snapItems = Array.isArray(snap.items) ? snap.items : [];
+                    if (snapItems.length > 0) {
+                        summaryEl.innerHTML = snapItems.map(i =>
+                            `<div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; display:flex; justify-content:space-between; gap:8px;">
+                                <strong>${escapeHtml(i.description || 'Prenda')}</strong>
+                                <span>Cant. ref: <strong>${i.quantity || 1}</strong>${i.unitPrice ? ' · ' + formatMoney(i.unitPrice) + ' c/u' : ''}</span>
+                            </div>`
+                        ).join('');
+                    } else {
+                        summaryEl.innerHTML = `<div style="color:#475569;">${escapeHtml(snap.description || 'Indumentaria personalizada Liberty Wear')}</div>`;
+                    }
+
+                    currentItems = Array.isArray(data.items) ? data.items : [];
+                    currentPayments = Array.isArray(data.pagos) ? data.pagos : [];
+                    renderItemsList();
+                    renderPaymentsList();
+                    appEl.style.display = 'block';
+                } catch (e) {
+                    loadingEl.style.display = 'none';
+                    errorEl.style.display = 'block';
+                }
+            }
+            initPortal();
+        })();
+    </script>
+</body>
+</html>
