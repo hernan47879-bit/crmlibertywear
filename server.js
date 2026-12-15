@@ -96,6 +96,7 @@ async function initDatabase() {
     `);
     await pool.query(`ALTER TABLE portal_pedidos ADD COLUMN IF NOT EXISTS edicion_habilitada BOOLEAN NOT NULL DEFAULT FALSE;`);
     await pool.query(`ALTER TABLE portal_pedidos ADD COLUMN IF NOT EXISTS edicion_item_id TEXT DEFAULT '';`);
+    await pool.query(`ALTER TABLE portal_pedidos ADD COLUMN IF NOT EXISTS confirmado_at TIMESTAMPTZ;`);
     await pool.query(`
       CREATE TABLE IF NOT EXISTS portal_edit_requests (
         id TEXT PRIMARY KEY,
@@ -845,6 +846,9 @@ app.post('/api/portal/:token/request-edit', async (req, res) => {
       const pRes = await pool.query('SELECT * FROM portal_pedidos WHERE token_publico = $1', [token]);
       if (pRes.rows.length === 0) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
       const portalRow = pRes.rows[0];
+      if (portalRow.confirmado_at && (Date.now() - new Date(portalRow.confirmado_at).getTime()) > 48 * 3600 * 1000) {
+        return res.status(403).json({ ok: false, error: 'El plazo de 48 horas para solicitar modificaciones ha vencido.' });
+      }
       await pool.query(
         'INSERT INTO portal_edit_requests (id, pedido_id, item_id, item_label, mensaje, estado) VALUES ($1, $2, $3, $4, $5, $6)',
         [reqId, portalRow.pedido_id, itemId, itemLabel, mensaje, 'Pendiente']
@@ -861,6 +865,9 @@ app.post('/api/portal/:token/request-edit', async (req, res) => {
       const { raw, portal } = getLocalPortalStore();
       const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
       if (!portalRow) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
+      if (portalRow.confirmado_at && (Date.now() - new Date(portalRow.confirmado_at).getTime()) > 48 * 3600 * 1000) {
+        return res.status(403).json({ ok: false, error: 'El plazo de 48 horas para solicitar modificaciones ha vencido.' });
+      }
       if (!Array.isArray(portal.editRequests)) portal.editRequests = [];
       portal.editRequests.unshift({ id: reqId, pedido_id: portalRow.pedido_id, item_id: itemId, item_label: itemLabel, mensaje, estado: 'Pendiente', created_at: new Date().toISOString() });
       writeLocalFallback(raw);
@@ -882,6 +889,9 @@ app.post('/api/portal/:token/save', async (req, res) => {
       const pRes = await pool.query('SELECT * FROM portal_pedidos WHERE token_publico = $1', [token]);
       if (pRes.rows.length === 0) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
       const portalRow = pRes.rows[0];
+      if (portalRow.confirmado_at && (Date.now() - new Date(portalRow.confirmado_at).getTime()) > 48 * 3600 * 1000) {
+        return res.status(403).json({ ok: false, error: 'El plazo de 48 horas para solicitar modificaciones ha vencido.' });
+      }
       if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Portal desactivado.' });
 
       const client = await pool.connect();
@@ -975,10 +985,18 @@ app.post('/api/portal/:token/save', async (req, res) => {
             [payId, portalRow.pedido_id, Number(newPayment.monto) || 0, newPayment.medio_pago || '', newPayment.titular_cuenta || '', newPayment.fecha_pago || '', newPayment.comprobante_url || '']
           );
         }
-        await client.query(
-          `UPDATE portal_pedidos SET estado_carga_cliente = $2, edicion_habilitada = FALSE, edicion_item_id = '', updated_at = NOW() WHERE pedido_id = $1`,
-          [portalRow.pedido_id, nextStatus]
+        const updPortalRes = await client.query(
+          `UPDATE portal_pedidos
+           SET estado_carga_cliente = $2,
+               edicion_habilitada = FALSE,
+               edicion_item_id = '',
+               confirmado_at = CASE WHEN $3 THEN COALESCE(confirmado_at, NOW()) ELSE confirmado_at END,
+               updated_at = NOW()
+           WHERE pedido_id = $1
+           RETURNING confirmado_at`,
+          [portalRow.pedido_id, nextStatus, Boolean(confirmFinal)]
         );
+        const savedConfirmadoAt = updPortalRes.rows[0] ? updPortalRes.rows[0].confirmado_at : portalRow.confirmado_at;
         await client.query('COMMIT');
       } catch (e) {
         await client.query('ROLLBACK');
@@ -989,6 +1007,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
 
       const iRes = await pool.query('SELECT * FROM pedido_items_detalle WHERE pedido_id = $1 ORDER BY created_at ASC', [portalRow.pedido_id]);
       const gRes = await pool.query('SELECT * FROM pedido_pagos_cliente WHERE pedido_id = $1 ORDER BY created_at DESC', [portalRow.pedido_id]);
+      const pAfter = await pool.query('SELECT confirmado_at FROM portal_pedidos WHERE pedido_id = $1', [portalRow.pedido_id]);
       const snap = portalRow.datos_snapshot || {};
       if (confirmFinal || (newPayment && Number(newPayment.monto) > 0)) {
         const clientLabel = snap.clientName || 'Cliente';
@@ -998,7 +1017,14 @@ app.post('/api/portal/:token/save', async (req, res) => {
           : `${clientLabel} informó un pago de $ ${Number(newPayment.monto).toLocaleString('es-AR')}.`;
         await pushPortalActivityNotification(notifTitle, notifMsg, 'ordersControlSection');
       }
-      return res.json({ ok: true, estado_carga_cliente: nextStatus, edicion_habilitada: false, items: iRes.rows, pagos: gRes.rows });
+      return res.json({
+        ok: true,
+        estado_carga_cliente: nextStatus,
+        edicion_habilitada: false,
+        confirmado_at: pAfter.rows[0] ? pAfter.rows[0].confirmado_at : null,
+        items: iRes.rows,
+        pagos: gRes.rows
+      });
     } else {
       const { raw, portal } = getLocalPortalStore();
       const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
@@ -1084,12 +1110,16 @@ app.post('/api/portal/:token/save', async (req, res) => {
       }
       portalRow.estado_carga_cliente = nextStatus;
       portalRow.edicion_habilitada = false;
+      if (confirmFinal && !portalRow.confirmado_at) {
+        portalRow.confirmado_at = new Date().toISOString();
+      }
       portalRow.updated_at = new Date().toISOString();
       writeLocalFallback(raw);
       return res.json({
         ok: true,
         estado_carga_cliente: nextStatus,
         edicion_habilitada: false,
+        confirmado_at: portalRow.confirmado_at || null,
         items: portal.items.filter(i => i.pedido_id === portalRow.pedido_id),
         pagos: portal.pagos.filter(pg => pg.pedido_id === portalRow.pedido_id)
       });
