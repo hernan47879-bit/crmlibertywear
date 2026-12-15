@@ -95,15 +95,20 @@ async function initDatabase() {
       );
     `);
     await pool.query(`ALTER TABLE portal_pedidos ADD COLUMN IF NOT EXISTS edicion_habilitada BOOLEAN NOT NULL DEFAULT FALSE;`);
+    await pool.query(`ALTER TABLE portal_pedidos ADD COLUMN IF NOT EXISTS edicion_item_id TEXT DEFAULT '';`);
     await pool.query(`
       CREATE TABLE IF NOT EXISTS portal_edit_requests (
         id TEXT PRIMARY KEY,
         pedido_id TEXT NOT NULL,
+        item_id TEXT DEFAULT '',
+        item_label TEXT DEFAULT '',
         mensaje TEXT NOT NULL,
         estado TEXT NOT NULL DEFAULT 'Pendiente',
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `);
+    await pool.query(`ALTER TABLE portal_edit_requests ADD COLUMN IF NOT EXISTS item_id TEXT DEFAULT '';`);
+    await pool.query(`ALTER TABLE portal_edit_requests ADD COLUMN IF NOT EXISTS item_label TEXT DEFAULT '';`);
     console.log('✅ Tablas PostgreSQL verificadas y listas (store + portal autogestión).');
   } catch (err) {
     console.error('❌ Error al inicializar la tabla en PostgreSQL:', err.message);
@@ -734,18 +739,30 @@ app.post('/api/portal/admin/pedido/:pedidoId/edit-request/:reqId', async (req, r
       return res.status(400).json({ ok: false, error: 'Acción inválida' });
     }
     if (pool) {
-      await pool.query('UPDATE portal_edit_requests SET estado = $2 WHERE id = $1 AND pedido_id = $3', [reqId, accion, pedidoId]);
+      const updReq = await pool.query(
+        'UPDATE portal_edit_requests SET estado = $2 WHERE id = $1 AND pedido_id = $3 RETURNING item_id',
+        [reqId, accion, pedidoId]
+      );
       if (accion === 'Aprobada') {
-        await pool.query('UPDATE portal_pedidos SET edicion_habilitada = TRUE, updated_at = NOW() WHERE pedido_id = $1', [pedidoId]);
+        const targetItemId = (updReq.rows[0] && updReq.rows[0].item_id) ? String(updReq.rows[0].item_id) : '';
+        await pool.query(
+          'UPDATE portal_pedidos SET edicion_habilitada = TRUE, edicion_item_id = $2, updated_at = NOW() WHERE pedido_id = $1',
+          [pedidoId, targetItemId]
+        );
       }
       return res.json({ ok: true });
     } else {
       const { raw, portal } = getLocalPortalStore();
       if (!Array.isArray(portal.editRequests)) portal.editRequests = [];
       const rIdx = portal.editRequests.findIndex(r => r.id === reqId && r.pedido_id === pedidoId);
-      if (rIdx !== -1) portal.editRequests[rIdx].estado = accion;
+      let targetItemId = '';
+      if (rIdx !== -1) {
+        portal.editRequests[rIdx].estado = accion;
+        targetItemId = String(portal.editRequests[rIdx].item_id || '');
+      }
       if (accion === 'Aprobada' && portal.pedidos[pedidoId]) {
         portal.pedidos[pedidoId].edicion_habilitada = true;
+        portal.pedidos[pedidoId].edicion_item_id = targetItemId;
       }
       writeLocalFallback(raw);
       return res.json({ ok: true });
@@ -792,6 +809,9 @@ app.post('/api/portal/:token/request-edit', async (req, res) => {
   try {
     const token = String(req.params.token || '').trim();
     const mensaje = String((req.body && req.body.mensaje) || '').trim();
+    const itemId = String((req.body && req.body.itemId) || '').trim();
+    const itemLabel = String((req.body && req.body.itemLabel) || '').trim();
+    if (!itemId) return res.status(400).json({ ok: false, error: 'Seleccioná qué prenda querés modificar.' });
     if (!mensaje) return res.status(400).json({ ok: false, error: 'Indicá el motivo o qué talle necesitás modificar.' });
 
     const reqId = 'edr_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
@@ -800,13 +820,13 @@ app.post('/api/portal/:token/request-edit', async (req, res) => {
       if (pRes.rows.length === 0) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
       const portalRow = pRes.rows[0];
       await pool.query(
-        'INSERT INTO portal_edit_requests (id, pedido_id, mensaje, estado) VALUES ($1, $2, $3, $4)',
-        [reqId, portalRow.pedido_id, mensaje, 'Pendiente']
+        'INSERT INTO portal_edit_requests (id, pedido_id, item_id, item_label, mensaje, estado) VALUES ($1, $2, $3, $4, $5, $6)',
+        [reqId, portalRow.pedido_id, itemId, itemLabel, mensaje, 'Pendiente']
       );
       const snap = portalRow.datos_snapshot || {};
       await pushPortalActivityNotification(
-        '📝 Solicitud de Edición de Talles',
-        `${snap.clientName || 'Cliente'} (Pedido #${snap.orderNumber || 'S/N'}): "${mensaje}"`,
+        '📝 Solicitud de Edición de Prenda',
+        `${snap.clientName || 'Cliente'} (Pedido #${snap.orderNumber || 'S/N'}) — ${itemLabel || 'Prenda'}: "${mensaje}"`,
         'portalAdminSection'
       );
       const eRes = await pool.query('SELECT * FROM portal_edit_requests WHERE pedido_id = $1 ORDER BY created_at DESC', [portalRow.pedido_id]);
@@ -816,7 +836,7 @@ app.post('/api/portal/:token/request-edit', async (req, res) => {
       const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
       if (!portalRow) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
       if (!Array.isArray(portal.editRequests)) portal.editRequests = [];
-      portal.editRequests.unshift({ id: reqId, pedido_id: portalRow.pedido_id, mensaje, estado: 'Pendiente', created_at: new Date().toISOString() });
+      portal.editRequests.unshift({ id: reqId, pedido_id: portalRow.pedido_id, item_id: itemId, item_label: itemLabel, mensaje, estado: 'Pendiente', created_at: new Date().toISOString() });
       writeLocalFallback(raw);
       return res.json({ ok: true, editRequests: portal.editRequests.filter(er => er.pedido_id === portalRow.pedido_id) });
     }
@@ -874,15 +894,37 @@ app.post('/api/portal/:token/save', async (req, res) => {
           }
 
           if (portalRow.edicion_habilitada) {
-            // Edición aprobada por el administrador: actualizar planilla y volver a bloquear al guardar
-            await client.query('DELETE FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id]);
-            for (const it of items) {
-              const itemId = it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
-              await client.query(
-                `INSERT INTO pedido_items_detalle (id, pedido_id, producto_id, talle, nombre_estampa, numero_dorsal, notas, precio_unitario)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-                [itemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '', 0]
-              );
+            const targetItemId = String(portalRow.edicion_item_id || '').trim();
+            if (targetItemId) {
+              // Solo actualizar esa única prenda autorizada + insertar ítems nuevos si hay
+              const existingIdsRes = await client.query('SELECT id FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id]);
+              const existingIds = new Set(existingIdsRes.rows.map(r => String(r.id)));
+              for (const it of items) {
+                if (it.id && String(it.id) === targetItemId) {
+                  await client.query(
+                    `UPDATE pedido_items_detalle SET producto_id = $3, talle = $4, nombre_estampa = $5, numero_dorsal = $6, notas = $7
+                     WHERE id = $1 AND pedido_id = $2`,
+                    [targetItemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '']
+                  );
+                } else if (!it._locked && (!it.id || !existingIds.has(String(it.id)))) {
+                  const itemId = 'itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
+                  await client.query(
+                    `INSERT INTO pedido_items_detalle (id, pedido_id, producto_id, talle, nombre_estampa, numero_dorsal, notas, precio_unitario)
+                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                    [itemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '', 0]
+                  );
+                }
+              }
+            } else {
+              await client.query('DELETE FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id]);
+              for (const it of items) {
+                const itemId = it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
+                await client.query(
+                  `INSERT INTO pedido_items_detalle (id, pedido_id, producto_id, talle, nombre_estampa, numero_dorsal, notas, precio_unitario)
+                   VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                  [itemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '', 0]
+                );
+              }
             }
           } else {
             // Sin permiso de edición: solo insertar ítems NUEVOS; lo ya grabado queda fijo
@@ -908,7 +950,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
           );
         }
         await client.query(
-          `UPDATE portal_pedidos SET estado_carga_cliente = $2, edicion_habilitada = FALSE, updated_at = NOW() WHERE pedido_id = $1`,
+          `UPDATE portal_pedidos SET estado_carga_cliente = $2, edicion_habilitada = FALSE, edicion_item_id = '', updated_at = NOW() WHERE pedido_id = $1`,
           [portalRow.pedido_id, nextStatus]
         );
         await client.query('COMMIT');
@@ -939,19 +981,51 @@ app.post('/api/portal/:token/save', async (req, res) => {
 
       if (Array.isArray(items)) {
         if (portalRow.edicion_habilitada) {
-          portal.items = portal.items.filter(i => i.pedido_id !== portalRow.pedido_id);
-          items.forEach(it => {
-            portal.items.push({
-              id: it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
-              pedido_id: portalRow.pedido_id,
-              producto_id: it.producto_id || '',
-              talle: it.talle || '',
-              nombre_estampa: it.nombre_estampa || '',
-              numero_dorsal: it.numero_dorsal || '',
-              notas: it.notas || '',
-              precio_unitario: 0
+          const targetItemId = String(portalRow.edicion_item_id || '').trim();
+          if (targetItemId) {
+            const existingIds = new Set(portal.items.filter(i => i.pedido_id === portalRow.pedido_id).map(i => String(i.id)));
+            items.forEach(it => {
+              if (it.id && String(it.id) === targetItemId) {
+                const idx = portal.items.findIndex(x => x.id === targetItemId && x.pedido_id === portalRow.pedido_id);
+                if (idx !== -1) {
+                  portal.items[idx] = {
+                    ...portal.items[idx],
+                    producto_id: it.producto_id || '',
+                    talle: it.talle || '',
+                    nombre_estampa: it.nombre_estampa || '',
+                    numero_dorsal: it.numero_dorsal || '',
+                    notas: it.notas || ''
+                  };
+                }
+              } else if (!it._locked && (!it.id || !existingIds.has(String(it.id)))) {
+                portal.items.push({
+                  id: 'itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7),
+                  pedido_id: portalRow.pedido_id,
+                  producto_id: it.producto_id || '',
+                  talle: it.talle || '',
+                  nombre_estampa: it.nombre_estampa || '',
+                  numero_dorsal: it.numero_dorsal || '',
+                  notas: it.notas || '',
+                  precio_unitario: 0
+                });
+              }
             });
-          });
+          } else {
+            portal.items = portal.items.filter(i => i.pedido_id !== portalRow.pedido_id);
+            items.forEach(it => {
+              portal.items.push({
+                id: it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
+                pedido_id: portalRow.pedido_id,
+                producto_id: it.producto_id || '',
+                talle: it.talle || '',
+                nombre_estampa: it.nombre_estampa || '',
+                numero_dorsal: it.numero_dorsal || '',
+                notas: it.notas || '',
+                precio_unitario: 0
+              });
+            });
+          }
+          portalRow.edicion_item_id = '';
         } else {
           const existingIds = new Set(portal.items.filter(i => i.pedido_id === portalRow.pedido_id).map(i => String(i.id)));
           items.forEach(it => {

@@ -60,7 +60,7 @@
             width: 248px;
             background: linear-gradient(180deg, #0b0f19 0%, #161b33 55%, #1e1b4b 100%);
             color: #ffffff;
-            padding: 22px 16px;
+            padding: 20px 14px 16px 16px;
             flex-shrink: 0;
             display: flex;
             flex-direction: column;
@@ -68,9 +68,19 @@
             position: sticky;
             top: 0;
             height: 100vh;
+            overflow: hidden;
             z-index: 1000;
             box-shadow: 8px 0 30px rgba(15, 23, 42, 0.25);
             border-right: 1px solid rgba(165, 180, 252, 0.14);
+        }
+
+        .sidebar > div:first-child {
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            padding-right: 4px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
         }
 
         .sidebar-brand-box {
@@ -234,7 +244,9 @@
         }
 
         .sidebar-footer {
-            padding-top: 14px;
+            flex-shrink: 0;
+            padding-top: 12px;
+            margin-top: 8px;
             border-top: 1px solid rgba(255,255,255,0.1);
         }
 
@@ -3779,10 +3791,10 @@
                         </div>
 
                         <div class="form-group" style="margin-bottom: 0; grid-column: 1 / -1; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 12px 14px;">
-                            <label for="uMasterPassword" class="form-label" style="color: #92400e; font-weight: 800;">🛡️ Contraseña Maestra de Autorización (Solo 1 Administrador) *</label>
+                            <label for="uMasterPassword" class="form-label" style="color: #92400e; font-weight: 800;">🛡️ CLAVE de Autorización (Solo 1 Administrador) *</label>
                             <div class="password-input-wrapper">
-                                <input type="password" id="uMasterPassword" class="form-control" placeholder="Ingresá la Contraseña Maestra para autorizar crear o modificar el usuario..." style="padding-right: 40px; background: #ffffff; border-color: #f59e0b; font-weight: 700;" autocomplete="off" required>
-                                <button type="button" class="password-toggle-btn" onclick="window.toggleInputPassword('uMasterPassword', this)" title="Mostrar u ocultar Contraseña Maestra">👁️</button>
+                                <input type="password" id="uMasterPassword" class="form-control" placeholder="Ingresá la CLAVE para autorizar crear o modificar el usuario..." style="padding-right: 40px; background: #ffffff; border-color: #f59e0b; font-weight: 700;" autocomplete="off" required>
+                                <button type="button" class="password-toggle-btn" onclick="window.toggleInputPassword('uMasterPassword', this)" title="Mostrar u ocultar CLAVE">👁️</button>
                             </div>
                             <small style="font-size: 0.76rem; color: #b45309; display: block; margin-top: 4px;">
                                 🔒 Requerida para crear o modificar cualquier usuario. Alojada de forma privada en las Variables de Railway (<code>MASTER_PASSWORD</code>).
@@ -3792,7 +3804,7 @@
 
                     <div style="margin-top: 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
                         <button type="button" id="toggleChangeMasterPwdBoxBtn" class="btn btn-secondary" style="width: auto; font-size: 0.8rem; padding: 8px 14px; background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;">
-                            🔑 Cambiar Contraseña Maestra
+                            🔑 Cambiar CLAVE
                         </button>
                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                             <button type="button" id="uCancelEditBtn" class="btn btn-secondary" style="width: auto; display: none;">
@@ -3808,23 +3820,23 @@
                 <!-- PANEL DESPLEGABLE PARA CAMBIAR LA CONTRASEÑA MAESTRA -->
                 <div id="changeMasterPwdBox" style="display: none; margin-top: 16px; padding-top: 16px; border-top: 1.5px dashed #cbd5e1;">
                     <div style="background: #ffffff; border: 1.5px solid #fcd34d; border-radius: 10px; padding: 16px;">
-                        <h4 style="font-size: 0.92rem; font-weight: 800; color: #92400e; margin: 0 0 6px 0;">🔑 Actualizar Contraseña Maestra</h4>
+                        <h4 style="font-size: 0.92rem; font-weight: 800; color: #92400e; margin: 0 0 6px 0;">🔑 Actualizar CLAVE</h4>
                         <p style="font-size: 0.79rem; color: #64748b; margin: 0 0 12px 0;">
-                            Si alojás la variable <code>MASTER_PASSWORD</code> en la pestaña <strong>Variables</strong> de Railway, esa tendrá prioridad absoluta. Si no la definiste allí, podés actualizarla desde acá ingresando la Contraseña Maestra actual.
+                            Si alojás la variable <code>MASTER_PASSWORD</code> en la pestaña <strong>Variables</strong> de Railway, esa tendrá prioridad absoluta. Si no la definiste allí, podés actualizarla desde acá ingresando la CLAVE actual.
                         </p>
                         <div class="form-row">
                             <div class="form-group">
-                                <label for="currentMasterPwdInput" class="form-label" style="font-size: 0.8rem;">Contraseña Maestra Actual *</label>
-                                <input type="password" id="currentMasterPwdInput" class="form-control" placeholder="Contraseña Maestra actual...">
+                                <label for="currentMasterPwdInput" class="form-label" style="font-size: 0.8rem;">CLAVE Actual *</label>
+                                <input type="password" id="currentMasterPwdInput" class="form-control" placeholder="CLAVE actual...">
                             </div>
                             <div class="form-group">
-                                <label for="newMasterPwdInput" class="form-label" style="font-size: 0.8rem;">Nueva Contraseña Maestra *</label>
-                                <input type="password" id="newMasterPwdInput" class="form-control" placeholder="Nueva Contraseña Maestra...">
+                                <label for="newMasterPwdInput" class="form-label" style="font-size: 0.8rem;">Nueva CLAVE *</label>
+                                <input type="password" id="newMasterPwdInput" class="form-control" placeholder="Nueva CLAVE...">
                             </div>
                         </div>
                         <div style="margin-top: 10px; display: flex; justify-content: flex-end; gap: 8px;">
                             <button type="button" id="saveNewMasterPwdBtn" class="btn btn-primary" style="width: auto; padding: 8px 16px; font-size: 0.82rem; background-color: #d97706;">
-                                💾 Actualizar Contraseña Maestra
+                                💾 Actualizar CLAVE
                             </button>
                         </div>
                     </div>
@@ -4167,13 +4179,13 @@
                     </div>
 
                     <div class="form-group" style="margin-bottom: 16px; background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 8px; padding: 10px 12px;">
-                        <label for="regMasterPasswordInput" class="form-label" style="color: #92400e; font-weight: 800; font-size: 0.82rem;">🛡️ Contraseña Maestra de Autorización *</label>
+                        <label for="regMasterPasswordInput" class="form-label" style="color: #92400e; font-weight: 800; font-size: 0.82rem;">🛡️ CLAVE de Autorización *</label>
                         <div class="password-input-wrapper">
-                            <input type="password" id="regMasterPasswordInput" class="form-control" placeholder="Ingresá la Contraseña Maestra para autorizar el alta..." style="padding-right: 40px; background: #ffffff; border-color: #f59e0b; font-weight: 700;" autocomplete="off" required>
-                            <button type="button" class="password-toggle-btn" onclick="window.toggleInputPassword('regMasterPasswordInput', this)" title="Mostrar u ocultar Contraseña Maestra">👁️</button>
+                            <input type="password" id="regMasterPasswordInput" class="form-control" placeholder="Ingresá la CLAVE para autorizar el alta..." style="padding-right: 40px; background: #ffffff; border-color: #f59e0b; font-weight: 700;" autocomplete="off" required>
+                            <button type="button" class="password-toggle-btn" onclick="window.toggleInputPassword('regMasterPasswordInput', this)" title="Mostrar u ocultar CLAVE">👁️</button>
                         </div>
                         <small style="font-size: 0.72rem; color: #b45309; display: block; margin-top: 3px;">
-                            🔒 Solo la persona que posee la Contraseña Maestra puede autorizar la creación de usuarios.
+                            🔒 Solo la persona que posee la CLAVE puede autorizar la creación de usuarios.
                         </small>
                     </div>
 
@@ -4704,6 +4716,31 @@
                     <div id="ptHistoryEmpty" style="display: none; text-align: center; padding: 24px; color: #64748b; font-size: 0.86rem;">
                         Todavía no hay ingresos o movimientos registrados para este producto. Usá el formulario de arriba para sumar stock con su lote y remito/FC.
                     </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMACIÓN DE ELIMINACIÓN CON CLAVE -->
+    <div id="claveConfirmModal" class="modal-overlay no-print" style="display: none; z-index: 9900;">
+        <div class="modal-card" style="max-width: 440px; width: 94%; background: #ffffff; color: #0f172a; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.45); overflow: hidden; border: 1px solid #cbd5e1;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #7f1d1d 0%, #dc2626 100%); color: #ffffff; display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 20px; gap: 12px;">
+                <div>
+                    <h3 style="margin: 0; color: #ffffff; font-size: 1.05rem;">🔐 Confirmar Eliminación con CLAVE</h3>
+                    <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: #fecaca;">Esta acción eliminará el registro de forma permanente.</p>
+                </div>
+                <button type="button" id="claveModalCloseXBtn" style="background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.38); color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-size: 1.2rem; font-weight: 800; line-height: 1; cursor: pointer;">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 20px; background: #ffffff; color: #0f172a;">
+                <p id="claveConfirmTargetText" style="margin: 0 0 12px 0; font-size: 0.9rem; font-weight: 700; color: #0f172a;"></p>
+                <div class="form-group" style="margin-bottom: 12px;">
+                    <label for="claveConfirmInput" class="form-label" style="font-weight: 800; color: #991b1b;">Ingresá la CLAVE para confirmar *</label>
+                    <input type="password" id="claveConfirmInput" class="form-control" placeholder="Escribí la CLAVE..." autocomplete="off">
+                </div>
+                <div id="claveConfirmError" style="display: none; color: #dc2626; font-size: 0.82rem; font-weight: 700; margin-bottom: 10px;"></div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" id="claveModalCancelBtn" class="btn-secondary" style="width: auto; padding: 9px 16px;">Cancelar</button>
+                    <button type="button" id="claveModalConfirmBtn" class="btn-submit" style="width: auto; padding: 9px 18px; background: #dc2626; font-weight: 800;">🗑️ Confirmar Eliminación</button>
                 </div>
             </div>
         </div>
@@ -6787,7 +6824,7 @@
                 if (target) loadBudgetIntoEditor(target);
             });
 
-            budgetHistoryTableBody.addEventListener('click', (e) => {
+            budgetHistoryTableBody.addEventListener('click', async (e) => {
                 const loadBtn = e.target.closest('[data-b-load-id]');
                 const orderBtn = e.target.closest('[data-b-order-id]');
                 const deleteBtn = e.target.closest('[data-b-delete-id]');
@@ -6832,7 +6869,7 @@
                     const presupuestos = getPresupuestos();
                     const idx = presupuestos.findIndex(p => p.id === deleteId);
                     if (idx !== -1) {
-                        const isConfirmed = confirm(`¿Seguro que querés eliminar el presupuesto N.º ${presupuestos[idx].numeroPresupuesto}?`);
+                        const isConfirmed = await confirmDeleteWithClave(`Presupuesto N.º ${presupuestos[idx].numeroPresupuesto}`);
                         if (!isConfirmed) return;
 
                         presupuestos.splice(idx, 1);
@@ -8536,7 +8573,7 @@
                 showCrmAlert('Formulario limpiado.', 'success');
             });
 
-            crmTableBody.addEventListener('click', (event) => {
+            crmTableBody.addEventListener('click', async (event) => {
                 const tratativasBtn = event.target.closest('[data-crm-tratativas-id]');
                 const viewBtn = event.target.closest('[data-crm-view-id]');
                 const advanceBtn = event.target.closest('.btn-advance');
@@ -8576,7 +8613,7 @@
 
                     if (leadIndex !== -1) {
                         const targetLead = leads[leadIndex];
-                        const isConfirmed = confirm(`¿Seguro que querés eliminar el registro CRM de "${targetLead.clientName}"?`);
+                        const isConfirmed = await confirmDeleteWithClave(`Registro CRM de "${targetLead.clientName}"`);
                         if (!isConfirmed) return;
 
                         if (editingLeadIdInput.value === targetLead.id) {
@@ -10944,9 +10981,28 @@
                 }
             }
 
+            const DELETED_ORDERS_REFS_KEY = 'liberty_wear_deleted_orders_refs';
+            function getDeletedOrderRefs() {
+                try {
+                    const raw = localStorage.getItem(DELETED_ORDERS_REFS_KEY);
+                    const arr = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(arr) ? arr : [];
+                } catch (e) { return []; }
+            }
+            function addDeletedOrderRef(order) {
+                if (!order) return;
+                const refs = new Set(getDeletedOrderRefs());
+                if (order.id) refs.add('id:' + order.id);
+                if (order.budgetId) refs.add('budget:' + order.budgetId);
+                if (order.orderNoteId) refs.add('note:' + order.orderNoteId);
+                if (order.leadId) refs.add('lead:' + order.leadId);
+                try { localStorage.setItem(DELETED_ORDERS_REFS_KEY, JSON.stringify([...refs])); } catch (e) {}
+            }
+
             function syncAllOrdersIntoControl(notify = false) {
                 if (typeof getOrdersControl !== 'function' || typeof saveOrdersControl !== 'function') return;
                 const orders = getOrdersControl();
+                const deletedRefs = new Set(getDeletedOrderRefs());
                 let hasChanges = false;
                 const leads = typeof getLeads === 'function' ? getLeads() : [];
                 const notes = typeof getOrderNotes === 'function' ? getOrderNotes() : [];
@@ -10960,6 +11016,7 @@
                     // Si tiene presupuestos, verificar si cada presupuesto tiene su pedido registrado
                     if (clientBudgets.length > 0) {
                         clientBudgets.forEach(b => {
+                            if (deletedRefs.has('budget:' + b.id) || deletedRefs.has('id:ord_sync_b_' + b.id)) return;
                             const found = orders.some(o =>
                                 (o.budgetId && o.budgetId === b.id) ||
                                 (o.leadId === l.id && String(o.orderNumber || '').replace(/\D/g, '') === String(b.numeroPresupuesto || '').replace(/\D/g, ''))
@@ -11000,7 +11057,7 @@
                         (o.leadId && o.leadId === l.id) ||
                         ((o.clientName || '').trim().toLowerCase() === (l.clientName || '').trim().toLowerCase() && o.status !== 'Anulado')
                     );
-                    if (!clientHasAnyOrder) {
+                    if (!clientHasAnyOrder && !deletedRefs.has('lead:' + l.id) && !deletedRefs.has('id:ord_sync_l_' + l.id)) {
                         const totalVal = Number(l.totalValue) || 0;
                         const advVal = Number(l.advancePayment) || 0;
                         const newOrd = {
@@ -11028,6 +11085,7 @@
 
                 // 2. Sincronizar todas las Notas de Pedido guardadas (liberty_wear_order_notes)
                 notes.forEach(n => {
+                    if (deletedRefs.has('note:' + n.id) || deletedRefs.has('id:ord_note_' + n.id)) return;
                     const existing = orders.find(o =>
                         (o.orderNoteId && o.orderNoteId === n.id) ||
                         (n.orderNumber && String(o.orderNumber || '').replace(/\D/g, '') === String(n.orderNumber || '').replace(/\D/g, '') && (o.clientName || '').trim().toLowerCase() === (n.clientName || '').trim().toLowerCase())
@@ -11422,7 +11480,7 @@
             }
 
             if (ocTableBody) {
-                ocTableBody.addEventListener('click', (e) => {
+                ocTableBody.addEventListener('click', async (e) => {
                     const statusBtn = e.target.closest('[data-oc-status-id]');
                     const editBtn = e.target.closest('[data-oc-edit-id]');
                     const noteBtn = e.target.closest('[data-oc-open-note-id]');
@@ -11521,7 +11579,8 @@
                         const id = delBtn.getAttribute('data-oc-del-id');
                         const orders = getOrdersControl();
                         const order = orders.find(o => o.id === id);
-                        if (order && confirm(`¿Seguro que querés eliminar el pedido ${order.orderNumber} de "${order.clientName}"?`)) {
+                        if (order && await confirmDeleteWithClave(`Pedido ${order.orderNumber} de "${order.clientName}"`)) {
+                            addDeletedOrderRef(order);
                             const updated = orders.filter(o => o.id !== id);
                             saveOrdersControl(updated);
                             if (ocEditId && ocEditId.value === id) resetOcForm();
@@ -11820,11 +11879,11 @@
                 }, 80);
             };
 
-            window.deleteClientAutomatically = function(leadId) {
+            window.deleteClientAutomatically = async function(leadId) {
                 closeAllTaskDropdowns();
                 const leads = getLeads();
                 const lead = leads.find(l => String(l.id) === String(leadId));
-                if (lead && confirm(`¿Estás seguro de eliminar a "${lead.clientName}" de la Base de Datos de Clientes?`)) {
+                if (lead && await confirmDeleteWithClave(`Cliente "${lead.clientName}" de la Base de Datos`)) {
                     const updated = leads.filter(l => String(l.id) !== String(leadId));
                     saveLeads(updated);
                     if (clientDbEditId && String(clientDbEditId.value) === String(leadId)) {
@@ -12321,12 +12380,12 @@
                     const newPwd = newMasterPwdInput ? newMasterPwdInput.value.trim() : '';
 
                     if (!currentPwd) {
-                        showUserAdminAlert('Ingresá la Contraseña Maestra actual.', 'error');
+                        showUserAdminAlert('Ingresá la CLAVE actual.', 'error');
                         if (currentMasterPwdInput) currentMasterPwdInput.focus();
                         return;
                     }
                     if (!newPwd || newPwd.length < 4) {
-                        showUserAdminAlert('La nueva Contraseña Maestra debe tener al menos 4 caracteres.', 'error');
+                        showUserAdminAlert('La nueva CLAVE debe tener al menos 4 caracteres.', 'error');
                         if (newMasterPwdInput) newMasterPwdInput.focus();
                         return;
                     }
@@ -12343,16 +12402,16 @@
                             });
                             const data = await res.json();
                             if (!res.ok || !data.ok) {
-                                showUserAdminAlert(data.error || 'No se pudo cambiar la Contraseña Maestra.', 'error');
+                                showUserAdminAlert(data.error || 'No se pudo cambiar la CLAVE.', 'error');
                                 return;
                             }
                         } catch (e) {
-                            showUserAdminAlert('Error de conexión con el servidor al actualizar la Contraseña Maestra.', 'error');
+                            showUserAdminAlert('Error de conexión con el servidor al actualizar la CLAVE.', 'error');
                             return;
                         }
                     } else {
                         if (currentPwd !== getLocalMasterPassword()) {
-                            showUserAdminAlert('🚫 La Contraseña Maestra actual es incorrecta.', 'error');
+                            showUserAdminAlert('🚫 La CLAVE actual es incorrecta.', 'error');
                             return;
                         }
                     }
@@ -12365,8 +12424,8 @@
                     if (newMasterPwdInput) newMasterPwdInput.value = '';
                     if (changeMasterPwdBox) changeMasterPwdBox.style.display = 'none';
 
-                    showUserAdminAlert('✅ Contraseña Maestra actualizada exitosamente.', 'success');
-                    showSaveNotification('🔑 Contraseña Maestra Actualizada', 'Se guardó la nueva Contraseña Maestra de autorización.', 'success');
+                    showUserAdminAlert('✅ CLAVE actualizada exitosamente.', 'success');
+                    showSaveNotification('🔑 CLAVE Actualizada', 'Se guardó la nueva CLAVE de autorización.', 'success');
                 });
             }
 
@@ -12421,12 +12480,12 @@
                     renderUsersSection();
                     return;
                 }
-                const masterInput = prompt('🛡️ Ingresá la Contraseña Maestra para visualizar la clave de este usuario:');
+                const masterInput = prompt('🛡️ Ingresá la CLAVE para visualizar la clave de este usuario:');
                 if (masterInput === null) return;
                 const isValid = await verifyMasterPassword(masterInput);
                 if (!isValid) {
-                    showUserAdminAlert('🚫 Contraseña Maestra incorrecta. No tenés permiso para ver las contraseñas.', 'error');
-                    showSaveNotification('🚫 Acceso Denegado', 'Contraseña Maestra incorrecta.', 'error');
+                    showUserAdminAlert('🚫 CLAVE incorrecta. No tenés permiso para ver las contraseñas.', 'error');
+                    showSaveNotification('🚫 Acceso Denegado', 'CLAVE incorrecta.', 'error');
                     return;
                 }
                 visibleUserPasswords.add(userId);
@@ -12472,7 +12531,7 @@
 
                 if (users.length === 0) {
                     window.switchAuthTab('REGISTER');
-                    showAuthOverlayAlert('👋 ¡Bienvenido! Creá el primer usuario ingresando tus datos y la Contraseña Maestra de autorización.', 'success');
+                    showAuthOverlayAlert('👋 ¡Bienvenido! Creá el primer usuario ingresando tus datos y la CLAVE de autorización.', 'success');
                 } else {
                     window.switchAuthTab('LOGIN');
                 }
@@ -12527,7 +12586,7 @@
                     const users = getUsers();
                     if (users.length === 0) {
                         window.switchAuthTab('REGISTER');
-                        showAuthOverlayAlert('Aún no hay usuarios creados. Completá tus datos y la Contraseña Maestra aquí para crear el primer usuario.', 'error');
+                        showAuthOverlayAlert('Aún no hay usuarios creados. Completá tus datos y la CLAVE aquí para crear el primer usuario.', 'error');
                         return;
                     }
 
@@ -12595,14 +12654,14 @@
                         return;
                     }
                     if (!masterPwd) {
-                        showAuthOverlayAlert('🛡️ Debés ingresar la Contraseña Maestra para poder crear un usuario.', 'error');
+                        showAuthOverlayAlert('🛡️ Debés ingresar la CLAVE para poder crear un usuario.', 'error');
                         if (regMasterPasswordInput) regMasterPasswordInput.focus();
                         return;
                     }
 
                     const isMasterValid = await verifyMasterPassword(masterPwd);
                     if (!isMasterValid) {
-                        showAuthOverlayAlert('🚫 Contraseña Maestra incorrecta. Solo el administrador autorizado puede crear usuarios.', 'error');
+                        showAuthOverlayAlert('🚫 CLAVE incorrecta. Solo el administrador autorizado puede crear usuarios.', 'error');
                         if (regMasterPasswordInput) {
                             regMasterPasswordInput.focus();
                             if (typeof regMasterPasswordInput.select === 'function') regMasterPasswordInput.select();
@@ -12718,15 +12777,15 @@
                         return;
                     }
                     if (!masterPwd) {
-                        showUserAdminAlert('🛡️ Debés ingresar la Contraseña Maestra para autorizar la creación o edición del usuario.', 'error');
+                        showUserAdminAlert('🛡️ Debés ingresar la CLAVE para autorizar la creación o edición del usuario.', 'error');
                         if (uMasterPassword) uMasterPassword.focus();
                         return;
                     }
 
                     const isMasterValid = await verifyMasterPassword(masterPwd);
                     if (!isMasterValid) {
-                        showUserAdminAlert('🚫 Contraseña Maestra incorrecta. Solo quien posee la Contraseña Maestra puede crear o modificar usuarios.', 'error');
-                        showSaveNotification('🚫 Contraseña Maestra Incorrecta', 'No se autorizó la operación.', 'error');
+                        showUserAdminAlert('🚫 CLAVE incorrecta. Solo quien posee la CLAVE puede crear o modificar usuarios.', 'error');
+                        showSaveNotification('🚫 CLAVE Incorrecta', 'No se autorizó la operación.', 'error');
                         if (uMasterPassword) {
                             uMasterPassword.focus();
                             if (typeof uMasterPassword.select === 'function') uMasterPassword.select();
@@ -12797,12 +12856,12 @@
 
             window.editUserAutomatically = async function(userId) {
                 closeAllTaskDropdowns();
-                const masterInput = prompt('🛡️ Ingresá la Contraseña Maestra para editar este usuario:');
+                const masterInput = prompt('🛡️ Ingresá la CLAVE para editar este usuario:');
                 if (masterInput === null) return;
                 const isValid = await verifyMasterPassword(masterInput);
                 if (!isValid) {
-                    showUserAdminAlert('🚫 Contraseña Maestra incorrecta. Solo el administrador autorizado puede editar usuarios.', 'error');
-                    showSaveNotification('🚫 Acceso Denegado', 'Contraseña Maestra incorrecta.', 'error');
+                    showUserAdminAlert('🚫 CLAVE incorrecta. Solo el administrador autorizado puede editar usuarios.', 'error');
+                    showSaveNotification('🚫 Acceso Denegado', 'CLAVE incorrecta.', 'error');
                     return;
                 }
 
@@ -12850,12 +12909,12 @@
                 const target = users.find(u => String(u.id) === String(userId));
                 if (!target) return;
 
-                const masterInput = prompt(`🛡️ Ingresá la Contraseña Maestra para eliminar al usuario "${target.firstName} ${target.lastName}" (@${target.username}):`);
+                const masterInput = prompt(`🛡️ Ingresá la CLAVE para eliminar al usuario "${target.firstName} ${target.lastName}" (@${target.username}):`);
                 if (masterInput === null) return;
                 const isValid = await verifyMasterPassword(masterInput);
                 if (!isValid) {
-                    showUserAdminAlert('🚫 Contraseña Maestra incorrecta. No se eliminó el usuario.', 'error');
-                    showSaveNotification('🚫 Acceso Denegado', 'Contraseña Maestra incorrecta.', 'error');
+                    showUserAdminAlert('🚫 CLAVE incorrecta. No se eliminó el usuario.', 'error');
+                    showSaveNotification('🚫 Acceso Denegado', 'CLAVE incorrecta.', 'error');
                     return;
                 }
 
@@ -14724,6 +14783,70 @@
                 } catch (e) {}
             }
             window.loadPortalTallesIntoOrderNote = loadPortalTallesIntoOrderNote;
+
+            // ============================================================
+            // CONFIRMACIÓN DE ELIMINACIÓN CON CLAVE + SECCIÓN ELIMINAR REGISTROS
+            // ============================================================
+            function confirmDeleteWithClave(targetDesc) {
+                return new Promise((resolve) => {
+                    const modal = document.getElementById('claveConfirmModal');
+                    const textEl = document.getElementById('claveConfirmTargetText');
+                    const inputEl = document.getElementById('claveConfirmInput');
+                    const errEl = document.getElementById('claveConfirmError');
+                    const okBtn = document.getElementById('claveModalConfirmBtn');
+                    const cancelBtn = document.getElementById('claveModalCancelBtn');
+                    const closeX = document.getElementById('claveModalCloseXBtn');
+                    if (!modal || !inputEl || !okBtn) {
+                        resolve(false);
+                        return;
+                    }
+
+                    textEl.textContent = `¿Confirmás eliminar: ${targetDesc}?`;
+                    inputEl.value = '';
+                    errEl.style.display = 'none';
+                    errEl.textContent = '';
+                    modal.style.display = 'flex';
+                    setTimeout(() => inputEl.focus(), 60);
+
+                    const cleanup = (result) => {
+                        modal.style.display = 'none';
+                        okBtn.onclick = null;
+                        cancelBtn.onclick = null;
+                        closeX.onclick = null;
+                        inputEl.onkeydown = null;
+                        resolve(result);
+                    };
+
+                    cancelBtn.onclick = () => cleanup(false);
+                    closeX.onclick = () => cleanup(false);
+                    inputEl.onkeydown = (ev) => {
+                        if (ev.key === 'Enter') { ev.preventDefault(); okBtn.click(); }
+                        if (ev.key === 'Escape') cleanup(false);
+                    };
+                    okBtn.onclick = async () => {
+                        const val = inputEl.value;
+                        if (!val) {
+                            errEl.textContent = '⚠️ Ingresá la CLAVE para continuar.';
+                            errEl.style.display = 'block';
+                            inputEl.focus();
+                            return;
+                        }
+                        okBtn.disabled = true;
+                        okBtn.textContent = '⏳ Verificando...';
+                        const valid = await verifyMasterPassword(val);
+                        okBtn.disabled = false;
+                        okBtn.textContent = '🗑️ Confirmar Eliminación';
+                        if (!valid) {
+                            errEl.textContent = '🚫 CLAVE incorrecta. No se eliminó el registro.';
+                            errEl.style.display = 'block';
+                            inputEl.select();
+                            return;
+                        }
+                        cleanup(true);
+                    };
+                });
+            }
+            window.confirmDeleteWithClave = confirmDeleteWithClave;
         });
     </script>
 </body>
