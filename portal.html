@@ -716,6 +716,14 @@
                         return;
                     }
 
+                    const lineStr = String((portalData && portalData.datos_snapshot && portalData.datos_snapshot.line) || '').toUpperCase();
+                    const isDeportiva = lineStr.includes('DEPORTIV');
+                    const prodLower = String(item.producto_id || '').toLowerCase();
+                    const isBottomGarment = prodLower.includes('short') || prodLower.includes('pantalon') || prodLower.includes('pantalón') || prodLower.includes('bermuda');
+
+                    const showNombreField = !isBottomGarment;
+                    const showNumeroField = isDeportiva;
+
                     const prodSelectHtml = prodOpts.map(p => {
                         const loaded = getLoadedCountForProduct(p.name);
                         const isCurrent = p.name === item.producto_id;
@@ -727,6 +735,20 @@
                     const sizeSelectHtml = SIZE_OPTIONS.map(s =>
                         `<option value="${escapeHtml(s)}" ${s === item.talle ? 'selected' : ''}>${escapeHtml(s)}</option>`
                     ).join('');
+
+                    const nombreFieldHtml = showNombreField ? `
+                            <div>
+                                <label class="field-label">Nombre</label>
+                                <input type="text" class="form-control" data-field="nombre_estampa" data-idx="${idx}" value="${escapeHtml(item.nombre_estampa || '')}" placeholder="Ej: HERNAN">
+                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Escribí el nombre o apodo para estampar (si no lleva, dejalo vacío).</div>
+                            </div>` : '';
+
+                    const numeroFieldHtml = showNumeroField ? `
+                            <div>
+                                <label class="field-label">Número</label>
+                                <input type="text" class="form-control" data-field="numero_dorsal" data-idx="${idx}" value="${escapeHtml(item.numero_dorsal || '')}" placeholder="Ej: 10">
+                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">${isBottomGarment ? 'Los shorts y pantalones llevan solo número.' : 'Número de dorsal para la prenda.'}</div>
+                            </div>` : '';
 
                     card.innerHTML = `
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -746,11 +768,8 @@
                                 <select class="form-control" data-field="talle" data-idx="${idx}">${sizeSelectHtml}</select>
                                 <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Seleccioná el talle exacto para esta prenda.</div>
                             </div>
-                            <div>
-                                <label class="field-label">Nombre</label>
-                                <input type="text" class="form-control" data-field="nombre_estampa" data-idx="${idx}" value="${escapeHtml(item.nombre_estampa || '')}" placeholder="Ej: HERNAN">
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Escribí el nombre o apodo para estampar (si no lleva, dejalo vacío).</div>
-                            </div>
+                            ${nombreFieldHtml}
+                            ${numeroFieldHtml}
                         </div>
                     `;
                     container.appendChild(card);
@@ -925,9 +944,11 @@
                 if (idx === null || !field || !currentItems[idx]) return;
                 currentItems[idx][field] = e.target.value;
                 if (field === 'producto_id') {
-                    const opt = e.target.selectedOptions[0];
-                    currentItems[idx].precio_unitario = Number(opt ? opt.getAttribute('data-price') : 0) || 0;
-                    updateTotalsUI();
+                    const prodLower = String(e.target.value || '').toLowerCase();
+                    if (prodLower.includes('short') || prodLower.includes('pantalon') || prodLower.includes('pantalón') || prodLower.includes('bermuda')) {
+                        currentItems[idx].nombre_estampa = '';
+                    }
+                    renderItemsList();
                 }
             });
 
