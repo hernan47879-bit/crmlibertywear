@@ -476,12 +476,12 @@
                             <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Elegí el medio con el que realizaste el pago o la seña.</div>
                         </div>
                         <div>
-                            <label class="field-label" for="payHolderInput">Titular de la Cuenta</label>
-                            <input type="text" id="payHolderInput" class="form-control" placeholder="Nombre del titular">
-                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Nombre y apellido de la persona dueña de la cuenta desde donde transferiste.</div>
+                            <label class="field-label" for="payHolderInput">Nombre y Apellido del Titular *</label>
+                            <input type="text" id="payHolderInput" class="form-control" placeholder="Ej: Juan Pérez">
+                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Nombre y apellido completo de quien figura en la cuenta que transfirió.</div>
                         </div>
                         <div>
-                            <label class="field-label" for="payDateInput">Fecha de Pago</label>
+                            <label class="field-label" for="payDateInput">Fecha de Pago *</label>
                             <input type="date" id="payDateInput" class="form-control">
                             <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Seleccioná el día en que realizaste la transferencia o pago.</div>
                         </div>
@@ -492,11 +492,14 @@
                         <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Adjuntá la captura de pantalla o el archivo PDF del comprobante emitido por tu banco o billetera.</div>
                         <div id="payFileNamePreview" style="font-size: 0.76rem; color: #059669; font-weight: 700; margin-top: 4px;"></div>
                     </div>
+                    <div style="margin-top: 10px; display: flex; justify-content: flex-end;">
+                        <button type="button" id="savePaymentOnlyBtn" class="btn btn-primary btn-sm" style="padding: 9px 14px;">💳 Guardar Mi Pago</button>
+                    </div>
                 </div>
 
-                <div id="reportedPaymentsWrap" style="margin-top: 14px; display: none;">
-                    <h4 style="font-size: 0.86rem; font-weight: 800; margin-bottom: 8px;">🧾 Pagos Informados</h4>
-                    <div id="reportedPaymentsList" style="display: flex; flex-direction: column; gap: 8px;"></div>
+                <div id="reportedPaymentsWrap" style="margin-top: 12px; display: none;">
+                    <h4 id="reportedPaymentsTitle" style="font-size: 0.82rem; font-weight: 800; margin-bottom: 6px; color: #1e3a8a;">🧾 Pagos Guardados</h4>
+                    <div id="reportedPaymentsList" style="display: flex; flex-direction: column; gap: 5px;"></div>
                 </div>
             </section>
 
@@ -756,36 +759,65 @@
             function renderPaymentsList() {
                 const wrap = document.getElementById('reportedPaymentsWrap');
                 const list = document.getElementById('reportedPaymentsList');
+                const titleEl = document.getElementById('reportedPaymentsTitle');
                 if (!currentPayments || currentPayments.length === 0) {
                     wrap.style.display = 'none';
                     return;
                 }
                 wrap.style.display = 'block';
+                if (titleEl) titleEl.textContent = `🧾 Pagos Guardados (${currentPayments.length})`;
                 list.innerHTML = currentPayments.map(p => {
                     const color = p.estado_verificacion === 'Aprobado' ? '#059669' : (p.estado_verificacion === 'Rechazado' ? '#dc2626' : '#b45309');
+                    const bg = p.estado_verificacion === 'Aprobado' ? '#ecfdf5' : (p.estado_verificacion === 'Rechazado' ? '#fef2f2' : '#fffbeb');
+                    const fechaStr = p.fecha_pago ? p.fecha_pago.split('-').reverse().join('/') : '-';
                     return `
-                        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.84rem;">
-                            <div>
-                                <strong>${formatMoney(p.monto)}</strong> — ${escapeHtml(p.medio_pago || 'Transferencia')}
-                                <div style="font-size:0.75rem; color:#64748b;">Titular: ${escapeHtml(p.titular_cuenta || '-')} · Fecha: ${escapeHtml(p.fecha_pago || '-')}</div>
+                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:7px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.77rem;">
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <span>🔒</span>
+                                <strong>${escapeHtml(p.titular_cuenta || 'Sin titular')}</strong>
+                                <span style="color:#64748b;">· 📅 ${escapeHtml(fechaStr)}</span>
+                                <span style="color:#0f172a; font-weight:700;">· ${formatMoney(p.monto)}</span>
+                                <span style="color:#64748b;">(${escapeHtml(p.medio_pago || 'Transferencia')})${p.comprobante_url ? ' 📎' : ''}</span>
                             </div>
-                            <span style="font-weight:800; color:${color};">${escapeHtml(p.estado_verificacion || 'Pendiente de revisión')}</span>
+                            <span style="font-weight:800; color:${color}; background:${bg}; padding:2px 7px; border-radius:999px; font-size:0.7rem;">${escapeHtml(p.estado_verificacion || 'Pendiente de revisión')}</span>
                         </div>
                     `;
                 }).join('');
             }
 
-            async function savePortalData(confirmFinal) {
+            async function savePortalData(confirmFinal, paymentOnlyMode = false) {
                 const amountVal = parseFloat(document.getElementById('payAmountInput').value || '0') || 0;
+                const holderVal = document.getElementById('payHolderInput').value.trim();
+                const dateVal = document.getElementById('payDateInput').value;
+                const hasAnyPayInput = amountVal > 0 || Boolean(pendingProofDataUrl);
+
+                if (paymentOnlyMode && amountVal <= 0) {
+                    showToast('⚠️ Ingresá el monto abonado para guardar tu pago');
+                    document.getElementById('payAmountInput').focus();
+                    return;
+                }
+                if (hasAnyPayInput && !holderVal) {
+                    showToast('⚠️ Ingresá el Nombre y Apellido del Titular de la cuenta');
+                    document.getElementById('payHolderInput').focus();
+                    return;
+                }
+                if (hasAnyPayInput && !dateVal) {
+                    showToast('⚠️ Seleccioná la Fecha de Pago');
+                    document.getElementById('payDateInput').focus();
+                    return;
+                }
+
                 const newPayment = amountVal > 0 ? {
                     monto: amountVal,
                     medio_pago: document.getElementById('payMethodSelect').value,
-                    titular_cuenta: document.getElementById('payHolderInput').value.trim(),
-                    fecha_pago: document.getElementById('payDateInput').value,
+                    titular_cuenta: holderVal,
+                    fecha_pago: dateVal,
                     comprobante_url: pendingProofDataUrl
                 } : null;
 
-                const btn = confirmFinal ? document.getElementById('confirmAllBtn') : document.getElementById('saveProgressBtn');
+                const btn = paymentOnlyMode
+                    ? document.getElementById('savePaymentOnlyBtn')
+                    : (confirmFinal ? document.getElementById('confirmAllBtn') : document.getElementById('saveProgressBtn'));
                 const prevText = btn.textContent;
                 btn.disabled = true;
                 btn.textContent = '⏳ Guardando...';
@@ -901,8 +933,9 @@
                 reader.readAsDataURL(file);
             });
 
-            document.getElementById('saveProgressBtn').addEventListener('click', () => savePortalData(false));
-            document.getElementById('confirmAllBtn').addEventListener('click', () => savePortalData(true));
+            document.getElementById('saveProgressBtn').addEventListener('click', () => savePortalData(false, false));
+            document.getElementById('savePaymentOnlyBtn').addEventListener('click', () => savePortalData(false, true));
+            document.getElementById('confirmAllBtn').addEventListener('click', () => savePortalData(true, false));
 
             async function initPortal() {
                 document.getElementById('payDateInput').value = new Date().toISOString().split('T')[0];
