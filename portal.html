@@ -263,6 +263,55 @@
             border: 1px solid #fecaca;
             box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
         }
+        @keyframes tutorialPulse {
+            0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.7), 0 0 0 4px rgba(37, 99, 235, 0.9); }
+            70% { box-shadow: 0 0 0 12px rgba(37, 99, 235, 0), 0 0 0 4px rgba(37, 99, 235, 0.9); }
+            100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0), 0 0 0 4px rgba(37, 99, 235, 0.9); }
+        }
+        .tutorial-highlight {
+            position: relative;
+            z-index: 950 !important;
+            border-radius: 12px;
+            animation: tutorialPulse 1.6s infinite;
+            scroll-margin-top: 90px;
+        }
+        .welcome-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(4px);
+            z-index: 9800;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .welcome-card {
+            background: #ffffff;
+            color: #0f172a;
+            max-width: 500px;
+            width: 100%;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 25px 50px rgba(15, 23, 42, 0.4);
+            border: 1px solid #cbd5e1;
+        }
+        .tour-guide-bar {
+            position: fixed;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 28px);
+            max-width: 680px;
+            background: #ffffff;
+            color: #0f172a;
+            border: 2.5px solid #2563eb;
+            border-radius: 16px;
+            box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
+            z-index: 9900;
+            display: none;
+            overflow: hidden;
+        }
     </style>
 </head>
 <body>
@@ -289,7 +338,10 @@
                             <div style="font-size: 0.76rem; color: #bfdbfe;">Carga de Talles, Nombres y Pagos</div>
                         </div>
                     </div>
-                    <span id="portalStatusBadge" class="badge-status" style="background: #fef3c7; color: #92400e;">⏳ Pendiente</span>
+                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" id="openTutorialHeaderBtn" class="btn btn-sm" style="background: rgba(255,255,255,0.16); color: #ffffff; border: 1px solid rgba(255,255,255,0.35); border-radius: 999px; padding: 6px 12px;">🎓 Ver Tutorial</button>
+                        <span id="portalStatusBadge" class="badge-status" style="background: #fef3c7; color: #92400e;">⏳ Pendiente</span>
+                    </div>
                 </div>
 
                 <div class="meta-grid">
@@ -314,6 +366,35 @@
         </header>
 
         <main class="portal-container">
+            <!-- TUTORIAL PASO A PASO -->
+            <section class="portal-card" style="background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%); border: 1.5px solid #93c5fd;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div>
+                        <h2 class="portal-card-title" style="margin: 0; color: #1e3a8a;">📖 Tutorial Paso a Paso: ¿Cómo completar tu pedido?</h2>
+                        <p class="portal-card-sub" style="margin: 2px 0 0 0;">Seguí estos 4 pasos simples para cargar talles, nombres y comprobantes de pago sin errores:</p>
+                    </div>
+                    <button type="button" onclick="const b=document.getElementById('portalTutorialBody'); const h=b.style.display==='none'; b.style.display=h?'grid':'none'; this.textContent=h?'🔼 Ocultar guía':'🔽 Ver guía';" class="btn btn-outline btn-sm">🔼 Ocultar guía</button>
+                </div>
+                <div id="portalTutorialBody" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px;">
+                    <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 11px 12px;">
+                        <strong style="color: #1d4ed8; font-size: 0.84rem;">1️⃣ Agregá cada prenda</strong>
+                        <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: #334155; line-height: 1.4;">Tocá <strong>“➕ Agregar Integrante / Prenda”</strong> para abrir una tarjeta nueva por cada persona o prenda del presupuesto.</p>
+                    </div>
+                    <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 11px 12px;">
+                        <strong style="color: #1d4ed8; font-size: 0.84rem;">2️⃣ Talles y estampado</strong>
+                        <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: #334155; line-height: 1.4;">Elegí prenda, talle (revisá la <strong>📏 Tabla de Medidas</strong>), nombre/apodo exacto para estampar y número dorsal.</p>
+                    </div>
+                    <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 11px 12px;">
+                        <strong style="color: #1d4ed8; font-size: 0.84rem;">3️⃣ Subí tu comprobante</strong>
+                        <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: #334155; line-height: 1.4;">Transferí al Alias o CBU de <strong>LIBERTY WEAR</strong>, completá monto, titular, fecha y adjuntá la foto o PDF del comprobante.</p>
+                    </div>
+                    <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 11px 12px;">
+                        <strong style="color: #1d4ed8; font-size: 0.84rem;">4️⃣ Guardá y confirmá</strong>
+                        <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: #334155; line-height: 1.4;">Tocá <strong>“💾 Guardar Avance”</strong> o <strong>“✅ Confirmar y Enviar”</strong>. <em>Una vez grabado queda fijo y no se puede editar sin solicitud.</em></p>
+                    </div>
+                </div>
+            </section>
+
             <!-- RESUMEN DE PRENDAS PRESUPUESTADAS -->
             <section class="portal-card">
                 <h2 class="portal-card-title">📋 Resumen de Prendas Presupuestadas</h2>
@@ -380,7 +461,7 @@
             </section>
 
             <!-- SECCIÓN CARGA DE PAGO / SEÑA -->
-            <section class="portal-card">
+            <section id="paymentCardTutorialTarget" class="portal-card">
                 <h2 class="portal-card-title">💳 Pago / Seña del Pedido</h2>
                 <p class="portal-card-sub">Informá tu transferencia o seña adjuntando el comprobante. Una vez enviado no puede editarse.</p>
 
@@ -391,7 +472,7 @@
                     </div>
                 </div>
 
-                <div class="bank-box">
+                <div id="bankBoxTutorialTarget" class="bank-box">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
                         <div>
                             <div style="font-size: 0.78rem; font-weight: 800; color: #1e3a8a; text-transform: uppercase;">Datos Bancarios LIBERTY WEAR</div>
@@ -405,12 +486,13 @@
                     </div>
                 </div>
 
-                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px;">
+                <div id="paymentFormTutorialTarget" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px;">
                     <h3 style="font-size: 0.92rem; font-weight: 800; margin-bottom: 10px; color: var(--lw-navy);">📎 Informar Nuevo Pago / Comprobante</h3>
                     <div class="item-row-grid">
                         <div>
                             <label class="field-label" for="payAmountInput">Monto Abonado ($)</label>
                             <input type="number" id="payAmountInput" class="form-control" placeholder="Ej: 150000" min="0" step="0.01">
+                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Escribí el importe exacto transferido o abonado (solo números, sin puntos ni signo $).</div>
                         </div>
                         <div>
                             <label class="field-label" for="payMethodSelect">Medio de Pago</label>
@@ -420,19 +502,23 @@
                                 <option value="Depósito Bancario">Depósito Bancario</option>
                                 <option value="Efectivo">Efectivo</option>
                             </select>
+                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Elegí el medio con el que realizaste el pago o la seña.</div>
                         </div>
                         <div>
                             <label class="field-label" for="payHolderInput">Titular de la Cuenta</label>
                             <input type="text" id="payHolderInput" class="form-control" placeholder="Nombre del titular">
+                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Nombre y apellido de la persona dueña de la cuenta desde donde transferiste.</div>
                         </div>
                         <div>
                             <label class="field-label" for="payDateInput">Fecha de Pago</label>
                             <input type="date" id="payDateInput" class="form-control">
+                            <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Seleccioná el día en que realizaste la transferencia o pago.</div>
                         </div>
                     </div>
                     <div style="margin-top: 10px;">
                         <label class="field-label" for="payFileInput">Comprobante (Imagen JPG/PNG o PDF)</label>
                         <input type="file" id="payFileInput" class="form-control" accept="image/*,application/pdf">
+                        <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Adjuntá la captura de pantalla o el archivo PDF del comprobante emitido por tu banco o billetera.</div>
                         <div id="payFileNamePreview" style="font-size: 0.76rem; color: #059669; font-weight: 700; margin-top: 4px;"></div>
                     </div>
                 </div>
@@ -447,6 +533,53 @@
                 ✅ Confirmar y Enviar a LIBERTY WEAR
             </button>
         </main>
+    </div>
+
+    <!-- MODAL DE BIENVENIDA -->
+    <div id="welcomeModalOverlay" class="welcome-overlay">
+        <div class="welcome-card">
+            <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; padding: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                    <div>
+                        <div style="font-size: 0.75rem; font-weight: 800; color: #93c5fd; text-transform: uppercase; letter-spacing: 0.5px;">LIBERTY WEAR — Portal de Autogestión</div>
+                        <h3 style="margin: 4px 0 0 0; font-size: 1.18rem;">👋 ¡Bienvenido/a a la carga de tu pedido!</h3>
+                    </div>
+                    <button type="button" id="closeWelcomeXBtn" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 800; cursor: pointer;">✕</button>
+                </div>
+            </div>
+            <div style="padding: 20px;">
+                <p style="margin: 0 0 12px 0; font-size: 0.9rem; color: #334155; line-height: 1.5;">
+                    Desde este enlace vas a poder cargar los <strong>talles, nombres y números</strong> de cada prenda y adjuntar tu <strong>comprobante de pago</strong>.
+                </p>
+                <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 12px; font-size: 0.82rem; color: #1e3a8a; margin-bottom: 16px; line-height: 1.45;">
+                    💡 Te preparamos un <strong>tutorial guiado paso a paso</strong> que te muestra exactamente qué botón tocar y qué datos completar en cada sección.
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <button type="button" id="startTutorialFromWelcomeBtn" class="btn btn-accent" style="width: 100%; padding: 12px 16px; font-size: 0.95rem;">
+                        🎓 Ver Tutorial Paso a Paso
+                    </button>
+                    <button type="button" id="skipWelcomeBtn" class="btn btn-outline" style="width: 100%;">
+                        Ya sé cómo usarlo, ir directo al formulario
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BARRA FLOTANTE DEL TUTORIAL INTERACTIVO PASO A PASO -->
+    <div id="tourGuideBar" class="tour-guide-bar">
+        <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center;">
+            <span id="tourStepBadge" style="font-size: 0.78rem; font-weight: 800; letter-spacing: 0.4px; color: #bfdbfe;">PASO 1 DE 6</span>
+            <button type="button" id="tourCloseBtn" style="background: rgba(255,255,255,0.18); border: none; color: #ffffff; border-radius: 6px; padding: 3px 9px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">✕ Cerrar</button>
+        </div>
+        <div style="padding: 14px 16px;">
+            <h4 id="tourStepTitle" style="margin: 0 0 6px 0; font-size: 0.98rem; color: #0f172a;">Título del paso</h4>
+            <p id="tourStepDesc" style="margin: 0 0 12px 0; font-size: 0.84rem; color: #334155; line-height: 1.45;">Descripción del paso</p>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <button type="button" id="tourPrevBtn" class="btn btn-outline btn-sm">⬅️ Anterior</button>
+                <button type="button" id="tourNextBtn" class="btn btn-accent btn-sm">Siguiente ➡️</button>
+            </div>
+        </div>
     </div>
 
     <div id="portalToast" class="toast"></div>
@@ -619,22 +752,27 @@
                             <div>
                                 <label class="field-label">Prenda</label>
                                 <select class="form-control" data-field="producto_id" data-idx="${idx}">${prodSelectHtml}</select>
+                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Elegí el artículo de tu presupuesto al que corresponde esta prenda.</div>
                             </div>
                             <div>
                                 <label class="field-label">Talle</label>
                                 <select class="form-control" data-field="talle" data-idx="${idx}">${sizeSelectHtml}</select>
+                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Seleccioná el talle (podés guiarte con el botón 📏 Tabla de Medidas).</div>
                             </div>
                             <div>
                                 <label class="field-label">Nombre / Apodo Estampa</label>
                                 <input type="text" class="form-control" data-field="nombre_estampa" data-idx="${idx}" value="${escapeHtml(item.nombre_estampa || '')}" placeholder="Ej: GÓMEZ / LEO">
+                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Escribilo tal cual querés que se estampe (respetá mayúsculas o apodo).</div>
                             </div>
                             <div>
                                 <label class="field-label">N.º Dorsal (Opcional)</label>
                                 <input type="text" class="form-control" data-field="numero_dorsal" data-idx="${idx}" value="${escapeHtml(item.numero_dorsal || '')}" placeholder="Ej: 10">
+                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Número para la espalda o short. Si no lleva número, dejalo vacío.</div>
                             </div>
                             <div>
                                 <label class="field-label">Notas</label>
                                 <input type="text" class="form-control" data-field="notas" data-idx="${idx}" value="${escapeHtml(item.notas || '')}" placeholder="Ej: Manga larga">
+                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Aclaraciones extras para taller (ej: manga larga, cuello en V).</div>
                             </div>
                         </div>
                     `;
@@ -824,6 +962,10 @@
                     renderPaymentsList();
                     renderEditRequestUI();
                     appEl.style.display = 'block';
+                    setTimeout(() => {
+                        const wModal = document.getElementById('welcomeModalOverlay');
+                        if (wModal) wModal.style.display = 'flex';
+                    }, 250);
                 } catch (e) {
                     loadingEl.style.display = 'none';
                     errorEl.style.display = 'block';
@@ -876,6 +1018,89 @@
                     btn.disabled = false;
                 }
             });
+            const TOUR_STEPS = [
+                {
+                    targetId: 'addItemRowBtn',
+                    title: '1️⃣ Paso 1: Agregar Integrante o Prenda',
+                    desc: 'Movete hasta el botón azul resaltado "➕ Agregar Integrante / Prenda" y tocalo para abrir una tarjeta nueva por cada persona o prenda de tu presupuesto.'
+                },
+                {
+                    targetId: 'itemsListContainer',
+                    title: '2️⃣ Paso 2: Cargar Talle, Nombre y Número',
+                    desc: 'Dentro de la tarjeta: 1) Elegí la Prenda, 2) Seleccioná el Talle (podés tocar "📏 Tabla de Medidas" arriba para ver los cm), 3) Escribí el Nombre/Apodo para estampar y 4) Colocá el N.º Dorsal si corresponde.'
+                },
+                {
+                    targetId: 'bankBoxTutorialTarget',
+                    title: '3️⃣ Paso 3: Copiar Alias o CBU de LIBERTY WEAR',
+                    desc: 'En el recuadro de Datos Bancarios resaltado, tocá "📋 Copiar Alias" (o copiá el CBU) para tener la cuenta destino lista en tu celular o compu.'
+                },
+                {
+                    targetId: 'paymentCardTutorialTarget',
+                    title: '4️⃣ Paso 4: Realizar el Pago desde tu Cuenta Bancaria',
+                    desc: 'Abrí tu Home Banking, Mercado Pago o billetera virtual, pegá el Alias de LIBERTY WEAR que copiaste y realizá la transferencia por el monto correspondiente.'
+                },
+                {
+                    targetId: 'paymentFormTutorialTarget',
+                    title: '5️⃣ Paso 5: Guardar el Comprobante y Cargarlo Aquí',
+                    desc: 'Guardá o sacá captura de pantalla al comprobante de tu transferencia. Luego completá Monto Abonado, Medio de Pago, Titular de la Cuenta, Fecha y tocá "Seleccionar archivo" para adjuntar la foto o PDF.'
+                },
+                {
+                    targetId: 'confirmAllBtn',
+                    title: '6️⃣ Paso 6: Guardar Avance o Confirmar y Enviar',
+                    desc: 'Si te falta cargar integrantes, podés tocar "💾 Guardar Avance". Cuando esté listo tu envío, tocá "✅ Confirmar y Enviar a LIBERTY WEAR". Recordá que una vez grabado queda fijo.'
+                }
+            ];
+            let currentTourIdx = 0;
+
+            function clearTourHighlights() {
+                document.querySelectorAll('.tutorial-highlight').forEach(el => el.classList.remove('tutorial-highlight'));
+            }
+
+            function showTourStep(idx) {
+                clearTourHighlights();
+                if (idx < 0) idx = 0;
+                if (idx >= TOUR_STEPS.length) {
+                    closeTourGuide();
+                    showToast('🎓 ¡Tutorial finalizado! Ya podés cargar tu pedido.');
+                    return;
+                }
+                currentTourIdx = idx;
+                const step = TOUR_STEPS[idx];
+                const target = document.getElementById(step.targetId);
+                if (target) {
+                    target.classList.add('tutorial-highlight');
+                    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                document.getElementById('tourStepBadge').textContent = `PASO ${idx + 1} DE ${TOUR_STEPS.length}`;
+                document.getElementById('tourStepTitle').textContent = step.title;
+                document.getElementById('tourStepDesc').textContent = step.desc;
+                document.getElementById('tourPrevBtn').style.visibility = idx === 0 ? 'hidden' : 'visible';
+                document.getElementById('tourNextBtn').textContent = idx === TOUR_STEPS.length - 1 ? '✅ Finalizar' : 'Siguiente ➡️';
+                document.getElementById('tourGuideBar').style.display = 'block';
+            }
+
+            function closeTourGuide() {
+                clearTourHighlights();
+                document.getElementById('tourGuideBar').style.display = 'none';
+            }
+
+            document.getElementById('startTutorialFromWelcomeBtn').addEventListener('click', () => {
+                document.getElementById('welcomeModalOverlay').style.display = 'none';
+                showTourStep(0);
+            });
+            document.getElementById('skipWelcomeBtn').addEventListener('click', () => {
+                document.getElementById('welcomeModalOverlay').style.display = 'none';
+            });
+            document.getElementById('closeWelcomeXBtn').addEventListener('click', () => {
+                document.getElementById('welcomeModalOverlay').style.display = 'none';
+            });
+            document.getElementById('openTutorialHeaderBtn').addEventListener('click', () => {
+                showTourStep(0);
+            });
+            document.getElementById('tourPrevBtn').addEventListener('click', () => showTourStep(currentTourIdx - 1));
+            document.getElementById('tourNextBtn').addEventListener('click', () => showTourStep(currentTourIdx + 1));
+            document.getElementById('tourCloseBtn').addEventListener('click', closeTourGuide);
+
             initPortal();
         })();
     </script>
