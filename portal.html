@@ -376,34 +376,9 @@
             <!-- SECCIÓN CARGA DE LISTADO DE TALLES Y NOMBRES -->
             <section class="portal-card">
                 <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 6px;">
-                    <h2 class="portal-card-title" style="margin: 0;">👕 Carga de Listado (Talles y Estampado)</h2>
-                    <button type="button" id="toggleSizeChartBtn" class="btn btn-outline btn-sm">
-                        📏 Tabla de Medidas
-                    </button>
+                    <h2 class="portal-card-title" style="margin: 0;">👕 Carga de talles</h2>
                 </div>
                 <p class="portal-card-sub">Agregá cada integrante o prenda con su talle, nombre/apodo y número. Podés guardar tu avance y seguir después.</p>
-
-                <div id="sizeChartBox" class="size-chart-box">
-                    <strong style="display: block; margin-bottom: 8px; color: #1e3a8a;">📏 Guía Referencial de Medidas (Ancho × Largo aprox. en cm)</strong>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Talle</th><th>4</th><th>6</th><th>8</th><th>10</th><th>12</th><th>14</th><th>16</th>
-                                <th>XS</th><th>S</th><th>M</th><th>L</th><th>XL</th><th>XXL</th><th>XXXL</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Ancho</strong></td><td>34</td><td>36</td><td>38</td><td>40</td><td>42</td><td>44</td><td>46</td>
-                                <td>48</td><td>50</td><td>53</td><td>56</td><td>59</td><td>62</td><td>66</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Largo</strong></td><td>46</td><td>49</td><td>52</td><td>55</td><td>58</td><td>61</td><td>64</td>
-                                <td>66</td><td>69</td><td>72</td><td>75</td><td>78</td><td>80</td><td>83</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
 
                 <div id="editUnlockedBanner" style="display: none; background: #ecfdf5; border: 1.5px solid #34d399; color: #065f46; border-radius: 10px; padding: 11px 14px; margin-bottom: 12px; font-size: 0.84rem; font-weight: 700;">
                     🔓 Edición habilitada por LIBERTY WEAR. Realizá los cambios necesarios y volvé a guardar para fijar la planilla.
@@ -444,16 +419,18 @@
                 </div>
 
                 <div id="bankBoxTutorialTarget" class="bank-box">
-                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                         <div>
-                            <div style="font-size: 0.78rem; font-weight: 800; color: #1e3a8a; text-transform: uppercase;">Datos Bancarios LIBERTY WEAR</div>
-                            <div style="font-size: 0.88rem; margin-top: 4px;">
-                                <strong>Alias:</strong> <code id="lwAliasText" style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: 800;">LIBERTY.WEAR.OK</code>
-                                &nbsp;|&nbsp;
-                                <strong>CBU:</strong> <code id="lwCbuText" style="background: #e2e8f0; padding: 2px 6px; border-radius: 4px; font-weight: 800;">0000003100047879159001</code>
+                            <div style="font-size: 0.78rem; font-weight: 800; color: #1e3a8a; text-transform: uppercase;">Datos Bancarios LIBERTY WEAR (Mercado Pago)</div>
+                            <div style="font-size: 0.9rem; margin-top: 5px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+                                <span><strong>Alias:</strong> <code id="lwAliasText" style="background: #e2e8f0; padding: 3px 8px; border-radius: 5px; font-weight: 800; color: #0f172a;">libertywear.mp</code></span>
+                                <span><strong>CVU:</strong> <code id="lwCbuText" style="background: #e2e8f0; padding: 3px 8px; border-radius: 5px; font-weight: 800; color: #0f172a;">0000003100016933836805</code></span>
                             </div>
                         </div>
-                        <button type="button" id="copyAliasBtn" class="btn btn-outline btn-sm">📋 Copiar Alias</button>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <button type="button" id="copyAliasBtn" class="btn btn-outline btn-sm">📋 Copiar Alias</button>
+                            <button type="button" id="copyCvuBtn" class="btn btn-outline btn-sm">📋 Copiar CVU</button>
+                        </div>
                     </div>
                 </div>
 
@@ -731,7 +708,7 @@
                             <div>
                                 <label class="field-label">Talle</label>
                                 <select class="form-control" data-field="talle" data-idx="${idx}">${sizeSelectHtml}</select>
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Seleccioná el talle (podés guiarte con el botón 📏 Tabla de Medidas).</div>
+                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Seleccioná el talle exacto para esta prenda.</div>
                             </div>
                             <div>
                                 <label class="field-label">Nombre / Apodo Estampa</label>
@@ -868,15 +845,16 @@
                 }
             }
 
-            document.getElementById('toggleSizeChartBtn').addEventListener('click', () => {
-                const box = document.getElementById('sizeChartBox');
-                box.style.display = box.style.display === 'block' ? 'none' : 'block';
-            });
-
             document.getElementById('copyAliasBtn').addEventListener('click', () => {
-                const alias = document.getElementById('lwAliasText').textContent;
+                const alias = document.getElementById('lwAliasText').textContent.trim();
                 if (navigator.clipboard) navigator.clipboard.writeText(alias);
                 showToast('📋 Alias copiado: ' + alias);
+            });
+
+            document.getElementById('copyCvuBtn').addEventListener('click', () => {
+                const cvu = document.getElementById('lwCbuText').textContent.trim();
+                if (navigator.clipboard) navigator.clipboard.writeText(cvu);
+                showToast('📋 CVU copiado: ' + cvu);
             });
 
             document.getElementById('addItemRowBtn').addEventListener('click', () => {
@@ -1031,12 +1009,12 @@
                 {
                     targetId: 'itemsListContainer',
                     title: '2️⃣ Paso 2: Cargar Talle, Nombre y Número',
-                    desc: 'Dentro de la tarjeta: 1) Elegí la Prenda, 2) Seleccioná el Talle (podés tocar "📏 Tabla de Medidas" arriba para ver los cm), 3) Escribí el Nombre/Apodo para estampar y 4) Colocá el N.º Dorsal si corresponde.'
+                    desc: 'Dentro de la tarjeta: 1) Elegí la Prenda, 2) Seleccioná el Talle, 3) Escribí el Nombre/Apodo para estampar y 4) Colocá el N.º Dorsal si corresponde.'
                 },
                 {
                     targetId: 'bankBoxTutorialTarget',
-                    title: '3️⃣ Paso 3: Copiar Alias o CBU de LIBERTY WEAR',
-                    desc: 'En el recuadro de Datos Bancarios resaltado, tocá "📋 Copiar Alias" (o copiá el CBU) para tener la cuenta destino lista en tu celular o compu.'
+                    title: '3️⃣ Paso 3: Copiar Alias o CVU de LIBERTY WEAR',
+                    desc: 'En el recuadro de Datos Bancarios resaltado, tocá "📋 Copiar Alias" (libertywear.mp) o "📋 Copiar CVU" para tener la cuenta destino lista para transferir.'
                 },
                 {
                     targetId: 'paymentCardTutorialTarget',
