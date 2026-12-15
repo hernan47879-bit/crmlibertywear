@@ -14304,8 +14304,7 @@
                 const pedidoId = existingOrder ? existingOrder.id : bId;
                 const prendas = (Array.isArray(currentBudgetItems) ? currentBudgetItems : []).map(it => ({
                     nombre: it.description || it.name || 'Prenda',
-                    cantidad: Number(it.qty || 1),
-                    precio: Number(it.price || 0)
+                    cantidad: Number(it.quantity || it.qty || 1)
                 }));
                 createAndOpenPortalShare({
                     pedidoId,
@@ -14358,8 +14357,7 @@
                 const itemsArr = (typeof currentOrderItems !== 'undefined' && Array.isArray(currentOrderItems)) ? currentOrderItems : [];
                 const prendas = itemsArr.map(it => ({
                     nombre: it.description || it.name || 'Prenda',
-                    cantidad: Number(it.qty || 1),
-                    precio: Number(it.price || 0)
+                    cantidad: Number(it.quantity || it.qty || 1)
                 }));
                 createAndOpenPortalShare({
                     pedidoId,
@@ -14383,10 +14381,12 @@
                 const leads = typeof getLeads === 'function' ? getLeads() : [];
                 const lead = leads.find(l => (l.clientName || '').toLowerCase() === (order.clientName || '').toLowerCase());
                 const budgets = typeof getPresupuestos === 'function' ? getPresupuestos() : [];
-                const b = order.budgetId ? budgets.find(x => x.id === order.budgetId) : null;
+                const b = order.budgetId
+                    ? budgets.find(x => x.id === order.budgetId)
+                    : (order.budgetNumber ? budgets.find(x => String(x.numeroPresupuesto || '') === String(order.budgetNumber)) : null);
                 const prendas = b && Array.isArray(b.items)
-                    ? b.items.map(it => ({ nombre: it.description || it.name || 'Prenda', cantidad: Number(it.qty || 1), precio: Number(it.price || 0) }))
-                    : [{ nombre: order.description || 'Prenda personalizada', cantidad: 1, precio: Number(order.totalAmount || 0) }];
+                    ? b.items.map(it => ({ nombre: it.description || it.name || 'Prenda', cantidad: Number(it.quantity || it.qty || 1) }))
+                    : [{ nombre: order.description || 'Prenda personalizada', cantidad: 1 }];
                 createAndOpenPortalShare({
                     pedidoId: order.id,
                     budgetId: order.budgetId || '',
@@ -14409,6 +14409,34 @@
                     return;
                 }
                 const snap = st.datos_snapshot || {};
+                const budgets = typeof getPresupuestos === 'function' ? getPresupuestos() : [];
+                const orders = getOrdersControl();
+                const ord = orders.find(o => o.id === pedidoId || (st.presupuesto_id && o.budgetId === st.presupuesto_id));
+                const b = budgets.find(x =>
+                    (st.presupuesto_id && x.id === st.presupuesto_id) ||
+                    (ord && ord.budgetId && x.id === ord.budgetId) ||
+                    (snap.budgetNumber && String(x.numeroPresupuesto || '') === String(snap.budgetNumber))
+                );
+                if (b && Array.isArray(b.items) && b.items.length > 0) {
+                    const freshPrendas = b.items.map(it => ({
+                        nombre: it.description || it.name || 'Prenda',
+                        cantidad: Number(it.quantity || it.qty || 1)
+                    }));
+                    createAndOpenPortalShare({
+                        pedidoId: st.pedido_id,
+                        budgetId: b.id,
+                        whatsapp: b.whatsapp || (b.cliente && b.cliente.whatsapp) || '',
+                        snapshot: {
+                            ...snap,
+                            orderNumber: (ord && ord.orderNumber) || snap.orderNumber || b.numeroPresupuesto || '',
+                            budgetNumber: b.numeroPresupuesto || snap.budgetNumber || '',
+                            line: b.linea || (b.cliente && b.cliente.linea) || snap.line || 'Deportivo',
+                            clientName: (ord && ord.clientName) || (b.cliente && b.cliente.nombre) || snap.clientName || 'Cliente',
+                            prendas: freshPrendas
+                        }
+                    });
+                    return;
+                }
                 const fullUrl = getPortalBaseUrl() + '/portal/' + st.token_publico;
                 const leads = typeof getLeads === 'function' ? getLeads() : [];
                 const lead = leads.find(l => (l.clientName || '').toLowerCase() === String(snap.clientName || '').toLowerCase());
