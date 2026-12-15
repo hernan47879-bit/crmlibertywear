@@ -397,10 +397,16 @@
 
                 <div id="editRequestBox" style="display: none; margin-top: 16px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 14px;">
                     <div style="font-size: 0.85rem; font-weight: 800; color: #92400e; margin-bottom: 6px;">🔒 Talles grabados (no editables)</div>
-                    <p style="margin: 0 0 10px 0; font-size: 0.8rem; color: #78350f;">Si necesitás corregir un talle, nombre o dorsal que ya fue enviado, enviá una solicitud a LIBERTY WEAR para que habiliten la edición:</p>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <input type="text" id="editRequestMsgInput" class="form-control" style="flex: 1; min-width: 220px;" placeholder="Ej: Cambiar talle de Juan Pérez de M a L...">
-                        <button type="button" id="sendEditRequestBtn" class="btn btn-primary" style="white-space: nowrap;">📝 Solicitar Edición</button>
+                    <p style="margin: 0 0 10px 0; font-size: 0.8rem; color: #78350f;">Si necesitás corregir una prenda ya enviada, seleccioná <strong>solo esa prenda</strong> en la lista, explicá el cambio y enviá la solicitud:</p>
+                    <div style="display: flex; flex-direction: column; gap: 8px;">
+                        <div>
+                            <label class="field-label" for="editRequestItemSelect" style="color: #92400e;">1. Elegí la prenda a modificar (por número)</label>
+                            <select id="editRequestItemSelect" class="form-control"></select>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <input type="text" id="editRequestMsgInput" class="form-control" style="flex: 1; min-width: 220px;" placeholder="2. Escribí el cambio (ej: Cambiar talle de M a L)">
+                            <button type="button" id="sendEditRequestBtn" class="btn btn-primary" style="white-space: nowrap;">📝 Solicitar Edición</button>
+                        </div>
                     </div>
                     <div id="editRequestsHistoryList" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;"></div>
                 </div>
@@ -660,6 +666,9 @@
                     card.className = 'item-row-card';
 
                     if (item._locked) {
+                        const lockedPairs = [item.nombre_estampa, item.numero_dorsal, item.notas]
+                            .map(v => String(v || '').trim())
+                            .filter(Boolean);
                         card.style.background = '#f8fafc';
                         card.style.borderColor = '#cbd5e1';
                         card.innerHTML = `
@@ -670,15 +679,17 @@
                                     <span style="background:#e2e8f0; color:#475569; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700;">🔒 Grabado (No editable)</span>
                                 </div>
                             </div>
-                            <div style="margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; font-size:0.84rem; color:#334155;">
-                                <span><strong>Nombre/Apodo:</strong> ${escapeHtml(item.nombre_estampa || '-')}</span>
-                                <span><strong>Dorsal:</strong> ${escapeHtml(item.numero_dorsal || '-')}</span>
-                                ${item.notas ? `<span><strong>Notas:</strong> ${escapeHtml(item.notas)}</span>` : ''}
-                            </div>
+                            ${lockedPairs.length > 0 ? `<div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap; font-size:0.82rem; color:#334155;">${lockedPairs.map(p => `<span style="background:#ffffff; border:1px solid #e2e8f0; padding:3px 9px; border-radius:6px;">${escapeHtml(p)}</span>`).join('')}</div>` : ''}
                         `;
                         container.appendChild(card);
                         return;
                     }
+
+                    if (!Array.isArray(item.extraFields)) {
+                        item.extraFields = hydrateExtraFields(item);
+                    }
+                    const extras = item.extraFields;
+                    const canAddMoreExtras = extras.length < 3;
 
                     const prodSelectHtml = prodOpts.map(p => {
                         const loaded = getLoadedCountForProduct(p.name);
@@ -692,6 +703,20 @@
                         `<option value="${escapeHtml(s)}" ${s === item.talle ? 'selected' : ''}>${escapeHtml(s)}</option>`
                     ).join('');
 
+                    const extrasHtml = extras.map((ef, efIdx) => `
+                        <div style="display:grid; grid-template-columns: 1fr 1fr auto; gap:8px; align-items:end; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px; margin-top:8px;">
+                            <div>
+                                <label class="field-label">Descripción ${efIdx + 1}</label>
+                                <input type="text" class="form-control" data-extra-idx="${idx}" data-extra-pos="${efIdx}" data-extra-key="desc" value="${escapeHtml(ef.desc || '')}" placeholder="Ej: NOMBRE">
+                            </div>
+                            <div>
+                                <label class="field-label">Objeto ${efIdx + 1}</label>
+                                <input type="text" class="form-control" data-extra-idx="${idx}" data-extra-pos="${efIdx}" data-extra-key="val" value="${escapeHtml(ef.val || '')}" placeholder="Ej: HERNAN">
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fecaca; height:38px;" data-del-extra-idx="${idx}" data-del-extra-pos="${efIdx}" title="Quitar campo">✕</button>
+                        </div>
+                    `).join('');
+
                     card.innerHTML = `
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                             <strong style="font-size:0.82rem; color:#1e3a8a;">#${idx + 1} Integrante / Prenda</strong>
@@ -699,33 +724,23 @@
                                 <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fecaca;" data-del-idx="${idx}">✕ Quitar</button>
                             </div>
                         </div>
-                        <div class="item-row-grid">
-                            <div>
+                        <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; margin-top:6px;">
+                            <div style="flex:1; min-width:160px;">
                                 <label class="field-label">Prenda</label>
                                 <select class="form-control" data-field="producto_id" data-idx="${idx}">${prodSelectHtml}</select>
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Elegí el artículo de tu presupuesto al que corresponde esta prenda.</div>
                             </div>
-                            <div>
+                            <div style="min-width:140px;">
                                 <label class="field-label">Talle</label>
                                 <select class="form-control" data-field="talle" data-idx="${idx}">${sizeSelectHtml}</select>
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Seleccioná el talle exacto para esta prenda.</div>
                             </div>
                             <div>
-                                <label class="field-label">Nombre / Apodo Estampa</label>
-                                <input type="text" class="form-control" data-field="nombre_estampa" data-idx="${idx}" value="${escapeHtml(item.nombre_estampa || '')}" placeholder="Ej: GÓMEZ / LEO">
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Escribilo tal cual querés que se estampe (respetá mayúsculas o apodo).</div>
-                            </div>
-                            <div>
-                                <label class="field-label">N.º Dorsal (Opcional)</label>
-                                <input type="text" class="form-control" data-field="numero_dorsal" data-idx="${idx}" value="${escapeHtml(item.numero_dorsal || '')}" placeholder="Ej: 10">
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Número para la espalda o short. Si no lleva número, dejalo vacío.</div>
-                            </div>
-                            <div>
-                                <label class="field-label">Notas</label>
-                                <input type="text" class="form-control" data-field="notas" data-idx="${idx}" value="${escapeHtml(item.notas || '')}" placeholder="Ej: Manga larga">
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Aclaraciones extras para taller (ej: manga larga, cuello en V).</div>
+                                <button type="button" class="btn btn-accent btn-sm" style="height:38px; padding:0 12px; font-weight:800; ${canAddMoreExtras ? '' : 'opacity:0.5;'}" data-add-extra-idx="${idx}" ${canAddMoreExtras ? '' : 'disabled'} title="Sumar campo opcional (máximo 3)">
+                                    ${canAddMoreExtras ? '➕ Agregar campo' : 'Máx. 3 campos'}
+                                </button>
                             </div>
                         </div>
+                        <div style="font-size: 0.72rem; color: #64748b; margin-top: 5px; line-height: 1.3;">Elegí el talle y, si necesitás agregar nombre, número o aclaración, tocá <strong>➕</strong> (hasta 3 campos; los vacíos no se envían).</div>
+                        ${extrasHtml}
                     `;
                     container.appendChild(card);
                 });
@@ -800,7 +815,8 @@
                 btn.textContent = '⏳ Guardando...';
 
                 const isEditUnlocked = Boolean(portalData && portalData.edicion_habilitada);
-                const itemsPayload = isEditUnlocked ? currentItems : currentItems.filter(it => !it._locked);
+                const rawPayload = isEditUnlocked ? currentItems : currentItems.filter(it => !it._locked);
+                const itemsPayload = rawPayload.map(serializeItemExtras);
 
                 try {
                     const res = await fetch(`/api/portal/${encodeURIComponent(token)}/save`, {
@@ -818,7 +834,10 @@
                         return;
                     }
 
-                    if (portalData) portalData.edicion_habilitada = false;
+                    if (portalData) {
+                        portalData.edicion_habilitada = false;
+                        portalData.edicion_item_id = '';
+                    }
                     if (Array.isArray(data.items)) {
                         currentItems = data.items.map(it => ({ ...it, _locked: true }));
                     } else {
@@ -873,12 +892,66 @@
                     nombre_estampa: '',
                     numero_dorsal: '',
                     notas: '',
+                    extraFields: [],
                     precio_unitario: 0
                 });
                 renderItemsList();
             });
 
+            function hydrateExtraFields(item) {
+                const raw = [item.nombre_estampa, item.numero_dorsal, item.notas]
+                    .map(v => String(v || '').trim())
+                    .filter(Boolean);
+                return raw.slice(0, 3).map(txt => {
+                    const colonIdx = txt.indexOf(':');
+                    if (colonIdx > 0) {
+                        return { desc: txt.slice(0, colonIdx).trim(), val: txt.slice(colonIdx + 1).trim() };
+                    }
+                    return { desc: 'DATO', val: txt };
+                });
+            }
+
+            function serializeItemExtras(item) {
+                if (item._locked) return item;
+                const extras = Array.isArray(item.extraFields) ? item.extraFields : hydrateExtraFields(item);
+                const completed = extras
+                    .map(ef => ({ desc: String(ef.desc || '').trim(), val: String(ef.val || '').trim() }))
+                    .filter(ef => ef.desc !== '' || ef.val !== '')
+                    .slice(0, 3)
+                    .map(ef => (ef.desc && ef.val) ? `${ef.desc}: ${ef.val}` : (ef.val || ef.desc));
+                return {
+                    ...item,
+                    nombre_estampa: completed[0] || '',
+                    numero_dorsal: completed[1] || '',
+                    notas: completed[2] || ''
+                };
+            }
+
             document.getElementById('itemsListContainer').addEventListener('click', (e) => {
+                const addExtraBtn = e.target.closest('[data-add-extra-idx]');
+                if (addExtraBtn) {
+                    const idx = Number(addExtraBtn.getAttribute('data-add-extra-idx'));
+                    const it = currentItems[idx];
+                    if (it && !it._locked) {
+                        if (!Array.isArray(it.extraFields)) it.extraFields = [];
+                        if (it.extraFields.length < 3) {
+                            it.extraFields.push({ desc: '', val: '' });
+                            renderItemsList();
+                        }
+                    }
+                    return;
+                }
+                const delExtraBtn = e.target.closest('[data-del-extra-idx]');
+                if (delExtraBtn) {
+                    const idx = Number(delExtraBtn.getAttribute('data-del-extra-idx'));
+                    const pos = Number(delExtraBtn.getAttribute('data-del-extra-pos'));
+                    const it = currentItems[idx];
+                    if (it && !it._locked && Array.isArray(it.extraFields)) {
+                        it.extraFields.splice(pos, 1);
+                        renderItemsList();
+                    }
+                    return;
+                }
                 const delBtn = e.target.closest('[data-del-idx]');
                 if (delBtn) {
                     const idx = Number(delBtn.getAttribute('data-del-idx'));
@@ -889,6 +962,16 @@
             });
 
             document.getElementById('itemsListContainer').addEventListener('input', (e) => {
+                const extraIdx = e.target.getAttribute('data-extra-idx');
+                if (extraIdx !== null) {
+                    const pos = Number(e.target.getAttribute('data-extra-pos'));
+                    const key = e.target.getAttribute('data-extra-key');
+                    const it = currentItems[Number(extraIdx)];
+                    if (it && Array.isArray(it.extraFields) && it.extraFields[pos] && key) {
+                        it.extraFields[pos][key] = e.target.value;
+                    }
+                    return;
+                }
                 const idx = e.target.getAttribute('data-idx');
                 const field = e.target.getAttribute('data-field');
                 if (idx === null || !field || !currentItems[idx]) return;
@@ -937,39 +1020,153 @@
                     renderBudgetSummaryUI();
 
                     const isEditUnlocked = Boolean(portalData.edicion_habilitada);
-                    currentItems = (Array.isArray(data.items) ? data.items : []).map(it => ({ ...it, _locked: !isEditUnlocked }));
+                    const unlockedItemId = String(portalData.edicion_item_id || '').trim();
+                    currentItems = (Array.isArray(data.items) ? data.items : []).map(it => ({
+                        ...it,
+                        _locked: isEditUnlocked ? (unlockedItemId ? String(it.id) !== unlockedItemId : false) : true
+                    }));
                     currentPayments = Array.isArray(data.pagos) ? data.pagos : [];
                     window._portalEditRequests = Array.isArray(data.editRequests) ? data.editRequests : [];
                     renderItemsList();
                     renderPaymentsList();
                     renderEditRequestUI();
+                    lastPortalSnapshotSig = buildPortalSig(data);
                     appEl.style.display = 'block';
                     setTimeout(() => {
                         const wModal = document.getElementById('welcomeModalOverlay');
                         if (wModal) wModal.style.display = 'flex';
                     }, 250);
+                    startPortalLiveSync();
                 } catch (e) {
                     loadingEl.style.display = 'none';
                     errorEl.style.display = 'block';
                 }
             }
 
+            let lastPortalSnapshotSig = '';
+            let isPortalLiveSyncing = false;
+            let portalLiveSyncStarted = false;
+
+            function buildPortalSig(data) {
+                return JSON.stringify({
+                    p: data.portal ? {
+                        e: data.portal.estado_carga_cliente,
+                        u: data.portal.edicion_habilitada,
+                        i: data.portal.edicion_item_id,
+                        a: data.portal.portal_activo,
+                        s: data.portal.datos_snapshot
+                    } : null,
+                    i: data.items || [],
+                    g: (data.pagos || []).map(x => ({ id: x.id, est: x.estado_verificacion, m: x.monto })),
+                    r: data.editRequests || []
+                });
+            }
+
+            async function syncPortalLiveEverySecond() {
+                if (isPortalLiveSyncing || document.hidden) return;
+                isPortalLiveSyncing = true;
+                try {
+                    const res = await fetch(`/api/portal/${encodeURIComponent(token)}`, { cache: 'no-store' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (!data || !data.ok || !data.portal) return;
+
+                    const newSig = buildPortalSig(data);
+                    if (newSig === lastPortalSnapshotSig) return;
+
+                    const prevUnlocked = Boolean(portalData && portalData.edicion_habilitada);
+                    const nextUnlocked = Boolean(data.portal.edicion_habilitada);
+                    lastPortalSnapshotSig = newSig;
+                    portalData = data.portal;
+
+                    const snap = portalData.datos_snapshot || {};
+                    document.getElementById('pClientName').textContent = snap.clientName || '-';
+                    document.getElementById('pOrderNum').textContent = snap.orderNumber || 'Pendiente';
+                    document.getElementById('pBudgetNum').textContent = snap.budgetNumber || '-';
+                    document.getElementById('pLine').textContent = snap.line || 'General';
+                    document.getElementById('portalStatusBadge').textContent = portalData.estado_carga_cliente || 'Pendiente';
+
+                    const unlockedItemId = String(portalData.edicion_item_id || '').trim();
+                    // Conservar filas nuevas en borrador y la fila que el usuario esté editando en este instante
+                    const draftNewItems = currentItems.filter(it => !it._locked && !it.id);
+                    const activeEl = document.activeElement;
+                    const isTypingInList = activeEl && document.getElementById('itemsListContainer') && document.getElementById('itemsListContainer').contains(activeEl);
+                    const editingUnlockedDraft = isTypingInList && unlockedItemId
+                        ? currentItems.find(it => it.id && String(it.id) === unlockedItemId)
+                        : null;
+
+                    const serverItems = (Array.isArray(data.items) ? data.items : []).map(it => {
+                        if (editingUnlockedDraft && String(it.id) === unlockedItemId) {
+                            return editingUnlockedDraft;
+                        }
+                        return {
+                            ...it,
+                            _locked: nextUnlocked ? (unlockedItemId ? String(it.id) !== unlockedItemId : false) : true
+                        };
+                    });
+
+                    currentItems = [...serverItems, ...draftNewItems];
+                    currentPayments = Array.isArray(data.pagos) ? data.pagos : [];
+                    window._portalEditRequests = Array.isArray(data.editRequests) ? data.editRequests : [];
+
+                    if (!isTypingInList) {
+                        renderItemsList();
+                    } else {
+                        updateTotalsUI();
+                    }
+                    renderPaymentsList();
+                    renderEditRequestUI();
+
+                    if (!prevUnlocked && nextUnlocked) {
+                        showToast('🔓 ¡LIBERTY WEAR habilitó la edición solicitada!');
+                    }
+                } catch (e) {
+                } finally {
+                    isPortalLiveSyncing = false;
+                }
+            }
+
+            function startPortalLiveSync() {
+                if (portalLiveSyncStarted) return;
+                portalLiveSyncStarted = true;
+                setInterval(syncPortalLiveEverySecond, 1000);
+                window.addEventListener('focus', syncPortalLiveEverySecond);
+            }
+
             function renderEditRequestUI() {
                 const unlockedBanner = document.getElementById('editUnlockedBanner');
                 const reqBox = document.getElementById('editRequestBox');
+                const itemSelect = document.getElementById('editRequestItemSelect');
                 const histList = document.getElementById('editRequestsHistoryList');
                 const isUnlocked = Boolean(portalData && portalData.edicion_habilitada);
                 const hasLocked = currentItems.some(it => it._locked);
 
-                if (unlockedBanner) unlockedBanner.style.display = isUnlocked ? 'block' : 'none';
+                if (unlockedBanner) {
+                    unlockedBanner.style.display = isUnlocked ? 'block' : 'none';
+                    if (isUnlocked && portalData && portalData.edicion_item_id) {
+                        unlockedBanner.textContent = '🔓 Edición habilitada solo para la prenda autorizada. Modificala y volvé a guardar para fijarla.';
+                    }
+                }
                 if (reqBox) reqBox.style.display = (!isUnlocked && hasLocked) ? 'block' : 'none';
+
+                if (itemSelect) {
+                    const lockedOpts = currentItems
+                        .map((it, idx) => ({ it, num: idx + 1 }))
+                        .filter(x => x.it._locked && x.it.id);
+                    itemSelect.innerHTML = lockedOpts.length > 0
+                        ? lockedOpts.map(({ it, num }) => {
+                            const label = `#${num} — ${it.producto_id || 'Prenda'} (Talle: ${it.talle || '-'}${it.nombre_estampa ? ' · ' + it.nombre_estampa : ''}${it.numero_dorsal ? ' · #' + it.numero_dorsal : ''})`;
+                            return `<option value="${escapeHtml(it.id)}" data-label="${escapeHtml(label)}">${escapeHtml(label)}</option>`;
+                        }).join('')
+                        : '<option value="">No hay prendas grabadas</option>';
+                }
 
                 if (histList) {
                     const reqs = Array.isArray(window._portalEditRequests) ? window._portalEditRequests : [];
                     histList.innerHTML = reqs.map(r => {
                         const c = r.estado === 'Aprobada' ? '#047857' : (r.estado === 'Rechazada' ? '#dc2626' : '#b45309');
                         return `<div style="background:#ffffff;border:1px solid #fde68a;border-radius:8px;padding:7px 10px;font-size:0.78rem;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-                            <span>"${escapeHtml(r.mensaje)}"</span>
+                            <span>${r.item_label ? `<strong>${escapeHtml(r.item_label)}:</strong> ` : ''}"${escapeHtml(r.mensaje)}"</span>
                             <strong style="color:${c};">${escapeHtml(r.estado)}</strong>
                         </div>`;
                     }).join('');
@@ -977,8 +1174,13 @@
             }
 
             document.getElementById('sendEditRequestBtn').addEventListener('click', async () => {
+                const sel = document.getElementById('editRequestItemSelect');
+                const itemId = sel ? sel.value : '';
+                const opt = sel && sel.selectedOptions ? sel.selectedOptions[0] : null;
+                const itemLabel = opt ? (opt.getAttribute('data-label') || opt.textContent) : '';
                 const inp = document.getElementById('editRequestMsgInput');
                 const msg = (inp ? inp.value : '').trim();
+                if (!itemId) { showToast('⚠️ Seleccioná la prenda que querés modificar'); return; }
                 if (!msg) { showToast('⚠️ Escribí qué cambio necesitás hacer'); return; }
                 const btn = document.getElementById('sendEditRequestBtn');
                 btn.disabled = true;
@@ -986,7 +1188,7 @@
                     const res = await fetch(`/api/portal/${encodeURIComponent(token)}/request-edit`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ mensaje: msg })
+                        body: JSON.stringify({ itemId, itemLabel, mensaje: msg })
                     });
                     const data = await res.json();
                     if (!res.ok || !data.ok) { showToast('⚠️ ' + (data.error || 'Error al enviar solicitud')); return; }

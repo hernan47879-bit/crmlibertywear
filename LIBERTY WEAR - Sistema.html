@@ -13816,8 +13816,8 @@
                 }
             }
 
-            // Sincronización continua cada 3 segundos para que todos vean tareas, chat y cambios al instante
-            setInterval(pollLiveServerUpdates, 3000);
+            // Sincronización continua cada 1 segundo para que todos vean tareas, chat, portal y cambios al instante
+            setInterval(pollLiveServerUpdates, 1000);
             window.addEventListener('focus', () => {
                 document.title = 'Liberty Wear — Gestión Comercial';
                 pollLiveServerUpdates();
@@ -14418,6 +14418,7 @@
                         <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px;">
                             <div style="flex:1;min-width:200px;">
                                 <div style="font-size:0.78rem;font-weight:800;color:#92400e;">📝 Solicitud de Edición del Cliente · <span style="color:${badgeColor};">${escapeHTML(r.estado)}</span></div>
+                                ${r.item_label ? `<div style="font-size:0.82rem;font-weight:700;color:#1e3a8a;margin-top:3px;">Prenda: ${escapeHTML(r.item_label)}</div>` : ''}
                                 <div style="font-size:0.86rem;color:#0f172a;margin-top:3px;">"${escapeHTML(r.mensaje || '')}"</div>
                             </div>
                             ${isPend ? `
