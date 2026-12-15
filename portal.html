@@ -339,7 +339,7 @@
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" id="openTutorialHeaderBtn" class="btn btn-sm" style="background: rgba(255,255,255,0.16); color: #ffffff; border: 1px solid rgba(255,255,255,0.35); border-radius: 999px; padding: 6px 12px;">🎓 Ver Tutorial</button>
+                        <button type="button" id="openTutorialHeaderBtn" class="btn btn-sm" style="background: rgba(255,255,255,0.2); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.5); border-radius: 999px; padding: 6px 14px; font-weight: 800; letter-spacing: 0.4px;">🎓 TUTORIAL</button>
                         <span id="portalStatusBadge" class="badge-status" style="background: #fef3c7; color: #92400e;">⏳ Pendiente</span>
                     </div>
                 </div>
@@ -366,35 +366,6 @@
         </header>
 
         <main class="portal-container">
-            <!-- TUTORIAL PASO A PASO -->
-            <section class="portal-card" style="background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%); border: 1.5px solid #93c5fd;">
-                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <div>
-                        <h2 class="portal-card-title" style="margin: 0; color: #1e3a8a;">📖 Tutorial Paso a Paso: ¿Cómo completar tu pedido?</h2>
-                        <p class="portal-card-sub" style="margin: 2px 0 0 0;">Seguí estos 4 pasos simples para cargar talles, nombres y comprobantes de pago sin errores:</p>
-                    </div>
-                    <button type="button" onclick="const b=document.getElementById('portalTutorialBody'); const h=b.style.display==='none'; b.style.display=h?'grid':'none'; this.textContent=h?'🔼 Ocultar guía':'🔽 Ver guía';" class="btn btn-outline btn-sm">🔼 Ocultar guía</button>
-                </div>
-                <div id="portalTutorialBody" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px;">
-                    <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 11px 12px;">
-                        <strong style="color: #1d4ed8; font-size: 0.84rem;">1️⃣ Agregá cada prenda</strong>
-                        <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: #334155; line-height: 1.4;">Tocá <strong>“➕ Agregar Integrante / Prenda”</strong> para abrir una tarjeta nueva por cada persona o prenda del presupuesto.</p>
-                    </div>
-                    <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 11px 12px;">
-                        <strong style="color: #1d4ed8; font-size: 0.84rem;">2️⃣ Talles y estampado</strong>
-                        <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: #334155; line-height: 1.4;">Elegí prenda, talle (revisá la <strong>📏 Tabla de Medidas</strong>), nombre/apodo exacto para estampar y número dorsal.</p>
-                    </div>
-                    <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 11px 12px;">
-                        <strong style="color: #1d4ed8; font-size: 0.84rem;">3️⃣ Subí tu comprobante</strong>
-                        <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: #334155; line-height: 1.4;">Transferí al Alias o CBU de <strong>LIBERTY WEAR</strong>, completá monto, titular, fecha y adjuntá la foto o PDF del comprobante.</p>
-                    </div>
-                    <div style="background: #ffffff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 11px 12px;">
-                        <strong style="color: #1d4ed8; font-size: 0.84rem;">4️⃣ Guardá y confirmá</strong>
-                        <p style="margin: 4px 0 0 0; font-size: 0.78rem; color: #334155; line-height: 1.4;">Tocá <strong>“💾 Guardar Avance”</strong> o <strong>“✅ Confirmar y Enviar”</strong>. <em>Una vez grabado queda fijo y no se puede editar sin solicitud.</em></p>
-                    </div>
-                </div>
-            </section>
-
             <!-- RESUMEN DE PRENDAS PRESUPUESTADAS -->
             <section class="portal-card">
                 <h2 class="portal-card-title">📋 Resumen de Prendas Presupuestadas</h2>
