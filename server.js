@@ -601,6 +601,32 @@ app.post('/api/portal/admin/sync-order-number', async (req, res) => {
   }
 });
 
+// Admin CRM: eliminar un portal y sus talles/pagos/solicitudes
+app.delete('/api/portal/admin/pedido/:pedidoId', async (req, res) => {
+  try {
+    const pedidoId = String(req.params.pedidoId);
+    if (pool) {
+      await pool.query('DELETE FROM pedido_items_detalle WHERE pedido_id = $1', [pedidoId]);
+      await pool.query('DELETE FROM pedido_pagos_cliente WHERE pedido_id = $1', [pedidoId]);
+      await pool.query('DELETE FROM portal_edit_requests WHERE pedido_id = $1', [pedidoId]);
+      await pool.query('DELETE FROM portal_pedidos WHERE pedido_id = $1', [pedidoId]);
+      return res.json({ ok: true });
+    } else {
+      const { raw, portal } = getLocalPortalStore();
+      delete portal.pedidos[pedidoId];
+      portal.items = portal.items.filter(i => i.pedido_id !== pedidoId);
+      portal.pagos = portal.pagos.filter(pg => pg.pedido_id !== pedidoId);
+      if (Array.isArray(portal.editRequests)) {
+        portal.editRequests = portal.editRequests.filter(er => er.pedido_id !== pedidoId);
+      }
+      writeLocalFallback(raw);
+      return res.json({ ok: true });
+    }
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
 // Admin CRM: obtener detalle de talles y pagos de un pedido
 app.get('/api/portal/admin/pedido/:pedidoId', async (req, res) => {
   try {

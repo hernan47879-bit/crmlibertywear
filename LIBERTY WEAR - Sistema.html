@@ -4747,7 +4747,7 @@
     </div>
 
     <!-- MODAL COMPARTIR LINK DE PORTAL CLIENTE -->
-    <div id="portalShareLinkModal" class="modal-overlay no-print" style="display: none; z-index: 9500;">
+    <div id="portalShareLinkModal" class="modal-overlay no-print" style="display: none; z-index: 9850;">
         <div class="modal-card" style="max-width: 580px; width: 95%; background: #ffffff; color: #0f172a; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.45); overflow: hidden; border: 1px solid #cbd5e1;">
             <div class="modal-header" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; border-bottom: 1px solid #1e40af; display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 20px; gap: 12px;">
                 <div>
@@ -14220,10 +14220,25 @@
                             </td>
                             <td>${pagosHtml}</td>
                             <td style="text-align: center;">
-                                <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
-                                    <button type="button" onclick="openPortalAdminModal('${st.pedido_id}')" class="btn-submit" style="width:auto;padding:7px 12px;font-size:0.8rem;font-weight:800;">
-                                        👕 Talles y Comprobantes
+                                <div class="task-dropdown-container">
+                                    <button type="button" class="task-dropdown-btn" onclick="toggleTaskDropdown(event, '${st.pedido_id}', 'paPortalDropdown_')" title="Acciones para este portal">
+                                        <span>⚙️ Acciones</span>
+                                        <span style="font-size: 0.65rem;">▼</span>
                                     </button>
+                                    <div id="paPortalDropdown_${st.pedido_id}" class="task-dropdown-menu">
+                                        <button type="button" class="task-dropdown-item" onclick="openPortalAdminModal('${st.pedido_id}')" title="Ver talles, nombres y comprobantes de pago">
+                                            <span>👕</span>
+                                            <span>Talles y Comprobantes</span>
+                                        </button>
+                                        <button type="button" class="task-dropdown-item" onclick="openPortalShareForPortalRow('${st.pedido_id}')" title="Ver ventana para copiar link o enviar por WhatsApp">
+                                            <span>🔗</span>
+                                            <span>Link / Enviar WhatsApp</span>
+                                        </button>
+                                        <button type="button" class="task-dropdown-item item-delete" onclick="deletePortalPedido('${st.pedido_id}')" title="Eliminar este portal permanentemente (requiere CLAVE)">
+                                            <span>🗑️</span>
+                                            <span>Eliminar Portal</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </td>
                         </tr>
@@ -14386,8 +14401,50 @@
                 });
             };
 
+            window.openPortalShareForPortalRow = function(pedidoId) {
+                closeAllTaskDropdowns();
+                const st = (portalStatesMap || {})[pedidoId];
+                if (!st || !st.token_publico) {
+                    openPortalShareForOrderId(pedidoId);
+                    return;
+                }
+                const snap = st.datos_snapshot || {};
+                const fullUrl = getPortalBaseUrl() + '/portal/' + st.token_publico;
+                const leads = typeof getLeads === 'function' ? getLeads() : [];
+                const lead = leads.find(l => (l.clientName || '').toLowerCase() === String(snap.clientName || '').toLowerCase());
+                currentPortalShareData = {
+                    url: fullUrl,
+                    whatsapp: (lead && lead.phone) ? lead.phone : '',
+                    clientName: snap.clientName || 'Cliente',
+                    orderNumber: snap.orderNumber || '',
+                    budgetNumber: snap.budgetNumber || ''
+                };
+                document.getElementById('portalShareUrlInput').value = fullUrl;
+                document.getElementById('portalShareStatusBadge').textContent = `${st.estado_carga_cliente || 'Pendiente'} — ${currentPortalShareData.clientName}`;
+                document.getElementById('portalShareLinkModal').style.display = 'flex';
+            };
+
+            window.deletePortalPedido = async function(pedidoId) {
+                closeAllTaskDropdowns();
+                const st = (portalStatesMap || {})[pedidoId] || {};
+                const snap = st.datos_snapshot || {};
+                const label = `${snap.clientName || 'Cliente'} (Pedido #${snap.orderNumber || 'S/N'} / Presup. #${snap.budgetNumber || 'S/N'})`;
+                if (!(await confirmDeleteWithClave(`Portal de Autogestión de ${label}`))) return;
+                try {
+                    const res = await fetch(`/api/portal/admin/pedido/${encodeURIComponent(pedidoId)}`, { method: 'DELETE' });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error((data && data.error) || 'No se pudo eliminar');
+                    delete portalStatesMap[pedidoId];
+                    renderPortalAdminSection();
+                    if (typeof renderOrdersControl === 'function') renderOrdersControl();
+                    showSaveNotification('🗑️ Portal Eliminado', `Se eliminó el portal de ${snap.clientName || 'Cliente'}.`, 'warning');
+                } catch (err) {
+                    showSaveNotification('❌ Error', err.message || 'No se pudo eliminar el portal', 'error');
+                }
+            };
+
             window.openPortalShareForCurrentAdminOrder = function() {
-                if (currentPortalAdminOrderId) openPortalShareForOrderId(currentPortalAdminOrderId);
+                if (currentPortalAdminOrderId) openPortalShareForPortalRow(currentPortalAdminOrderId);
             };
 
             window.closePortalShareModal = function() {
