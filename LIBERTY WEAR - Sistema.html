@@ -2806,7 +2806,8 @@
 
             <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
                 <div style="font-weight: 800; color: #1e3a8a; font-size: 0.88rem; white-space: nowrap;">🔗 Crear Link para Presupuesto:</div>
-                <select id="paCreateBudgetSelect" style="flex: 1; min-width: 260px; padding: 10px 12px; border: 1px solid #93c5fd; border-radius: 10px; font-weight: 600; background: #ffffff; color: #0f172a;">
+                <input type="text" id="paCreateBudgetSearchInput" oninput="renderPaBudgetSelectOptions()" placeholder="🔍 Buscar por N° presupuesto o cliente..." style="min-width: 220px; flex: 0.8; padding: 10px 12px; border: 1px solid #93c5fd; border-radius: 10px; background: #ffffff; color: #0f172a;">
+                <select id="paCreateBudgetSelect" style="flex: 1.4; min-width: 260px; padding: 10px 12px; border: 1px solid #93c5fd; border-radius: 10px; font-weight: 600; background: #ffffff; color: #0f172a;">
                     <option value="">-- Seleccioná un presupuesto --</option>
                 </select>
                 <button type="button" onclick="createPortalLinkFromAdminSelect()" class="btn-submit" style="width: auto; padding: 10px 18px; font-weight: 800; white-space: nowrap;">
@@ -14158,18 +14159,7 @@
                 const orders = typeof getOrdersControl === 'function' ? getOrdersControl() : [];
                 const budgets = typeof getPresupuestos === 'function' ? getPresupuestos() : [];
 
-                const paBudgetSel = document.getElementById('paCreateBudgetSelect');
-                if (paBudgetSel) {
-                    const prevVal = paBudgetSel.value;
-                    paBudgetSel.innerHTML = '<option value="">-- Seleccioná un presupuesto para generar su link --</option>' +
-                        budgets.map(b => {
-                            const cName = (b.cliente && b.cliente.nombre) || b.clientName || 'Cliente';
-                            const lin = b.linea || (b.cliente && b.cliente.linea) || '';
-                            const itemsTxt = Array.isArray(b.items) ? b.items.map(it => `${it.quantity || it.qty || 1} ${it.description}`).join(', ') : '';
-                            return `<option value="${escapeHTML(b.id)}">Presup. #${escapeHTML(b.numeroPresupuesto || 'S/N')} — ${escapeHTML(cName)}${lin ? ' (' + escapeHTML(lin) + ')' : ''}${itemsTxt ? ' | ' + escapeHTML(itemsTxt) : ''}</option>`;
-                        }).join('');
-                    if (prevVal && budgets.some(b => b.id === prevVal)) paBudgetSel.value = prevVal;
-                }
+                renderPaBudgetSelectOptions();
 
                 const totalPortals = states.length;
                 const completados = states.filter(s => s.estado_carga_cliente === 'Completado por cliente' || s.estado_carga_cliente === 'Aprobado por taller').length;
@@ -14509,6 +14499,35 @@
                     showSaveNotification('❌ Error', err.message || 'No se pudo eliminar el portal', 'error');
                 }
             };
+
+            function renderPaBudgetSelectOptions() {
+                const paBudgetSel = document.getElementById('paCreateBudgetSelect');
+                if (!paBudgetSel) return;
+                const budgets = typeof getPresupuestos === 'function' ? getPresupuestos() : [];
+                const q = (document.getElementById('paCreateBudgetSearchInput') ? document.getElementById('paCreateBudgetSearchInput').value : '').trim().toLowerCase();
+                const prevVal = paBudgetSel.value;
+                const filtered = budgets.filter(b => {
+                    if (!q) return true;
+                    const num = String(b.numeroPresupuesto || '').toLowerCase();
+                    const cName = String((b.cliente && b.cliente.nombre) || b.clientName || '').toLowerCase();
+                    return num.includes(q) || cName.includes(q);
+                });
+                const placeholder = filtered.length === 0
+                    ? '<option value="">-- No se encontraron presupuestos --</option>'
+                    : '<option value="">-- Seleccioná un presupuesto para generar su link --</option>';
+                paBudgetSel.innerHTML = placeholder + filtered.map(b => {
+                    const cName = (b.cliente && b.cliente.nombre) || b.clientName || 'Cliente';
+                    const lin = b.linea || (b.cliente && b.cliente.linea) || '';
+                    const itemsTxt = Array.isArray(b.items) ? b.items.map(it => `${it.quantity || it.qty || 1} ${it.description}`).join(', ') : '';
+                    return `<option value="${escapeHTML(b.id)}">Presup. #${escapeHTML(b.numeroPresupuesto || 'S/N')} — ${escapeHTML(cName)}${lin ? ' (' + escapeHTML(lin) + ')' : ''}${itemsTxt ? ' | ' + escapeHTML(itemsTxt) : ''}</option>`;
+                }).join('');
+                if (q && filtered.length === 1) {
+                    paBudgetSel.value = filtered[0].id;
+                } else if (prevVal && filtered.some(b => b.id === prevVal)) {
+                    paBudgetSel.value = prevVal;
+                }
+            }
+            window.renderPaBudgetSelectOptions = renderPaBudgetSelectOptions;
 
             window.createPortalLinkFromAdminSelect = function() {
                 const sel = document.getElementById('paCreateBudgetSelect');

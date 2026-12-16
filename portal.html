@@ -391,30 +391,8 @@
                         ➕ Agregar Integrante / Prenda
                     </button>
                     <button type="button" id="saveProgressBtn" class="btn btn-outline" style="flex: 1; min-width: 160px;">
-                        💾 Guardar Avance
+                        💾 Guardar Bloque / Avance
                     </button>
-                </div>
-
-                <div id="editRequestBox" style="display: none; margin-top: 16px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 14px;">
-                    <div style="font-size: 0.85rem; font-weight: 800; color: #92400e; margin-bottom: 6px;">🔒 Talles grabados (no editables)</div>
-                    <div id="editRequestTimerInfo" style="font-size: 0.78rem; font-weight: 700; color: #b45309; margin-bottom: 8px;"></div>
-                    <div id="editRequestFormWrap">
-                        <p style="margin: 0 0 10px 0; font-size: 0.8rem; color: #78350f;">Si necesitás corregir una prenda ya enviada, seleccioná <strong>solo esa prenda</strong> en la lista, explicá el cambio y enviá la solicitud (plazo máximo: 48 hs desde la confirmación):</p>
-                        <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <div>
-                                <label class="field-label" for="editRequestItemSelect" style="color: #92400e;">1. Elegí la prenda a modificar (por número)</label>
-                                <select id="editRequestItemSelect" class="form-control"></select>
-                            </div>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <input type="text" id="editRequestMsgInput" class="form-control" style="flex: 1; min-width: 220px;" placeholder="2. Escribí el cambio (ej: Cambiar talle de M a L)">
-                                <button type="button" id="sendEditRequestBtn" class="btn btn-primary" style="white-space: nowrap;">📝 Solicitar Edición</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="editRequestExpiredNotice" style="display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; font-weight: 700;">
-                        ⏱️ Plazo de 48 horas vencido: ya no es posible modificar ni solicitar cambios en las prendas enviadas.
-                    </div>
-                    <div id="editRequestsHistoryList" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;"></div>
                 </div>
             </section>
 
@@ -495,6 +473,40 @@
             <button type="button" id="confirmAllBtn" class="btn btn-success" style="width: 100%; padding: 14px 20px; font-size: 1rem; font-weight: 800; box-shadow: 0 8px 20px rgba(5, 150, 105, 0.28);">
                 ✅ Confirmar y Enviar a LIBERTY WEAR
             </button>
+
+            <!-- LISTADO DE PRENDAS CARGADAS (AL PIE DE LA PÁGINA) -->
+            <section id="loadedItemsFooterSection" class="portal-card" style="margin-top: 16px; display: none;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+                    <div>
+                        <h2 class="portal-card-title" style="margin: 0;">📋 Listado de Prendas Cargadas</h2>
+                        <p class="portal-card-sub" style="margin: 2px 0 0 0;">Detalle de todo lo ya grabado. Si necesitás corregir alguna prenda, podés solicitar edición abajo.</p>
+                    </div>
+                    <span id="loadedItemsFooterCount" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 4px 11px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;">0 cargadas</span>
+                </div>
+                <div id="loadedItemsFooterList" style="display: flex; flex-direction: column; gap: 6px;"></div>
+
+                <div id="editRequestBox" style="display: none; margin-top: 16px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 14px;">
+                    <div style="font-size: 0.85rem; font-weight: 800; color: #92400e; margin-bottom: 6px;">🔒 Solicitar Edición de una Prenda Grabada</div>
+                    <div id="editRequestTimerInfo" style="font-size: 0.78rem; font-weight: 700; color: #b45309; margin-bottom: 8px;"></div>
+                    <div id="editRequestFormWrap">
+                        <p style="margin: 0 0 10px 0; font-size: 0.8rem; color: #78350f;">Si necesitás corregir una prenda ya enviada, seleccioná <strong>solo esa prenda</strong> en la lista, explicá el cambio y enviá la solicitud (plazo máximo: 48 hs desde la confirmación):</p>
+                        <div style="display: flex; flex-direction: column; gap: 8px;">
+                            <div>
+                                <label class="field-label" for="editRequestItemSelect" style="color: #92400e;">1. Elegí la prenda a modificar (por número)</label>
+                                <select id="editRequestItemSelect" class="form-control"></select>
+                            </div>
+                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                                <input type="text" id="editRequestMsgInput" class="form-control" style="flex: 1; min-width: 220px;" placeholder="2. Escribí el cambio (ej: Cambiar talle de M a L)">
+                                <button type="button" id="sendEditRequestBtn" class="btn btn-primary" style="white-space: nowrap;">📝 Solicitar Edición</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="editRequestExpiredNotice" style="display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; font-weight: 700;">
+                        ⏱️ Plazo de 48 horas vencido: ya no es posible modificar ni solicitar cambios en las prendas enviadas.
+                    </div>
+                    <div id="editRequestsHistoryList" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;"></div>
+                </div>
+            </section>
         </main>
     </div>
 
@@ -823,44 +835,95 @@
                         blocksMap.get(bNum).push({ it, idx });
                     });
 
-                    blocksMap.forEach((entries, bNum) => {
+                    // Mostrar SOLO UN bloque activo (el primero que tenga alguna prenda pendiente o desbloqueada para editar)
+                    let activeBlockEntry = null;
+                    for (const [bNum, entries] of blocksMap.entries()) {
+                        if (entries.some(e => !e.it._locked)) {
+                            activeBlockEntry = { bNum, entries };
+                            break;
+                        }
+                    }
+
+                    if (!activeBlockEntry) {
+                        container.innerHTML = '<div style="text-align:center; padding: 18px; background:#ecfdf5; border:1px solid #6ee7b7; border-radius:10px; color:#047857; font-size:0.88rem; font-weight:700;">✅ ¡Ya se completaron todos los bloques presupuestados! Podés ver el listado completo al pie de la página.</div>';
+                    } else {
+                        const { bNum, entries } = activeBlockEntry;
                         const blockCard = document.createElement('div');
                         blockCard.className = 'item-row-card';
                         blockCard.style.background = '#f8fafc';
                         blockCard.style.border = '1.5px solid #bfdbfe';
-                        const allLocked = entries.every(e => e.it._locked);
                         const rawOwner = entries.map(e => String(e.it.notas || '').trim()).find(Boolean) || '';
                         const ownerClean = rawOwner.replace(/^Bloque\s*\d+\s*·\s*/i, '').trim();
-                        const ownerHeaderHtml = allLocked
-                            ? (ownerClean ? `<span style="background:#dbeafe;color:#1e3a8a;padding:2px 9px;border-radius:999px;font-size:0.75rem;font-weight:800;">👤 ${escapeHtml(ownerClean)}</span>` : '')
-                            : `<div style="margin-bottom:10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
+                        const unlockedOnlyMode = entries.some(e => !e.it._locked && e.it.id);
+                        const visibleEntries = unlockedOnlyMode ? entries.filter(e => !e.it._locked) : entries.filter(e => !e.it._locked);
+                        const ownerHeaderHtml = `<div style="margin-bottom:10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
                                 <label class="field-label" style="color:#1e3a8a;">👤 Nombre y Apellido (quien carga este bloque) *</label>
                                 <input type="text" class="form-control" data-block-owner="${bNum}" value="${escapeHtml(ownerClean)}" placeholder="Ej: Juan Pérez (para identificar de quién es este bloque)">
                                </div>`;
                         blockCard.innerHTML = `
                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                    <strong style="font-size:0.88rem; color:#1e3a8a;">📦 Bloque ${bNum}</strong>
-                                    ${allLocked && ownerClean ? `<span style="background:#dbeafe;color:#1e3a8a;padding:2px 9px;border-radius:999px;font-size:0.75rem;font-weight:800;">👤 ${escapeHtml(ownerClean)}</span>` : ''}
-                                </div>
-                                <span style="font-size:0.74rem; font-weight:700; color:${allLocked ? '#047857' : '#64748b'};">${allLocked ? '✅ Completo y grabado' : 'Completá los talles de esta unidad'}</span>
+                                <strong style="font-size:0.9rem; color:#1e3a8a;">📦 Bloque ${bNum} de ${blocksMap.size}</strong>
+                                <span style="font-size:0.74rem; font-weight:700; color:#64748b;">Completá este bloque y tocá Guardar</span>
                             </div>
-                            ${!allLocked ? ownerHeaderHtml : ''}
+                            ${ownerHeaderHtml}
                             <div style="display:flex; flex-direction:column; gap:8px;">
-                                ${entries.map(e => renderSingleItemInner(e.it, e.idx)).join('')}
+                                ${visibleEntries.map(e => renderSingleItemInner(e.it, e.idx)).join('')}
                             </div>
                         `;
                         container.appendChild(blockCard);
-                    });
+                    }
                 } else {
-                    currentItems.forEach((item, idx) => {
-                        const card = document.createElement('div');
-                        card.innerHTML = renderSingleItemInner(item, idx);
-                        container.appendChild(card);
-                    });
+                    const editableOnly = currentItems.filter(it => !it._locked);
+                    if (editableOnly.length === 0 && currentItems.length > 0) {
+                        container.innerHTML = '<div style="text-align:center; padding: 18px; background:#ecfdf5; border:1px solid #6ee7b7; border-radius:10px; color:#047857; font-size:0.88rem; font-weight:700;">✅ Prendas grabadas. Podés verlas en el listado al pie de la página o agregar una nueva.</div>';
+                    } else {
+                        currentItems.forEach((item, idx) => {
+                            if (item._locked) return;
+                            const card = document.createElement('div');
+                            card.innerHTML = renderSingleItemInner(item, idx);
+                            container.appendChild(card);
+                        });
+                    }
                 }
 
+                renderLoadedItemsFooterList();
                 updateTotalsUI();
+            }
+
+            function renderLoadedItemsFooterList() {
+                const section = document.getElementById('loadedItemsFooterSection');
+                const listEl = document.getElementById('loadedItemsFooterList');
+                const countEl = document.getElementById('loadedItemsFooterCount');
+                if (!section || !listEl) return;
+
+                const lockedItems = currentItems
+                    .map((it, idx) => ({ it, num: idx + 1 }))
+                    .filter(x => x.it._locked && x.it.id);
+
+                if (lockedItems.length === 0) {
+                    section.style.display = 'none';
+                    listEl.innerHTML = '';
+                    return;
+                }
+
+                section.style.display = 'block';
+                if (countEl) countEl.textContent = `${lockedItems.length} ${lockedItems.length === 1 ? 'prenda cargada' : 'prendas cargadas'}`;
+                listEl.innerHTML = lockedItems.map(({ it, num }) => {
+                    const blockTag = it._blockNum && it._blockTotal ? `${it._blockNum}/${it._blockTotal} ` : '';
+                    const ownerClean = String(it.notas || '').replace(/^Bloque\s*\d+\s*·\s*/i, '').trim();
+                    return `
+                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:7px 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.79rem;">
+                            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                                <strong style="color:#0f172a;">#${num} ${escapeHtml(blockTag)}${escapeHtml(it.producto_id || 'Prenda')}</strong>
+                                <span style="background:#dbeafe; color:#1e40af; padding:1px 7px; border-radius:999px; font-weight:800; font-size:0.72rem;">Talle: ${escapeHtml(it.talle || '-')}</span>
+                                ${it.nombre_estampa ? `<span>· <strong>${escapeHtml(it.nombre_estampa)}</strong></span>` : ''}
+                                ${it.numero_dorsal ? `<span>· <strong>#${escapeHtml(it.numero_dorsal)}</strong></span>` : ''}
+                                ${ownerClean ? `<span style="color:#1e3a8a; font-weight:600;">· 👤 ${escapeHtml(ownerClean)}</span>` : ''}
+                            </div>
+                            <span style="color:#64748b; font-size:0.71rem; font-weight:700;">🔒 Grabado</span>
+                        </div>
+                    `;
+                }).join('');
             }
 
             function renderPaymentsList() {
