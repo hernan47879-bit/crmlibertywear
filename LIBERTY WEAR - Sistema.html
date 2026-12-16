@@ -2798,7 +2798,20 @@
                     <button type="button" onclick="refreshPortalStatesMap(true)" class="btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: 700; background: #ffffff; border: 1.5px solid var(--color-primary); color: var(--color-primary);">
                         🔄 Actualizar Cargas
                     </button>
+                    <button type="button" onclick="exportAllPortalsSummaryCSV()" class="btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: 700;">
+                        📥 Exportar Resumen CSV
+                    </button>
                 </div>
+            </div>
+
+            <div style="background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <div style="font-weight: 800; color: #1e3a8a; font-size: 0.88rem; white-space: nowrap;">🔗 Crear Link para Presupuesto:</div>
+                <select id="paCreateBudgetSelect" style="flex: 1; min-width: 260px; padding: 10px 12px; border: 1px solid #93c5fd; border-radius: 10px; font-weight: 600; background: #ffffff; color: #0f172a;">
+                    <option value="">-- Seleccioná un presupuesto --</option>
+                </select>
+                <button type="button" onclick="createPortalLinkFromAdminSelect()" class="btn-submit" style="width: auto; padding: 10px 18px; font-weight: 800; white-space: nowrap;">
+                    🔗 Crear Link Cliente
+                </button>
             </div>
 
             <div class="kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin-bottom: 18px;">
@@ -2828,6 +2841,8 @@
                     <option value="En carga parcial">En carga parcial</option>
                     <option value="Completado por cliente">Completado por cliente</option>
                     <option value="Aprobado por taller">Aprobado por taller</option>
+                    <option value="CON_PAGOS_PEND">💳 Con comprobantes pendientes</option>
+                    <option value="CON_SOLICITUD_EDICION">📝 Con solicitud de edición</option>
                 </select>
             </div>
 
@@ -4806,6 +4821,9 @@
                         <option value="Completado por cliente">Completado por cliente</option>
                         <option value="Aprobado por taller">Aprobado por taller</option>
                     </select>
+                    <button type="button" id="portalAdminToggleActiveBtn" onclick="togglePortalActivoAdmin()" class="btn-secondary" style="width: auto; padding: 7px 12px; font-size: 0.82rem; font-weight: 700;">
+                        🔒 Pausar Link
+                    </button>
                     <button type="button" onclick="openPortalShareForCurrentAdminOrder()" class="btn-secondary" style="width: auto; padding: 7px 12px; font-size: 0.82rem; font-weight: 700;">
                         🔗 Link / WhatsApp
                     </button>
@@ -4818,10 +4836,11 @@
                         Resumen por talle: Sin prendas cargadas todavía.
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px;">
-                        <div style="font-size: 0.82rem; font-weight: 700; color: #475569;">
-                            🔒 Datos grabados por los compradores (solo lectura)
-                        </div>
+                        <input type="text" id="portalAdminItemsSearchInput" oninput="renderPortalAdminItemsTable()" placeholder="🔍 Buscar por nombre, responsable de bloque, prenda o talle..." style="flex: 1; min-width: 220px; padding: 7px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.82rem;" />
                         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button type="button" onclick="copyPortalItemsWhatsApp()" class="btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: 700;">
+                                📋 Copiar Resumen WhatsApp
+                            </button>
                             <button type="button" onclick="exportPortalItemsCSV()" class="btn-secondary" style="width: auto; padding: 8px 14px; font-size: 0.82rem; font-weight: 700;">
                                 📥 Exportar CSV
                             </button>
@@ -4839,7 +4858,7 @@
                                     <th style="padding: 9px;">Talle</th>
                                     <th style="padding: 9px;">Nombre / Apodo</th>
                                     <th style="padding: 9px;">N° Dorsal</th>
-                                    <th style="padding: 9px;">Notas</th>
+                                    <th style="padding: 9px;">Bloque / Responsable</th>
                                 </tr>
                             </thead>
                             <tbody id="portalAdminItemsTbody"></tbody>
@@ -14139,6 +14158,19 @@
                 const orders = typeof getOrdersControl === 'function' ? getOrdersControl() : [];
                 const budgets = typeof getPresupuestos === 'function' ? getPresupuestos() : [];
 
+                const paBudgetSel = document.getElementById('paCreateBudgetSelect');
+                if (paBudgetSel) {
+                    const prevVal = paBudgetSel.value;
+                    paBudgetSel.innerHTML = '<option value="">-- Seleccioná un presupuesto para generar su link --</option>' +
+                        budgets.map(b => {
+                            const cName = (b.cliente && b.cliente.nombre) || b.clientName || 'Cliente';
+                            const lin = b.linea || (b.cliente && b.cliente.linea) || '';
+                            const itemsTxt = Array.isArray(b.items) ? b.items.map(it => `${it.quantity || it.qty || 1} ${it.description}`).join(', ') : '';
+                            return `<option value="${escapeHTML(b.id)}">Presup. #${escapeHTML(b.numeroPresupuesto || 'S/N')} — ${escapeHTML(cName)}${lin ? ' (' + escapeHTML(lin) + ')' : ''}${itemsTxt ? ' | ' + escapeHTML(itemsTxt) : ''}</option>`;
+                        }).join('');
+                    if (prevVal && budgets.some(b => b.id === prevVal)) paBudgetSel.value = prevVal;
+                }
+
                 const totalPortals = states.length;
                 const completados = states.filter(s => s.estado_carga_cliente === 'Completado por cliente' || s.estado_carga_cliente === 'Aprobado por taller').length;
                 const pagosPend = states.reduce((acc, s) => acc + Number(s.pagos_pendientes_count || 0), 0);
@@ -14164,7 +14196,14 @@
                     const line = (bud && bud.linea) || snap.line || '-';
                     return { st, orderNum, budgetNum, clientName, line };
                 }).filter(row => {
-                    const matchEst = estFilter === 'TODOS' || (row.st.estado_carga_cliente || 'Pendiente') === estFilter;
+                    let matchEst = true;
+                    if (estFilter === 'CON_PAGOS_PEND') {
+                        matchEst = Number(row.st.pagos_pendientes_count || 0) > 0;
+                    } else if (estFilter === 'CON_SOLICITUD_EDICION') {
+                        matchEst = Number(row.st.edit_requests_pending_count || 0) > 0;
+                    } else if (estFilter !== 'TODOS') {
+                        matchEst = (row.st.estado_carga_cliente || 'Pendiente') === estFilter;
+                    }
                     const matchQ = !q ||
                         String(row.orderNum).toLowerCase().includes(q) ||
                         String(row.budgetNum).toLowerCase().includes(q) ||
@@ -14471,6 +14510,17 @@
                 }
             };
 
+            window.createPortalLinkFromAdminSelect = function() {
+                const sel = document.getElementById('paCreateBudgetSelect');
+                const bId = sel ? sel.value : '';
+                if (!bId) {
+                    showSaveNotification('⚠️ Elegí un presupuesto', 'Seleccioná primero el presupuesto en el menú desplegable.', 'warning');
+                    if (sel) sel.focus();
+                    return;
+                }
+                openPortalShareForBudgetId(bId);
+            };
+
             window.openPortalShareForCurrentAdminOrder = function() {
                 if (currentPortalAdminOrderId) openPortalShareForPortalRow(currentPortalAdminOrderId);
             };
@@ -14528,6 +14578,13 @@
                     currentPortalAdminSnapshot = (data.portal && data.portal.datos_snapshot) || {};
                     window._currentPortalEditRequests = Array.isArray(data.editRequests) ? data.editRequests : [];
                     window._currentPortalEditUnlocked = Boolean(data.portal && data.portal.edicion_habilitada);
+                    window._currentPortalIsActive = Boolean(!data.portal || data.portal.portal_activo !== false);
+                    const toggleActBtn = document.getElementById('portalAdminToggleActiveBtn');
+                    if (toggleActBtn) {
+                        toggleActBtn.textContent = window._currentPortalIsActive ? '🔒 Pausar Link' : '🔓 Activar Link';
+                    }
+                    const searchInp = document.getElementById('portalAdminItemsSearchInput');
+                    if (searchInp) searchInp.value = '';
                     const estSel = document.getElementById('portalAdminEstadoSelect');
                     if (estSel && data.portal) estSel.value = data.portal.estado_carga_cliente || 'Pendiente';
                     renderPortalAdminEditRequests();
@@ -14635,21 +14692,109 @@
                         ? `Resumen agrupado (${currentPortalAdminItems.length} prendas): ${summaryParts.join('  ·  ')}`
                         : 'Resumen por talle: Sin prendas cargadas todavía por el cliente.';
                 }
-                if (currentPortalAdminItems.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b;">Todavía no hay talles cargados por el cliente.</td></tr>';
+                const q = (document.getElementById('portalAdminItemsSearchInput') ? document.getElementById('portalAdminItemsSearchInput').value : '').trim().toLowerCase();
+                const filtered = currentPortalAdminItems.filter(it =>
+                    !q ||
+                    String(it.producto_id || '').toLowerCase().includes(q) ||
+                    String(it.talle || '').toLowerCase().includes(q) ||
+                    String(it.nombre_estampa || '').toLowerCase().includes(q) ||
+                    String(it.numero_dorsal || '').toLowerCase().includes(q) ||
+                    String(it.notas || '').toLowerCase().includes(q)
+                );
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b;">Todavía no hay talles cargados o que coincidan con la búsqueda.</td></tr>';
                     return;
                 }
-                tbody.innerHTML = currentPortalAdminItems.map((it, idx) => `
+                tbody.innerHTML = filtered.map((it, idx) => `
                     <tr style="border-bottom:1px solid #e2e8f0; background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
                         <td style="padding:9px;font-weight:700;color:#64748b;">${idx + 1}</td>
                         <td style="padding:9px;font-weight:600;color:#0f172a;">${escapeHTML(it.producto_id || '-')}</td>
                         <td style="padding:9px;"><span style="background:#dbeafe;color:#1e40af;padding:2px 9px;border-radius:999px;font-weight:800;font-size:0.8rem;">${escapeHTML(it.talle || '-')}</span></td>
                         <td style="padding:9px;font-weight:700;color:#0f172a;">${escapeHTML(it.nombre_estampa || '-')}</td>
                         <td style="padding:9px;color:#334155;">${escapeHTML(it.numero_dorsal || '-')}</td>
-                        <td style="padding:9px;color:#475569;">${escapeHTML(it.notas || '-')}</td>
+                        <td style="padding:9px;color:#1e3a8a;font-weight:600;">${escapeHTML(it.notas || '-')}</td>
                     </tr>
                 `).join('');
             }
+
+            window.exportAllPortalsSummaryCSV = function() {
+                const states = Object.values(portalStatesMap || {});
+                if (states.length === 0) {
+                    showSaveNotification('⚠️ Sin datos', 'No hay portales generados para exportar.', 'warning');
+                    return;
+                }
+                const orders = typeof getOrdersControl === 'function' ? getOrdersControl() : [];
+                const budgets = typeof getPresupuestos === 'function' ? getPresupuestos() : [];
+                const headers = ['Pedido', 'Presupuesto', 'Cliente', 'Linea', 'Estado_Portal', 'Prendas_Cargadas', 'Comprobantes_Total', 'Comprobantes_Pendientes', 'Monto_Informado'];
+                const rows = states.map(st => {
+                    const snap = st.datos_snapshot || {};
+                    const ord = orders.find(o => o.id === st.pedido_id || (st.presupuesto_id && o.budgetId === st.presupuesto_id));
+                    const bud = budgets.find(b => b.id === st.presupuesto_id || b.id === st.pedido_id);
+                    const pNum = (ord && ord.orderNumber) || snap.orderNumber || 'S/N';
+                    const bNum = (bud && bud.numeroPresupuesto) || (ord && ord.budgetNumber) || snap.budgetNumber || 'S/N';
+                    const cName = (ord && ord.clientName) || (bud && bud.cliente && bud.cliente.nombre) || snap.clientName || 'Cliente';
+                    const line = (bud && bud.linea) || snap.line || '-';
+                    return [
+                        `"${String(pNum).replace(/"/g, '""')}"`,
+                        `"${String(bNum).replace(/"/g, '""')}"`,
+                        `"${String(cName).replace(/"/g, '""')}"`,
+                        `"${String(line).replace(/"/g, '""')}"`,
+                        `"${String(st.estado_carga_cliente || 'Pendiente').replace(/"/g, '""')}"`,
+                        Number(st.items_count || 0),
+                        Number(st.pagos_count || 0),
+                        Number(st.pagos_pendientes_count || 0),
+                        Number(st.pagos_total_monto || 0)
+                    ].join(',');
+                });
+                const csv = [headers.join(','), ...rows].join('\n');
+                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `resumen_portales_liberty_wear.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+            };
+
+            window.copyPortalItemsWhatsApp = function() {
+                if (!currentPortalAdminItems || currentPortalAdminItems.length === 0) {
+                    showSaveNotification('⚠️ Sin talles', 'Todavía no hay talles cargados para copiar.', 'warning');
+                    return;
+                }
+                const title = document.getElementById('portalAdminModalTitle').textContent || 'Pedido';
+                const sumText = document.getElementById('portalAdminSizeSummary').textContent || '';
+                const lines = currentPortalAdminItems.map((it, i) =>
+                    `${i + 1}. ${it.producto_id || 'Prenda'} | Talle: ${it.talle || '-'}${it.nombre_estampa ? ' | ' + it.nombre_estampa : ''}${it.numero_dorsal ? ' | #' + it.numero_dorsal : ''}${it.notas ? ' (' + it.notas + ')' : ''}`
+                );
+                const fullText = `*${title}*\n${sumText}\n\n${lines.join('\n')}`;
+                if (navigator.clipboard) navigator.clipboard.writeText(fullText);
+                showSaveNotification('📋 Copiado para WhatsApp', 'Listado de talles y nombres copiado al portapapeles.', 'success');
+            };
+
+            window.togglePortalActivoAdmin = async function() {
+                if (!currentPortalAdminOrderId) return;
+                const nextActive = !Boolean(window._currentPortalIsActive);
+                try {
+                    const res = await fetch(`/api/portal/admin/pedido/${encodeURIComponent(currentPortalAdminOrderId)}/items`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ portal_activo: nextActive })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error('No se pudo actualizar');
+                    window._currentPortalIsActive = nextActive;
+                    const btn = document.getElementById('portalAdminToggleActiveBtn');
+                    if (btn) btn.textContent = nextActive ? '🔒 Pausar Link' : '🔓 Activar Link';
+                    refreshPortalStatesMap();
+                    showSaveNotification(
+                        nextActive ? '🔓 Portal Activado' : '🔒 Portal Pausado',
+                        nextActive ? 'El cliente puede volver a ingresar al link.' : 'El link público quedó pausado temporalmente.',
+                        'success'
+                    );
+                } catch (err) {
+                    showSaveNotification('❌ Error', err.message || 'Error al cambiar estado del link', 'error');
+                }
+            };
 
             window.addPortalAdminItemRow = function() {
                 currentPortalAdminItems.push({ producto_id: '', talle: 'M', nombre_estampa: '', numero_dorsal: '', notas: '', precio_unitario: 0 });

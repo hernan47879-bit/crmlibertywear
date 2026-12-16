@@ -626,7 +626,70 @@
             }
 
             function getLoadedCountForProduct(prodName) {
-                return currentItems.filter(it => String(it.producto_id || '').trim() === String(prodName || '').trim()).length;
+                return currentItems.filter(it =>
+                    String(it.producto_id || '').trim() === String(prodName || '').trim() &&
+                    (Boolean(it.id) || String(it.talle || '').trim() !== '')
+                ).length;
+            }
+
+            function buildCorrelativeBlockItems(serverItems, existingDrafts) {
+                const prodOpts = getProductOptions();
+                const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
+                if (!hasDefinedCaps) {
+                    return [...serverItems, ...(Array.isArray(existingDrafts) ? existingDrafts : [])];
+                }
+
+                const maxBlocks = Math.max(...prodOpts.map(p => p.maxQty || 0));
+                const serverByProd = {};
+                const draftsByKey = {};
+
+                serverItems.forEach(it => {
+                    const k = String(it.producto_id || '').trim();
+                    if (!serverByProd[k]) serverByProd[k] = [];
+                    serverByProd[k].push(it);
+                });
+
+                if (Array.isArray(existingDrafts)) {
+                    existingDrafts.forEach(d => {
+                        if (!d._locked && !d.id && d._blockNum) {
+                            const key = `${d._blockNum}::${String(d.producto_id || '').trim()}`;
+                            draftsByKey[key] = d;
+                        }
+                    });
+                }
+
+                const result = [];
+                const usedServerCounts = {};
+                for (let b = 1; b <= maxBlocks; b++) {
+                    prodOpts.forEach(p => {
+                        if (b > p.maxQty) return;
+                        const list = serverByProd[p.name] || [];
+                        const sIdx = usedServerCounts[p.name] || 0;
+                        if (sIdx < list.length) {
+                            usedServerCounts[p.name] = sIdx + 1;
+                            result.push({
+                                ...list[sIdx],
+                                _blockNum: b,
+                                _blockTotal: p.maxQty
+                            });
+                        } else {
+                            const draftKey = `${b}::${p.name}`;
+                            const prevDraft = draftsByKey[draftKey];
+                            result.push(prevDraft ? { ...prevDraft, _blockNum: b, _blockTotal: p.maxQty } : {
+                                producto_id: p.name,
+                                talle: '',
+                                nombre_estampa: '',
+                                numero_dorsal: '',
+                                notas: '',
+                                precio_unitario: 0,
+                                _locked: false,
+                                _blockNum: b,
+                                _blockTotal: p.maxQty
+                            });
+                        }
+                    });
+                }
+                return result;
             }
 
             function renderBudgetSummaryUI() {
@@ -656,27 +719,20 @@
                 if (!addBtn) return;
                 const prodOpts = getProductOptions();
                 const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
-                if (!hasDefinedCaps) {
-                    addBtn.disabled = false;
-                    addBtn.style.opacity = '1';
-                    addBtn.textContent = '➕ Agregar Integrante / Prenda';
+                if (hasDefinedCaps) {
+                    addBtn.style.display = 'none';
                     return;
                 }
-                const remainingProd = prodOpts.find(p => getLoadedCountForProduct(p.name) < p.maxQty);
-                if (!remainingProd) {
-                    addBtn.disabled = true;
-                    addBtn.style.opacity = '0.55';
-                    addBtn.textContent = '✅ Cantidad presupuestada completa';
-                } else {
-                    addBtn.disabled = false;
-                    addBtn.style.opacity = '1';
-                    addBtn.textContent = '➕ Agregar Integrante / Prenda';
-                }
+                addBtn.style.display = 'inline-flex';
+                addBtn.disabled = false;
+                addBtn.style.opacity = '1';
+                addBtn.textContent = '➕ Agregar Integrante / Prenda';
             }
 
             function updateTotalsUI() {
                 const el = document.getElementById('pLoadedQtyCount');
-                if (el) el.textContent = String(currentItems.length);
+                const completedCount = currentItems.filter(it => Boolean(it.id) || String(it.talle || '').trim() !== '').length;
+                if (el) el.textContent = String(completedCount);
                 renderBudgetSummaryUI();
                 updateAddButtonQuotaUI();
             }
@@ -684,6 +740,7 @@
             function renderItemsList() {
                 const container = document.getElementById('itemsListContainer');
                 const prodOpts = getProductOptions();
+                const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
                 container.innerHTML = '';
 
                 if (currentItems.length === 0) {
@@ -692,88 +749,116 @@
                     return;
                 }
 
-                currentItems.forEach((item, idx) => {
-                    const card = document.createElement('div');
-                    card.className = 'item-row-card';
+                const lineStr = String((portalData && portalData.datos_snapshot && portalData.datos_snapshot.line) || '').toUpperCase();
+                const isDeportiva = lineStr.includes('DEPORTIV');
 
+                const renderSingleItemInner = (item, idx) => {
+                    const blockTag = item._blockNum && item._blockTotal ? `${item._blockNum}/${item._blockTotal} ` : `#${idx + 1} `;
                     if (item._locked) {
                         const lockedPairs = [item.nombre_estampa, item.numero_dorsal, item.notas]
                             .map(v => String(v || '').trim())
                             .filter(Boolean);
-                        card.style.background = '#f8fafc';
-                        card.style.borderColor = '#cbd5e1';
-                        card.innerHTML = `
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                                    <strong style="font-size:0.84rem; color:#0f172a;">#${idx + 1} ${escapeHtml(item.producto_id || 'Prenda')}</strong>
-                                    <span style="background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:999px; font-size:0.74rem; font-weight:800;">Talle: ${escapeHtml(item.talle || '-')}</span>
-                                    <span style="background:#e2e8f0; color:#475569; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700;">🔒 Grabado (No editable)</span>
+                        return `
+                            <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:10px; padding:10px 12px;">
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                        <strong style="font-size:0.85rem; color:#0f172a;">${escapeHtml(blockTag)}${escapeHtml(item.producto_id || 'Prenda')}</strong>
+                                        <span style="background:#dbeafe; color:#1e40af; padding:2px 8px; border-radius:999px; font-size:0.74rem; font-weight:800;">Talle: ${escapeHtml(item.talle || '-')}</span>
+                                        <span style="background:#e2e8f0; color:#475569; padding:2px 8px; border-radius:999px; font-size:0.72rem; font-weight:700;">🔒 Grabado (No editable)</span>
+                                    </div>
                                 </div>
+                                ${lockedPairs.length > 0 ? `<div style="margin-top:6px; display:flex; gap:8px; flex-wrap:wrap; font-size:0.8rem; color:#334155;">${lockedPairs.map(p => `<span style="background:#ffffff; border:1px solid #e2e8f0; padding:2px 8px; border-radius:6px;">${escapeHtml(p)}</span>`).join('')}</div>` : ''}
                             </div>
-                            ${lockedPairs.length > 0 ? `<div style="margin-top:8px; display:flex; gap:10px; flex-wrap:wrap; font-size:0.82rem; color:#334155;">${lockedPairs.map(p => `<span style="background:#ffffff; border:1px solid #e2e8f0; padding:3px 9px; border-radius:6px;">${escapeHtml(p)}</span>`).join('')}</div>` : ''}
                         `;
-                        container.appendChild(card);
-                        return;
                     }
 
-                    const lineStr = String((portalData && portalData.datos_snapshot && portalData.datos_snapshot.line) || '').toUpperCase();
-                    const isDeportiva = lineStr.includes('DEPORTIV');
                     const prodLower = String(item.producto_id || '').toLowerCase();
                     const isBottomGarment = prodLower.includes('short') || prodLower.includes('pantalon') || prodLower.includes('pantalón') || prodLower.includes('bermuda');
-
                     const showNombreField = !isBottomGarment;
                     const showNumeroField = isDeportiva;
 
-                    const prodSelectHtml = prodOpts.map(p => {
-                        const loaded = getLoadedCountForProduct(p.name);
-                        const isCurrent = p.name === item.producto_id;
-                        const atCap = p.maxQty > 0 && loaded >= p.maxQty && !isCurrent;
-                        const quotaText = p.maxQty > 0 ? ` (${loaded}/${p.maxQty})` : '';
-                        return `<option value="${escapeHtml(p.name)}" ${isCurrent ? 'selected' : ''} ${atCap ? 'disabled' : ''}>${escapeHtml(p.name)}${quotaText}${atCap ? ' — Completo' : ''}</option>`;
-                    }).join('');
-
-                    const sizeSelectHtml = SIZE_OPTIONS.map(s =>
+                    const sizeSelectHtml = `<option value="" ${!item.talle ? 'selected' : ''}>-- Elegir talle --</option>` + SIZE_OPTIONS.map(s =>
                         `<option value="${escapeHtml(s)}" ${s === item.talle ? 'selected' : ''}>${escapeHtml(s)}</option>`
                     ).join('');
 
                     const nombreFieldHtml = showNombreField ? `
-                            <div>
-                                <label class="field-label">Nombre</label>
-                                <input type="text" class="form-control" data-field="nombre_estampa" data-idx="${idx}" value="${escapeHtml(item.nombre_estampa || '')}" placeholder="Ej: HERNAN">
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Escribí el nombre o apodo para estampar (si no lleva, dejalo vacío).</div>
-                            </div>` : '';
+                        <div>
+                            <label class="field-label">Nombre</label>
+                            <input type="text" class="form-control" data-field="nombre_estampa" data-idx="${idx}" value="${escapeHtml(item.nombre_estampa || '')}" placeholder="Ej: HERNAN">
+                        </div>` : '';
 
                     const numeroFieldHtml = showNumeroField ? `
-                            <div>
-                                <label class="field-label">Número</label>
-                                <input type="text" class="form-control" data-field="numero_dorsal" data-idx="${idx}" value="${escapeHtml(item.numero_dorsal || '')}" placeholder="Ej: 10">
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">${isBottomGarment ? 'Los shorts y pantalones llevan solo número.' : 'Número de dorsal para la prenda.'}</div>
-                            </div>` : '';
+                        <div>
+                            <label class="field-label">Número</label>
+                            <input type="text" class="form-control" data-field="numero_dorsal" data-idx="${idx}" value="${escapeHtml(item.numero_dorsal || '')}" placeholder="Ej: 10">
+                        </div>` : '';
 
-                    card.innerHTML = `
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-                            <strong style="font-size:0.82rem; color:#1e3a8a;">#${idx + 1} Integrante / Prenda</strong>
-                            <div style="display:flex; gap:6px;">
-                                <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626; border-color:#fecaca;" data-del-idx="${idx}">✕ Quitar</button>
+                    const prodDisplayHtml = hasDefinedCaps
+                        ? `<div style="font-size:0.86rem; font-weight:800; color:#1e3a8a; padding:8px 0;">${escapeHtml(blockTag)}${escapeHtml(item.producto_id || 'Prenda')}</div>`
+                        : `<select class="form-control" data-field="producto_id" data-idx="${idx}">${prodOpts.map(p => `<option value="${escapeHtml(p.name)}" ${p.name === item.producto_id ? 'selected' : ''}>${escapeHtml(p.name)}</option>`).join('')}</select>`;
+
+                    return `
+                        <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; padding:10px 12px;">
+                            <div class="item-row-grid" style="align-items:end;">
+                                <div>
+                                    <label class="field-label">Prenda</label>
+                                    ${prodDisplayHtml}
+                                </div>
+                                <div>
+                                    <label class="field-label">Talle</label>
+                                    <select class="form-control" data-field="talle" data-idx="${idx}">${sizeSelectHtml}</select>
+                                </div>
+                                ${nombreFieldHtml}
+                                ${numeroFieldHtml}
                             </div>
-                        </div>
-                        <div class="item-row-grid">
-                            <div>
-                                <label class="field-label">Prenda</label>
-                                <select class="form-control" data-field="producto_id" data-idx="${idx}">${prodSelectHtml}</select>
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Elegí el artículo de tu presupuesto.</div>
-                            </div>
-                            <div>
-                                <label class="field-label">Talle</label>
-                                <select class="form-control" data-field="talle" data-idx="${idx}">${sizeSelectHtml}</select>
-                                <div style="font-size: 0.72rem; color: #64748b; margin-top: 4px; line-height: 1.3;">Seleccioná el talle exacto para esta prenda.</div>
-                            </div>
-                            ${nombreFieldHtml}
-                            ${numeroFieldHtml}
                         </div>
                     `;
-                    container.appendChild(card);
-                });
+                };
+
+                if (hasDefinedCaps) {
+                    const blocksMap = new Map();
+                    currentItems.forEach((it, idx) => {
+                        const bNum = it._blockNum || 1;
+                        if (!blocksMap.has(bNum)) blocksMap.set(bNum, []);
+                        blocksMap.get(bNum).push({ it, idx });
+                    });
+
+                    blocksMap.forEach((entries, bNum) => {
+                        const blockCard = document.createElement('div');
+                        blockCard.className = 'item-row-card';
+                        blockCard.style.background = '#f8fafc';
+                        blockCard.style.border = '1.5px solid #bfdbfe';
+                        const allLocked = entries.every(e => e.it._locked);
+                        const rawOwner = entries.map(e => String(e.it.notas || '').trim()).find(Boolean) || '';
+                        const ownerClean = rawOwner.replace(/^Bloque\s*\d+\s*·\s*/i, '').trim();
+                        const ownerHeaderHtml = allLocked
+                            ? (ownerClean ? `<span style="background:#dbeafe;color:#1e3a8a;padding:2px 9px;border-radius:999px;font-size:0.75rem;font-weight:800;">👤 ${escapeHtml(ownerClean)}</span>` : '')
+                            : `<div style="margin-bottom:10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
+                                <label class="field-label" style="color:#1e3a8a;">👤 Nombre y Apellido (quien carga este bloque) *</label>
+                                <input type="text" class="form-control" data-block-owner="${bNum}" value="${escapeHtml(ownerClean)}" placeholder="Ej: Juan Pérez (para identificar de quién es este bloque)">
+                               </div>`;
+                        blockCard.innerHTML = `
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                    <strong style="font-size:0.88rem; color:#1e3a8a;">📦 Bloque ${bNum}</strong>
+                                    ${allLocked && ownerClean ? `<span style="background:#dbeafe;color:#1e3a8a;padding:2px 9px;border-radius:999px;font-size:0.75rem;font-weight:800;">👤 ${escapeHtml(ownerClean)}</span>` : ''}
+                                </div>
+                                <span style="font-size:0.74rem; font-weight:700; color:${allLocked ? '#047857' : '#64748b'};">${allLocked ? '✅ Completo y grabado' : 'Completá los talles de esta unidad'}</span>
+                            </div>
+                            ${!allLocked ? ownerHeaderHtml : ''}
+                            <div style="display:flex; flex-direction:column; gap:8px;">
+                                ${entries.map(e => renderSingleItemInner(e.it, e.idx)).join('')}
+                            </div>
+                        `;
+                        container.appendChild(blockCard);
+                    });
+                } else {
+                    currentItems.forEach((item, idx) => {
+                        const card = document.createElement('div');
+                        card.innerHTML = renderSingleItemInner(item, idx);
+                        container.appendChild(card);
+                    });
+                }
 
                 updateTotalsUI();
             }
@@ -845,7 +930,23 @@
                 btn.textContent = '⏳ Guardando...';
 
                 const isEditUnlocked = Boolean(portalData && portalData.edicion_habilitada);
-                const itemsPayload = isEditUnlocked ? currentItems : currentItems.filter(it => !it._locked);
+                const itemsPayload = isEditUnlocked
+                    ? currentItems.filter(it => Boolean(it.id) || String(it.talle || '').trim() !== '')
+                    : currentItems.filter(it => !it._locked && !it.id && String(it.talle || '').trim() !== '');
+
+                const missingOwnerItem = itemsPayload.find(it =>
+                    it._blockNum &&
+                    !it._locked &&
+                    String(it.notas || '').replace(/^Bloque\s*\d+\s*·\s*/i, '').trim() === ''
+                );
+                if (missingOwnerItem && !paymentOnlyMode) {
+                    btn.disabled = false;
+                    btn.textContent = prevText;
+                    showToast(`⚠️ Ingresá Nombre y Apellido en el Bloque ${missingOwnerItem._blockNum} para identificar de quién es`);
+                    const inp = document.querySelector(`[data-block-owner="${missingOwnerItem._blockNum}"]`);
+                    if (inp) inp.focus();
+                    return;
+                }
 
                 try {
                     const res = await fetch(`/api/portal/${encodeURIComponent(token)}/save`, {
@@ -869,7 +970,9 @@
                         if (data.confirmado_at) portalData.confirmado_at = data.confirmado_at;
                     }
                     if (Array.isArray(data.items)) {
-                        currentItems = data.items.map(it => ({ ...it, _locked: true }));
+                        const lockedFromServer = data.items.map(it => ({ ...it, _locked: true }));
+                        const keptDrafts = currentItems.filter(it => !it._locked && !it.id && String(it.talle || '').trim() === '');
+                        currentItems = buildCorrelativeBlockItems(lockedFromServer, keptDrafts);
                     } else {
                         currentItems = currentItems.map(it => ({ ...it, _locked: true }));
                     }
@@ -939,6 +1042,18 @@
             });
 
             document.getElementById('itemsListContainer').addEventListener('input', (e) => {
+                const blockOwnerNum = e.target.getAttribute('data-block-owner');
+                if (blockOwnerNum !== null) {
+                    const bNum = Number(blockOwnerNum);
+                    const ownerName = e.target.value.trim();
+                    const formatted = ownerName ? `Bloque ${bNum} · ${ownerName}` : '';
+                    currentItems.forEach(it => {
+                        if (it._blockNum === bNum && !it._locked) {
+                            it.notas = formatted;
+                        }
+                    });
+                    return;
+                }
                 const idx = e.target.getAttribute('data-idx');
                 const field = e.target.getAttribute('data-field');
                 if (idx === null || !field || !currentItems[idx]) return;
@@ -949,6 +1064,8 @@
                         currentItems[idx].nombre_estampa = '';
                     }
                     renderItemsList();
+                } else if (field === 'talle') {
+                    updateTotalsUI();
                 }
             });
 
@@ -1004,10 +1121,11 @@
 
                     const isEditUnlocked = Boolean(portalData.edicion_habilitada);
                     const unlockedItemId = String(portalData.edicion_item_id || '').trim();
-                    currentItems = (Array.isArray(data.items) ? data.items : []).map(it => ({
+                    const serverItems = (Array.isArray(data.items) ? data.items : []).map(it => ({
                         ...it,
                         _locked: isEditUnlocked ? (unlockedItemId ? String(it.id) !== unlockedItemId : false) : true
                     }));
+                    currentItems = buildCorrelativeBlockItems(serverItems, []);
                     currentPayments = Array.isArray(data.pagos) ? data.pagos : [];
                     window._portalEditRequests = Array.isArray(data.editRequests) ? data.editRequests : [];
                     renderItemsList();
@@ -1088,7 +1206,7 @@
                         };
                     });
 
-                    currentItems = [...serverItems, ...draftNewItems];
+                    currentItems = buildCorrelativeBlockItems(serverItems, draftNewItems);
                     currentPayments = Array.isArray(data.pagos) ? data.pagos : [];
                     window._portalEditRequests = Array.isArray(data.editRequests) ? data.editRequests : [];
 
