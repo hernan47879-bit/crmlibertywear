@@ -486,28 +486,39 @@
                 <div id="loadedItemsFooterList" style="display: flex; flex-direction: column; gap: 6px;"></div>
 
                 <div id="editRequestBox" style="display: none; margin-top: 16px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 14px;">
-                    <div style="font-size: 0.85rem; font-weight: 800; color: #92400e; margin-bottom: 6px;">🔒 Solicitar Edición de una Prenda Grabada</div>
-                    <div id="editRequestTimerInfo" style="font-size: 0.78rem; font-weight: 700; color: #b45309; margin-bottom: 8px;"></div>
-                    <div id="editRequestFormWrap">
-                        <p style="margin: 0 0 10px 0; font-size: 0.8rem; color: #78350f;">Si necesitás corregir una prenda ya enviada, seleccioná <strong>solo esa prenda</strong> en la lista, explicá el cambio y enviá la solicitud (plazo máximo: 48 hs desde la confirmación):</p>
-                        <div style="display: flex; flex-direction: column; gap: 8px;">
-                            <div>
-                                <label class="field-label" for="editRequestItemSelect" style="color: #92400e;">1. Elegí la prenda a modificar (por número)</label>
-                                <select id="editRequestItemSelect" class="form-control"></select>
-                            </div>
-                            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                                <input type="text" id="editRequestMsgInput" class="form-control" style="flex: 1; min-width: 220px;" placeholder="2. Escribí el cambio (ej: Cambiar talle de M a L)">
-                                <button type="button" id="sendEditRequestBtn" class="btn btn-primary" style="white-space: nowrap;">📝 Solicitar Edición</button>
-                            </div>
-                        </div>
-                    </div>
+                    <div style="font-size: 0.85rem; font-weight: 800; color: #92400e; margin-bottom: 4px;">🔒 Estado y Solicitudes de Edición</div>
+                    <div id="editRequestTimerInfo" style="font-size: 0.78rem; font-weight: 700; color: #b45309; margin-bottom: 6px;"></div>
                     <div id="editRequestExpiredNotice" style="display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; font-weight: 700;">
                         ⏱️ Plazo de 48 horas vencido: ya no es posible modificar ni solicitar cambios en las prendas enviadas.
                     </div>
-                    <div id="editRequestsHistoryList" style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px;"></div>
+                    <div id="editRequestsHistoryList" style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;"></div>
                 </div>
             </section>
         </main>
+    </div>
+
+    <!-- MODAL SOLICITAR EDICIÓN DIRECTA DE UN BLOQUE -->
+    <div id="blockEditRequestModal" class="welcome-overlay" style="z-index: 9860;">
+        <div class="welcome-card" style="max-width: 460px;">
+            <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                <div>
+                    <div style="font-size: 0.74rem; font-weight: 800; color: #93c5fd; text-transform: uppercase;">Solicitud de Modificación</div>
+                    <h3 id="blockEditModalTitle" style="margin: 4px 0 0 0; font-size: 1.08rem;">📝 Solicitar Edición</h3>
+                </div>
+                <button type="button" id="blockEditModalCloseXBtn" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 800; cursor: pointer;">✕</button>
+            </div>
+            <div style="padding: 18px 20px;">
+                <p id="blockEditModalSummary" style="margin: 0 0 12px 0; font-size: 0.84rem; color: #334155; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 9px 12px;"></p>
+                <div style="margin-bottom: 14px;">
+                    <label class="field-label" for="blockEditModalMsgInput">¿Qué cambio necesitás hacer? *</label>
+                    <input type="text" id="blockEditModalMsgInput" class="form-control" placeholder="Ej: Cambiar talle de Polo de L a XL">
+                </div>
+                <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                    <button type="button" id="blockEditModalCancelBtn" class="btn btn-outline">Cancelar</button>
+                    <button type="button" id="blockEditModalSendBtn" class="btn btn-primary" style="font-weight: 800;">📩 Enviar Solicitud</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- MODAL DE BIENVENIDA -->
@@ -856,14 +867,15 @@
                         const ownerClean = rawOwner.replace(/^Bloque\s*\d+\s*·\s*/i, '').trim();
                         const unlockedOnlyMode = entries.some(e => !e.it._locked && e.it.id);
                         const visibleEntries = unlockedOnlyMode ? entries.filter(e => !e.it._locked) : entries.filter(e => !e.it._locked);
+                        const blockTitle = ownerClean ? `👤 ${ownerClean}` : `👤 Nuevo Integrante (${bNum} de ${blocksMap.size})`;
                         const ownerHeaderHtml = `<div style="margin-bottom:10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
-                                <label class="field-label" style="color:#1e3a8a;">👤 Nombre y Apellido (quien carga este bloque) *</label>
-                                <input type="text" class="form-control" data-block-owner="${bNum}" value="${escapeHtml(ownerClean)}" placeholder="Ej: Juan Pérez (para identificar de quién es este bloque)">
+                                <label class="field-label" style="color:#1e3a8a;">👤 Nombre y Apellido *</label>
+                                <input type="text" class="form-control" data-block-owner="${bNum}" value="${escapeHtml(ownerClean)}" placeholder="Ej: Hernan Romano">
                                </div>`;
                         blockCard.innerHTML = `
                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-                                <strong style="font-size:0.9rem; color:#1e3a8a;">📦 Bloque ${bNum} de ${blocksMap.size}</strong>
-                                <span style="font-size:0.74rem; font-weight:700; color:#64748b;">Completá este bloque y tocá Guardar</span>
+                                <strong style="font-size:0.92rem; color:#1e3a8a;">${escapeHtml(blockTitle)}</strong>
+                                <span style="font-size:0.74rem; font-weight:700; color:${unlockedOnlyMode ? '#047857' : '#64748b'};">${unlockedOnlyMode ? '🔓 Edición habilitada' : 'Completá tus talles y tocá Guardar'}</span>
                             </div>
                             ${ownerHeaderHtml}
                             <div style="display:flex; flex-direction:column; gap:8px;">
@@ -908,19 +920,44 @@
 
                 section.style.display = 'block';
                 if (countEl) countEl.textContent = `${lockedItems.length} ${lockedItems.length === 1 ? 'prenda cargada' : 'prendas cargadas'}`;
-                listEl.innerHTML = lockedItems.map(({ it, num }) => {
-                    const blockTag = it._blockNum && it._blockTotal ? `${it._blockNum}/${it._blockTotal} ` : '';
-                    const ownerClean = String(it.notas || '').replace(/^Bloque\s*\d+\s*·\s*/i, '').trim();
+
+                // Agrupar por persona/bloque para mostrar cada integrante con todas sus prendas juntas
+                const byOwnerMap = new Map();
+                lockedItems.forEach(({ it, num }) => {
+                    const ownerClean = String(it.notas || '').replace(/^Bloque\s*\d+\s*·\s*/i, '').trim() || 'Integrante';
+                    const key = `${it._blockNum || 0}::${ownerClean}`;
+                    if (!byOwnerMap.has(key)) byOwnerMap.set(key, { ownerClean, entries: [] });
+                    byOwnerMap.get(key).entries.push({ it, num });
+                });
+
+                const confirmedAtMs = (portalData && portalData.confirmado_at) ? new Date(portalData.confirmado_at).getTime() : 0;
+                const isExpired48h = confirmedAtMs > 0 && (Date.now() - confirmedAtMs) > 48 * 3600 * 1000;
+
+                listEl.innerHTML = Array.from(byOwnerMap.values()).map(group => {
+                    const idsStr = group.entries.map(x => x.it.id).join(',');
+                    const summary = group.entries.map(x => `${x.it.producto_id} Talle ${x.it.talle || '-'}`).join(' + ');
+                    const fullLabel = `Editar bloque ${group.ownerClean} (${summary})`;
+                    const rowsHtml = group.entries.map(({ it }) => `
+                        <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; padding:4px 0; border-top:1px solid #e2e8f0; font-size:0.78rem;">
+                            <strong style="color:#0f172a;">${escapeHtml(it.producto_id || 'Prenda')}</strong>
+                            <span style="background:#dbeafe; color:#1e40af; padding:1px 7px; border-radius:999px; font-weight:800; font-size:0.71rem;">Talle: ${escapeHtml(it.talle || '-')}</span>
+                            ${it.nombre_estampa ? `<span>· ${escapeHtml(it.nombre_estampa)}</span>` : ''}
+                            ${it.numero_dorsal ? `<span>· #${escapeHtml(it.numero_dorsal)}</span>` : ''}
+                        </div>
+                    `).join('');
+                    const reqBtnHtml = !isExpired48h
+                        ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #cbd5e1; display:flex; justify-content:flex-end;">
+                            <button type="button" class="btn btn-outline btn-sm" data-req-edit-ids="${escapeHtml(idsStr)}" data-req-edit-owner="${escapeHtml(group.ownerClean)}" data-req-edit-summary="${escapeHtml(summary)}" data-req-edit-label="${escapeHtml(fullLabel)}" style="font-size:0.74rem; padding:4px 10px; color:#92400e; border-color:#fcd34d; background:#fffbeb;">📝 Solicitar Edición</button>
+                           </div>`
+                        : '';
                     return `
-                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:7px 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.79rem;">
-                            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
-                                <strong style="color:#0f172a;">#${num} ${escapeHtml(blockTag)}${escapeHtml(it.producto_id || 'Prenda')}</strong>
-                                <span style="background:#dbeafe; color:#1e40af; padding:1px 7px; border-radius:999px; font-weight:800; font-size:0.72rem;">Talle: ${escapeHtml(it.talle || '-')}</span>
-                                ${it.nombre_estampa ? `<span>· <strong>${escapeHtml(it.nombre_estampa)}</strong></span>` : ''}
-                                ${it.numero_dorsal ? `<span>· <strong>#${escapeHtml(it.numero_dorsal)}</strong></span>` : ''}
-                                ${ownerClean ? `<span style="color:#1e3a8a; font-weight:600;">· 👤 ${escapeHtml(ownerClean)}</span>` : ''}
+                        <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:8px 11px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                                <strong style="color:#1e3a8a; font-size:0.84rem;">👤 ${escapeHtml(group.ownerClean)}</strong>
+                                <span style="color:#64748b; font-size:0.71rem; font-weight:700;">🔒 Grabado</span>
                             </div>
-                            <span style="color:#64748b; font-size:0.71rem; font-weight:700;">🔒 Grabado</span>
+                            ${rowsHtml}
+                            ${reqBtnHtml}
                         </div>
                     `;
                 }).join('');
@@ -1184,9 +1221,10 @@
 
                     const isEditUnlocked = Boolean(portalData.edicion_habilitada);
                     const unlockedItemId = String(portalData.edicion_item_id || '').trim();
+                    const unlockedSet = new Set(unlockedItemId.split(',').map(s => s.trim()).filter(Boolean));
                     const serverItems = (Array.isArray(data.items) ? data.items : []).map(it => ({
                         ...it,
-                        _locked: isEditUnlocked ? (unlockedItemId ? String(it.id) !== unlockedItemId : false) : true
+                        _locked: isEditUnlocked ? (unlockedSet.size > 0 ? !unlockedSet.has(String(it.id)) : false) : true
                     }));
                     currentItems = buildCorrelativeBlockItems(serverItems, []);
                     currentPayments = Array.isArray(data.pagos) ? data.pagos : [];
@@ -1251,21 +1289,20 @@
                     document.getElementById('portalStatusBadge').textContent = portalData.estado_carga_cliente || 'Pendiente';
 
                     const unlockedItemId = String(portalData.edicion_item_id || '').trim();
-                    // Conservar filas nuevas en borrador y la fila que el usuario esté editando en este instante
+                    const unlockedSet = new Set(unlockedItemId.split(',').map(s => s.trim()).filter(Boolean));
+                    // Conservar filas nuevas en borrador y las filas que el usuario esté editando en este instante
                     const draftNewItems = currentItems.filter(it => !it._locked && !it.id);
                     const activeEl = document.activeElement;
                     const isTypingInList = activeEl && document.getElementById('itemsListContainer') && document.getElementById('itemsListContainer').contains(activeEl);
-                    const editingUnlockedDraft = isTypingInList && unlockedItemId
-                        ? currentItems.find(it => it.id && String(it.id) === unlockedItemId)
-                        : null;
 
                     const serverItems = (Array.isArray(data.items) ? data.items : []).map(it => {
-                        if (editingUnlockedDraft && String(it.id) === unlockedItemId) {
-                            return editingUnlockedDraft;
+                        if (isTypingInList && unlockedSet.has(String(it.id))) {
+                            const localEditing = currentItems.find(x => x.id && String(x.id) === String(it.id));
+                            if (localEditing) return localEditing;
                         }
                         return {
                             ...it,
-                            _locked: nextUnlocked ? (unlockedItemId ? String(it.id) !== unlockedItemId : false) : true
+                            _locked: nextUnlocked ? (unlockedSet.size > 0 ? !unlockedSet.has(String(it.id)) : false) : true
                         };
                     });
 
@@ -1320,7 +1357,6 @@
                     }
                 }
                 if (reqBox) reqBox.style.display = ((!isUnlocked || isExpired48h) && hasLocked) ? 'block' : 'none';
-                if (formWrap) formWrap.style.display = isExpired48h ? 'none' : 'block';
                 if (expiredNotice) expiredNotice.style.display = isExpired48h ? 'block' : 'none';
                 if (timerInfo) {
                     if (confirmedAtMs > 0 && !isExpired48h) {
@@ -1332,18 +1368,6 @@
                     } else {
                         timerInfo.style.display = 'none';
                     }
-                }
-
-                if (itemSelect) {
-                    const lockedOpts = currentItems
-                        .map((it, idx) => ({ it, num: idx + 1 }))
-                        .filter(x => x.it._locked && x.it.id);
-                    itemSelect.innerHTML = lockedOpts.length > 0
-                        ? lockedOpts.map(({ it, num }) => {
-                            const label = `#${num} — ${it.producto_id || 'Prenda'} (Talle: ${it.talle || '-'}${it.nombre_estampa ? ' · ' + it.nombre_estampa : ''}${it.numero_dorsal ? ' · #' + it.numero_dorsal : ''})`;
-                            return `<option value="${escapeHtml(it.id)}" data-label="${escapeHtml(label)}">${escapeHtml(label)}</option>`;
-                        }).join('')
-                        : '<option value="">No hay prendas grabadas</option>';
                 }
 
                 if (histList) {
@@ -1358,26 +1382,48 @@
                 }
             }
 
-            document.getElementById('sendEditRequestBtn').addEventListener('click', async () => {
-                const sel = document.getElementById('editRequestItemSelect');
-                const itemId = sel ? sel.value : '';
-                const opt = sel && sel.selectedOptions ? sel.selectedOptions[0] : null;
-                const itemLabel = opt ? (opt.getAttribute('data-label') || opt.textContent) : '';
-                const inp = document.getElementById('editRequestMsgInput');
+            let pendingBlockEditReq = { ids: '', label: '' };
+            document.getElementById('loadedItemsFooterList').addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-req-edit-ids]');
+                if (!btn) return;
+                pendingBlockEditReq = {
+                    ids: btn.getAttribute('data-req-edit-ids') || '',
+                    label: btn.getAttribute('data-req-edit-label') || ''
+                };
+                const owner = btn.getAttribute('data-req-edit-owner') || 'Integrante';
+                const summary = btn.getAttribute('data-req-edit-summary') || '';
+                document.getElementById('blockEditModalTitle').textContent = `📝 Editar bloque: ${owner}`;
+                document.getElementById('blockEditModalSummary').textContent = summary;
+                document.getElementById('blockEditModalMsgInput').value = '';
+                document.getElementById('blockEditRequestModal').style.display = 'flex';
+                setTimeout(() => document.getElementById('blockEditModalMsgInput').focus(), 60);
+            });
+
+            document.getElementById('blockEditModalCloseXBtn').addEventListener('click', () => {
+                document.getElementById('blockEditRequestModal').style.display = 'none';
+            });
+            document.getElementById('blockEditModalCancelBtn').addEventListener('click', () => {
+                document.getElementById('blockEditRequestModal').style.display = 'none';
+            });
+            document.getElementById('blockEditModalSendBtn').addEventListener('click', async () => {
+                const inp = document.getElementById('blockEditModalMsgInput');
                 const msg = (inp ? inp.value : '').trim();
-                if (!itemId) { showToast('⚠️ Seleccioná la prenda que querés modificar'); return; }
-                if (!msg) { showToast('⚠️ Escribí qué cambio necesitás hacer'); return; }
-                const btn = document.getElementById('sendEditRequestBtn');
+                if (!msg) { showToast('⚠️ Escribí qué cambio necesitás hacer'); if (inp) inp.focus(); return; }
+                const btn = document.getElementById('blockEditModalSendBtn');
                 btn.disabled = true;
                 try {
                     const res = await fetch(`/api/portal/${encodeURIComponent(token)}/request-edit`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ itemId, itemLabel, mensaje: msg })
+                        body: JSON.stringify({
+                            itemId: pendingBlockEditReq.ids,
+                            itemLabel: pendingBlockEditReq.label,
+                            mensaje: msg
+                        })
                     });
                     const data = await res.json();
                     if (!res.ok || !data.ok) { showToast('⚠️ ' + (data.error || 'Error al enviar solicitud')); return; }
-                    inp.value = '';
+                    document.getElementById('blockEditRequestModal').style.display = 'none';
                     window._portalEditRequests = data.editRequests || [];
                     renderEditRequestUI();
                     showToast('📩 Solicitud enviada a LIBERTY WEAR');
