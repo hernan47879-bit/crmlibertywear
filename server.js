@@ -931,16 +931,17 @@ app.post('/api/portal/:token/save', async (req, res) => {
 
           if (portalRow.edicion_habilitada) {
             const targetItemId = String(portalRow.edicion_item_id || '').trim();
-            if (targetItemId) {
-              // Solo actualizar esa única prenda autorizada + insertar ítems nuevos si hay
+            const targetIds = new Set(targetItemId.split(',').map(s => s.trim()).filter(Boolean));
+            if (targetIds.size > 0) {
+              // Actualizar únicamente las prendas del bloque autorizado + insertar ítems nuevos si hay
               const existingIdsRes = await client.query('SELECT id FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id]);
               const existingIds = new Set(existingIdsRes.rows.map(r => String(r.id)));
               for (const it of items) {
-                if (it.id && String(it.id) === targetItemId) {
+                if (it.id && targetIds.has(String(it.id))) {
                   await client.query(
                     `UPDATE pedido_items_detalle SET producto_id = $3, talle = $4, nombre_estampa = $5, numero_dorsal = $6, notas = $7
                      WHERE id = $1 AND pedido_id = $2`,
-                    [targetItemId, portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '']
+                    [String(it.id), portalRow.pedido_id, it.producto_id || '', it.talle || '', it.nombre_estampa || '', it.numero_dorsal || '', it.notas || '']
                   );
                 } else if (!it._locked && (!it.id || !existingIds.has(String(it.id)))) {
                   const itemId = 'itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7);
@@ -1034,11 +1035,12 @@ app.post('/api/portal/:token/save', async (req, res) => {
       if (Array.isArray(items)) {
         if (portalRow.edicion_habilitada) {
           const targetItemId = String(portalRow.edicion_item_id || '').trim();
-          if (targetItemId) {
+          const targetIds = new Set(targetItemId.split(',').map(s => s.trim()).filter(Boolean));
+          if (targetIds.size > 0) {
             const existingIds = new Set(portal.items.filter(i => i.pedido_id === portalRow.pedido_id).map(i => String(i.id)));
             items.forEach(it => {
-              if (it.id && String(it.id) === targetItemId) {
-                const idx = portal.items.findIndex(x => x.id === targetItemId && x.pedido_id === portalRow.pedido_id);
+              if (it.id && targetIds.has(String(it.id))) {
+                const idx = portal.items.findIndex(x => String(x.id) === String(it.id) && x.pedido_id === portalRow.pedido_id);
                 if (idx !== -1) {
                   portal.items[idx] = {
                     ...portal.items[idx],

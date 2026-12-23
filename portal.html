@@ -1435,34 +1435,35 @@
             });
             const TOUR_STEPS = [
                 {
-                    targetId: 'addItemRowBtn',
-                    title: '1️⃣ Paso 1: Agregar Integrante o Prenda',
-                    desc: 'Movete hasta el botón azul resaltado "➕ Agregar Integrante / Prenda" y tocalo para abrir una tarjeta nueva por cada persona o prenda de tu presupuesto.'
+                    targetId: 'itemsListContainer',
+                    title: '1️⃣ Paso 1: Escribí tu Nombre y Cargá tus Talles',
+                    desc: 'En el bloque visible: 1) Escribí tu Nombre y Apellido para identificar de quién es, 2) Elegí el Talle de cada prenda, 3) Completá el Nombre para estampar y el Número (si es línea Deportiva; en shorts/pantalones va solo número).'
                 },
                 {
-                    targetId: 'itemsListContainer',
-                    title: '2️⃣ Paso 2: Cargar Talle, Nombre y Número',
-                    desc: 'Dentro de la tarjeta: 1) Elegí la Prenda, 2) Seleccioná el Talle, 3) Escribí el Nombre/Apodo para estampar y 4) Colocá el N.º Dorsal si corresponde.'
+                    targetId: 'saveProgressBtn',
+                    title: '2️⃣ Paso 2: Guardá este Bloque',
+                    desc: 'Tocá "💾 Guardar Bloque / Avance". Tus prendas pasarán al listado fijo al pie de la página y se abrirá automáticamente el siguiente bloque para continuar cargando.'
                 },
                 {
                     targetId: 'bankBoxTutorialTarget',
                     title: '3️⃣ Paso 3: Copiar Alias o CVU de LIBERTY WEAR',
-                    desc: 'En el recuadro de Datos Bancarios resaltado, tocá "📋 Copiar Alias" (libertywear.mp) o "📋 Copiar CVU" para tener la cuenta destino lista para transferir.'
-                },
-                {
-                    targetId: 'paymentCardTutorialTarget',
-                    title: '4️⃣ Paso 4: Realizar el Pago desde tu Cuenta Bancaria',
-                    desc: 'Abrí tu Home Banking, Mercado Pago o billetera virtual, pegá el Alias de LIBERTY WEAR que copiaste y realizá la transferencia por el monto correspondiente.'
+                    desc: 'Tocá "📋 Copiar Alias" (libertywear.mp) o "📋 Copiar CVU" (0000003100016933836805) para tener la cuenta destino lista y hacer tu transferencia desde tu banco o billetera virtual.'
                 },
                 {
                     targetId: 'paymentFormTutorialTarget',
-                    title: '5️⃣ Paso 5: Guardar el Comprobante y Cargarlo Aquí',
-                    desc: 'Guardá o sacá captura de pantalla al comprobante de tu transferencia. Luego completá Monto Abonado, Medio de Pago, Titular de la Cuenta, Fecha y tocá "Seleccionar archivo" para adjuntar la foto o PDF.'
+                    title: '4️⃣ Paso 4: Cargar Pago y Comprobante',
+                    desc: 'Completá Monto Abonado, Medio de Pago, Nombre y Apellido del Titular, Fecha de Pago y adjuntá la foto o PDF del comprobante. Luego tocá "💳 Guardar Mi Pago" para dejarlo registrado.'
                 },
                 {
                     targetId: 'confirmAllBtn',
-                    title: '6️⃣ Paso 6: Guardar Avance o Confirmar y Enviar',
-                    desc: 'Si te falta cargar integrantes, podés tocar "💾 Guardar Avance". Cuando esté listo tu envío, tocá "✅ Confirmar y Enviar a LIBERTY WEAR". Recordá que una vez grabado queda fijo.'
+                    title: '5️⃣ Paso 5: Confirmar y Enviar (Plazo 48 hs)',
+                    desc: 'Cuando esté todo cargado, tocá "✅ Confirmar y Enviar a LIBERTY WEAR". Importante: una vez confirmado, tendrás un plazo máximo de 48 horas para solicitar modificaciones.'
+                },
+                {
+                    targetId: 'loadedItemsFooterSection',
+                    fallbackId: 'confirmAllBtn',
+                    title: '6️⃣ Paso 6: Ver Listado y Solicitar Edición',
+                    desc: 'Al pie de la página aparece el Listado de Prendas Cargadas por cada persona. Si dentro de las 48 hs necesitás corregir tu bloque, tocá "📝 Solicitar Edición" directo en ese bloque.'
                 }
             ];
             let currentTourIdx = 0;
@@ -1481,7 +1482,10 @@
                 }
                 currentTourIdx = idx;
                 const step = TOUR_STEPS[idx];
-                const target = document.getElementById(step.targetId);
+                let target = document.getElementById(step.targetId);
+                if ((!target || target.style.display === 'none') && step.fallbackId) {
+                    target = document.getElementById(step.fallbackId);
+                }
                 if (target) {
                     target.classList.add('tutorial-highlight');
                     target.scrollIntoView({ behavior: 'smooth', block: 'center' });

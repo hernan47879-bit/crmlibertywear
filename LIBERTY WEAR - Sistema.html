@@ -3924,8 +3924,8 @@
                     <input type="hidden" id="teamTaskEditId" value="">
                     <div class="crm-form-grid">
                         <div class="form-group" style="grid-column: span 2;">
-                            <label for="teamTaskTitle" class="form-label">Descripción de la Tarea *</label>
-                            <input type="text" id="teamTaskTitle" class="form-control" placeholder="Ej: Llamar a Club San José para confirmar talles..." required>
+                            <label for="teamTaskTitle" class="form-label">Descripción de la Tarea * <span style="font-weight: 500; font-size: 0.76rem; color: #64748b;">(Presioná Ctrl + Enter o Enter para bajar de renglón)</span></label>
+                            <textarea id="teamTaskTitle" class="form-control" rows="3" placeholder="Ej: Llamar a Club San José para confirmar talles..." style="resize: vertical; min-height: 76px; line-height: 1.45; font-family: inherit;" required></textarea>
                         </div>
                         <div class="form-group">
                             <label for="teamTaskAssignee" class="form-label">Asignar a Usuario</label>
@@ -3946,8 +3946,8 @@
                             <input type="date" id="teamTaskDueDate" class="form-control">
                         </div>
                         <div class="form-group" style="grid-column: 1 / -1;">
-                            <label for="teamTaskNotes" class="form-label">Detalle / Notas Adicionales (Opcional)</label>
-                            <input type="text" id="teamTaskNotes" class="form-control" placeholder="Aclaraciones o pasos a seguir...">
+                            <label for="teamTaskNotes" class="form-label">Detalle / Notas Adicionales (Opcional) <span style="font-weight: 500; font-size: 0.76rem; color: #64748b;">(Ctrl + Enter para bajar de renglón)</span></label>
+                            <textarea id="teamTaskNotes" class="form-control" rows="2" placeholder="Aclaraciones o pasos a seguir..." style="resize: vertical; min-height: 60px; line-height: 1.45; font-family: inherit;"></textarea>
                         </div>
                     </div>
                     <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
@@ -13372,6 +13372,18 @@
                 teamTaskCancelEditBtn.addEventListener('click', resetTeamTaskForm);
             }
 
+            [teamTaskTitle, teamTaskNotes].forEach(el => {
+                if (!el) return;
+                el.addEventListener('keydown', (ev) => {
+                    if (ev.ctrlKey && ev.key === 'Enter') {
+                        ev.preventDefault();
+                        const start = el.selectionStart || 0;
+                        const end = el.selectionEnd || 0;
+                        el.setRangeText('\n', start, end, 'end');
+                    }
+                });
+            });
+
             if (teamTaskForm) {
                 teamTaskForm.addEventListener('submit', (e) => {
                     e.preventDefault();
@@ -13517,10 +13529,10 @@
                     const tr = document.createElement('tr');
                     tr.innerHTML = `
                         <td>${prioBadge}</td>
-                        <td>
-                            <strong style="${t.status === 'Completada' ? 'text-decoration: line-through; opacity: 0.65;' : ''}">${escapeHTML(t.title)}</strong>
-                            ${t.notes ? `<div style="font-size:0.8rem; color:var(--color-text-muted); margin-top:2px;">📝 ${escapeHTML(t.notes)}</div>` : ''}
-                            <div style="font-size:0.72rem; color:#64748b; margin-top:2px;">Creada por: ${escapeHTML(t.createdBy || 'Sistema')}</div>
+                        <td style="white-space: normal; word-break: break-word; min-width: 260px; max-width: 480px;">
+                            <strong style="display:block; white-space: pre-wrap; word-break: break-word; line-height: 1.45; ${t.status === 'Completada' ? 'text-decoration: line-through; opacity: 0.65;' : ''}">${escapeHTML(t.title)}</strong>
+                            ${t.notes ? `<div style="font-size:0.8rem; color:var(--color-text-muted); margin-top:4px; white-space: pre-wrap; word-break: break-word; line-height: 1.4;">📝 ${escapeHTML(t.notes)}</div>` : ''}
+                            <div style="font-size:0.72rem; color:#64748b; margin-top:4px;">Creada por: ${escapeHTML(t.createdBy || 'Sistema')}</div>
                         </td>
                         <td><strong>${escapeHTML(t.assigneeName || 'Todo el Equipo')}</strong></td>
                         <td>${t.dueDate ? `📅 ${formatDateAR(t.dueDate)}` : '<span style="color:#94a3b8;">Sin fecha</span>'}</td>
