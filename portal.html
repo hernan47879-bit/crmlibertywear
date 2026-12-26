@@ -339,6 +339,7 @@
                         </div>
                     </div>
                     <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                        <button type="button" id="openManualHeaderBtn" class="btn btn-sm" style="background: rgba(255,255,255,0.2); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.5); border-radius: 999px; padding: 6px 14px; font-weight: 800; letter-spacing: 0.4px;">📖 MANUAL</button>
                         <button type="button" id="openTutorialHeaderBtn" class="btn btn-sm" style="background: rgba(255,255,255,0.2); color: #ffffff; border: 1.5px solid rgba(255,255,255,0.5); border-radius: 999px; padding: 6px 14px; font-weight: 800; letter-spacing: 0.4px;">🎓 TUTORIAL</button>
                         <span id="portalStatusBadge" class="badge-status" style="background: #fef3c7; color: #92400e;">⏳ Pendiente</span>
                     </div>
@@ -539,7 +540,10 @@
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 8px;">
                     <button type="button" id="startTutorialFromWelcomeBtn" class="btn btn-accent" style="width: 100%; padding: 12px 16px; font-size: 0.95rem;">
-                        🎓 Ver Tutorial Paso a Paso
+                        🎓 Ver Tutorial Interactivo Paso a Paso
+                    </button>
+                    <button type="button" id="openManualFromWelcomeBtn" class="btn btn-primary" style="width: 100%; padding: 11px 16px; font-size: 0.92rem;">
+                        📖 Leer Manual Completo de Carga
                     </button>
                     <button type="button" id="skipWelcomeBtn" class="btn btn-outline" style="width: 100%;">
                         Ya sé cómo usarlo, ir directo al formulario
@@ -570,6 +574,57 @@
                     <button type="button" id="confirm48hCancelBtn" class="btn btn-outline">Revisar antes</button>
                     <button type="button" id="confirm48hSendBtn" class="btn btn-success" style="font-weight: 800;">✅ Sí, Confirmar y Enviar</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL MANUAL COMPLETO PASO A PASO -->
+    <div id="manualModalOverlay" class="welcome-overlay" style="z-index: 9840;">
+        <div class="welcome-card" style="max-width: 620px; max-height: 90vh; display: flex; flex-direction: column;">
+            <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
+                <div>
+                    <div style="font-size: 0.74rem; font-weight: 800; color: #93c5fd; text-transform: uppercase;">LIBERTY WEAR — Guía de Autogestión</div>
+                    <h3 style="margin: 4px 0 0 0; font-size: 1.12rem;">📖 Manual Paso a Paso para Cargar tus Datos</h3>
+                </div>
+                <button type="button" id="closeManualXBtn" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); color: #ffffff; width: 32px; height: 32px; border-radius: 8px; font-weight: 800; cursor: pointer;">✕</button>
+            </div>
+            <div style="padding: 18px 20px; overflow-y: auto; font-size: 0.85rem; color: #334155; line-height: 1.5; display: flex; flex-direction: column; gap: 12px;">
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px 13px;">
+                    <strong style="color: #1e3a8a;">1️⃣ Revisá el Resumen de Prendas Presupuestadas</strong>
+                    <div style="margin-top: 4px;">Arriba vas a ver cada artículo acordado en tu presupuesto y el contador de cuántas prendas ya cargaste y cuántas faltan completar.</div>
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px 13px;">
+                    <strong style="color: #1e3a8a;">2️⃣ Completá cada Integrante en "Carga de talles"</strong>
+                    <ul style="margin: 6px 0 0 18px; padding: 0;">
+                        <li><strong>Nombre y Apellido *:</strong> escribí quién es el dueño/a del bloque (ej: <em>Hernán Romano</em>).</li>
+                        <li><strong>Talle:</strong> elegí el talle exacto en el desplegable de cada prenda del bloque.</li>
+                        <li><strong>Nombre / Número:</strong> completá el nombre/apodo para estampar (en remeras, camperas o buzos) y el número (si corresponde a línea Deportiva; en shorts/pantalones va solo talle y número).</li>
+                    </ul>
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px 13px;">
+                    <strong style="color: #1e3a8a;">3️⃣ Guardá cada Bloque antes de seguir</strong>
+                    <div style="margin-top: 4px;">Tocá <strong>"💾 Guardar Bloque / Avance"</strong>. El bloque pasa al listado fijo al pie de la página y se abre automáticamente el siguiente integrante. Podés guardar bloques parciales y continuar más tarde.</div>
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px 13px;">
+                    <strong style="color: #1e3a8a;">4️⃣ Cargá tu Pago y Comprobante</strong>
+                    <ul style="margin: 6px 0 0 18px; padding: 0;">
+                        <li>Usá <strong>"📋 Copiar Alias"</strong> (<code>libertywear.mp</code>) o <strong>"📋 Copiar CVU"</strong> para transferir desde tu banco o billetera.</li>
+                        <li>Completá <strong>Monto Abonado</strong> (solo números), <strong>Medio de Pago</strong>, <strong>Titular de la cuenta</strong> y <strong>Fecha de Pago</strong>.</li>
+                        <li>Adjuntá la imagen (JPG/PNG) o PDF del comprobante y tocá <strong>"💳 Guardar Mi Pago"</strong>. El comprobante queda grabado en <strong>🧾 Pagos Guardados</strong> y podés cargar más pagos incluso después de enviar los talles.</li>
+                    </ul>
+                </div>
+                <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 11px 13px;">
+                    <strong style="color: #92400e;">5️⃣ Confirmar y Enviar (Carga única de talles)</strong>
+                    <div style="margin-top: 4px; color: #78350f;">Cuando hayas completado todos los integrantes, tocá <strong>"✅ Confirmar y Enviar a LIBERTY WEAR"</strong>. La carga de talles se envía <strong>una sola vez</strong> y queda cerrada para evitar cambios accidentales.</div>
+                </div>
+                <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px 13px;">
+                    <strong style="color: #1e3a8a;">6️⃣ ¿Necesitás corregir un talle después de enviar?</strong>
+                    <div style="margin-top: 4px;">En el <strong>📋 Listado de Prendas Cargadas</strong> (al pie de la página), tocá <strong>"📝 Solicitar Edición"</strong> en el bloque que necesitás modificar, indicá el cambio y envialo. No hay vencimiento ni plazo límite: una vez que LIBERTY WEAR apruebe la solicitud, ese bloque se habilitará para que lo edites y lo vuelvas a guardar.</div>
+                </div>
+            </div>
+            <div style="padding: 12px 20px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" id="manualStartTourBtn" class="btn btn-accent btn-sm">🎓 Iniciar Tutorial Guiado</button>
+                <button type="button" id="closeManualOkBtn" class="btn btn-primary btn-sm">Entendido</button>
             </div>
         </div>
     </div>
@@ -1443,35 +1498,41 @@
             });
             const TOUR_STEPS = [
                 {
+                    targetId: 'pBudgetItemsSummary',
+                    title: '1️⃣ Paso 1: Revisá tu Resumen de Prendas',
+                    desc: 'Acá ves el detalle de todas las prendas acordadas en tu presupuesto y cuántas faltan cargar para completar el pedido.'
+                },
+                {
                     targetId: 'itemsListContainer',
-                    title: '1️⃣ Paso 1: Escribí tu Nombre y Cargá tus Talles',
-                    desc: 'En el bloque visible: 1) Escribí tu Nombre y Apellido para identificar de quién es, 2) Elegí el Talle de cada prenda, 3) Completá el Nombre para estampar y el Número (si es línea Deportiva; en shorts/pantalones va solo número).'
+                    title: '2️⃣ Paso 2: Completá Nombre y Talles del Bloque',
+                    desc: '1) Escribí Nombre y Apellido del integrante. 2) Elegí el Talle de cada prenda. 3) Completá el Nombre a estampar (en remeras/camperas/buzos) y el Número (en línea Deportiva; en shorts/pantalones va solo talle y número).'
                 },
                 {
                     targetId: 'saveProgressBtn',
-                    title: '2️⃣ Paso 2: Guardá este Bloque',
-                    desc: 'Tocá "💾 Guardar Bloque / Avance". Tus prendas pasarán al listado fijo al pie de la página y se abrirá automáticamente el siguiente bloque para continuar cargando.'
+                    title: '3️⃣ Paso 3: Guardá este Bloque',
+                    desc: 'Tocá "💾 Guardar Bloque / Avance". Tus prendas pasarán al listado fijo al pie de la página y se abrirá automáticamente el siguiente integrante para continuar cargando.'
                 },
                 {
                     targetId: 'bankBoxTutorialTarget',
-                    title: '3️⃣ Paso 3: Copiar Alias o CVU de LIBERTY WEAR',
-                    desc: 'Tocá "📋 Copiar Alias" (libertywear.mp) o "📋 Copiar CVU" (0000003100016933836805) para tener la cuenta destino lista y hacer tu transferencia desde tu banco o billetera virtual.'
+                    title: '4️⃣ Paso 4: Copiar Alias o CVU de LIBERTY WEAR',
+                    desc: 'Tocá "📋 Copiar Alias" (libertywear.mp) o "📋 Copiar CVU" (0000003100016933836805) para transferir desde tu banco o billetera virtual.'
                 },
                 {
                     targetId: 'paymentFormTutorialTarget',
-                    title: '4️⃣ Paso 4: Cargar Pago y Comprobante',
-                    desc: 'Completá Monto Abonado, Medio de Pago, Nombre y Apellido del Titular, Fecha de Pago y adjuntá la foto o PDF del comprobante. Luego tocá "💳 Guardar Mi Pago" para dejarlo registrado.'
+                    title: '5️⃣ Paso 5: Cargar Pago y Comprobante',
+                    desc: 'Completá Monto Abonado (solo números), Medio de Pago, Nombre y Apellido del Titular, Fecha de Pago y adjuntá la foto o PDF del comprobante. Luego tocá "💳 Guardar Mi Pago" para dejarlo grabado (podés cargar pagos aún después de enviar los talles).'
                 },
                 {
                     targetId: 'confirmAllBtn',
-                    title: '5️⃣ Paso 5: Confirmar y Enviar',
-                    desc: 'Cuando esté todo cargado, tocá "✅ Confirmar y Enviar a LIBERTY WEAR". Importante: la carga de talles se realiza una sola vez; una vez enviado, solo se puede modificar solicitando edición.'
+                    fallbackId: 'loadedItemsFooterSection',
+                    title: '6️⃣ Paso 6: Confirmar y Enviar (Carga única)',
+                    desc: 'Cuando esté todo cargado, tocá "✅ Confirmar y Enviar a LIBERTY WEAR". La carga de talles se envía una sola vez y queda cerrada; luego solo se edita solicitando autorización.'
                 },
                 {
                     targetId: 'loadedItemsFooterSection',
                     fallbackId: 'confirmAllBtn',
-                    title: '6️⃣ Paso 6: Ver Listado y Solicitar Edición',
-                    desc: 'Al pie de la página aparece el Listado de Prendas Cargadas por cada persona. Si después de enviar necesitás corregir tu bloque, tocá "📝 Solicitar Edición" directo en ese bloque.'
+                    title: '7️⃣ Paso 7: Ver Listado y Solicitar Edición',
+                    desc: 'Al pie de la página aparece el Listado de Prendas Cargadas y tus Pagos Guardados. Si después de enviar necesitás corregir algún dato, tocá "📝 Solicitar Edición" en ese bloque.'
                 }
             ];
             let currentTourIdx = 0;
@@ -1515,11 +1576,28 @@
                 document.getElementById('welcomeModalOverlay').style.display = 'none';
                 showTourStep(0);
             });
+            document.getElementById('openManualFromWelcomeBtn').addEventListener('click', () => {
+                document.getElementById('welcomeModalOverlay').style.display = 'none';
+                document.getElementById('manualModalOverlay').style.display = 'flex';
+            });
+            document.getElementById('closeManualXBtn').addEventListener('click', () => {
+                document.getElementById('manualModalOverlay').style.display = 'none';
+            });
+            document.getElementById('closeManualOkBtn').addEventListener('click', () => {
+                document.getElementById('manualModalOverlay').style.display = 'none';
+            });
+            document.getElementById('manualStartTourBtn').addEventListener('click', () => {
+                document.getElementById('manualModalOverlay').style.display = 'none';
+                showTourStep(0);
+            });
             document.getElementById('skipWelcomeBtn').addEventListener('click', () => {
                 document.getElementById('welcomeModalOverlay').style.display = 'none';
             });
             document.getElementById('closeWelcomeXBtn').addEventListener('click', () => {
                 document.getElementById('welcomeModalOverlay').style.display = 'none';
+            });
+            document.getElementById('openManualHeaderBtn').addEventListener('click', () => {
+                document.getElementById('manualModalOverlay').style.display = 'flex';
             });
             document.getElementById('openTutorialHeaderBtn').addEventListener('click', () => {
                 showTourStep(0);
