@@ -669,7 +669,7 @@ app.post('/api/portal/admin/pedido/:pedidoId/items', async (req, res) => {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
-        if (Array.isArray(items)) {
+        if (Array.isArray(items) && (!isAlreadyFinalized || portalRow.edicion_habilitada)) {
           await client.query('DELETE FROM pedido_items_detalle WHERE pedido_id = $1', [pedidoId]);
           for (const it of items) {
             const itemId = it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6));
@@ -846,9 +846,6 @@ app.post('/api/portal/:token/request-edit', async (req, res) => {
       const pRes = await pool.query('SELECT * FROM portal_pedidos WHERE token_publico = $1', [token]);
       if (pRes.rows.length === 0) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
       const portalRow = pRes.rows[0];
-      if (portalRow.confirmado_at && (Date.now() - new Date(portalRow.confirmado_at).getTime()) > 48 * 3600 * 1000) {
-        return res.status(403).json({ ok: false, error: 'El plazo de 48 horas para solicitar modificaciones ha vencido.' });
-      }
       await pool.query(
         'INSERT INTO portal_edit_requests (id, pedido_id, item_id, item_label, mensaje, estado) VALUES ($1, $2, $3, $4, $5, $6)',
         [reqId, portalRow.pedido_id, itemId, itemLabel, mensaje, 'Pendiente']
@@ -865,9 +862,6 @@ app.post('/api/portal/:token/request-edit', async (req, res) => {
       const { raw, portal } = getLocalPortalStore();
       const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
       if (!portalRow) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
-      if (portalRow.confirmado_at && (Date.now() - new Date(portalRow.confirmado_at).getTime()) > 48 * 3600 * 1000) {
-        return res.status(403).json({ ok: false, error: 'El plazo de 48 horas para solicitar modificaciones ha vencido.' });
-      }
       if (!Array.isArray(portal.editRequests)) portal.editRequests = [];
       portal.editRequests.unshift({ id: reqId, pedido_id: portalRow.pedido_id, item_id: itemId, item_label: itemLabel, mensaje, estado: 'Pendiente', created_at: new Date().toISOString() });
       writeLocalFallback(raw);
@@ -889,10 +883,13 @@ app.post('/api/portal/:token/save', async (req, res) => {
       const pRes = await pool.query('SELECT * FROM portal_pedidos WHERE token_publico = $1', [token]);
       if (pRes.rows.length === 0) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
       const portalRow = pRes.rows[0];
-      if (portalRow.confirmado_at && (Date.now() - new Date(portalRow.confirmado_at).getTime()) > 48 * 3600 * 1000) {
-        return res.status(403).json({ ok: false, error: 'El plazo de 48 horas para solicitar modificaciones ha vencido.' });
-      }
       if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Portal desactivado.' });
+      const isAlreadyFinalized = Boolean(portalRow.confirmado_at || portalRow.estado_carga_cliente === 'Completado por cliente');
+      const hasNewPayment = Boolean(newPayment && Number(newPayment.monto) > 0);
+      if (isAlreadyFinalized && !portalRow.edicion_habilitada && !hasNewPayment && Array.isArray(items) && items.length > 0) {
+        return res.status(403).json({ ok: false, error: 'La carga de talles ya fue enviada y está cerrada. Solicitá edición desde el portal para modificarla.' });
+      }
+      const effectiveStatus = (confirmFinal || isAlreadyFinalized) ? 'Completado por cliente' : 'En carga parcial';
 
       const client = await pool.connect();
       try {
@@ -907,7 +904,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
           if (pName && pQty > 0) maxByProd[pName] = (maxByProd[pName] || 0) + pQty;
         });
 
-        if (Array.isArray(items)) {
+        if (Array.isArray(items) && (!isAlreadyFinalized || portalRow.edicion_habilitada)) {
           if (Object.keys(maxByProd).length > 0) {
             const existingRows = portalRow.edicion_habilitada
               ? []
@@ -995,7 +992,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
                updated_at = NOW()
            WHERE pedido_id = $1
            RETURNING confirmado_at`,
-          [portalRow.pedido_id, nextStatus, Boolean(confirmFinal)]
+          [portalRow.pedido_id, effectiveStatus, Boolean(confirmFinal)]
         );
         const savedConfirmadoAt = updPortalRes.rows[0] ? updPortalRes.rows[0].confirmado_at : portalRow.confirmado_at;
         await client.query('COMMIT');
@@ -1020,7 +1017,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
       }
       return res.json({
         ok: true,
-        estado_carga_cliente: nextStatus,
+        estado_carga_cliente: effectiveStatus,
         edicion_habilitada: false,
         confirmado_at: pAfter.rows[0] ? pAfter.rows[0].confirmado_at : null,
         items: iRes.rows,
@@ -1031,8 +1028,14 @@ app.post('/api/portal/:token/save', async (req, res) => {
       const portalRow = Object.values(portal.pedidos).find(p => p.token_publico === token);
       if (!portalRow) return res.status(404).json({ ok: false, error: 'Enlace inválido.' });
       if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Portal desactivado.' });
+      const isAlreadyFinalized = Boolean(portalRow.confirmado_at || portalRow.estado_carga_cliente === 'Completado por cliente');
+      const hasNewPayment = Boolean(newPayment && Number(newPayment.monto) > 0);
+      if (isAlreadyFinalized && !portalRow.edicion_habilitada && !hasNewPayment && Array.isArray(items) && items.length > 0) {
+        return res.status(403).json({ ok: false, error: 'La carga de talles ya fue enviada y está cerrada. Solicitá edición desde el portal para modificarla.' });
+      }
+      const effectiveStatus = (confirmFinal || isAlreadyFinalized) ? 'Completado por cliente' : 'En carga parcial';
 
-      if (Array.isArray(items)) {
+      if (Array.isArray(items) && (!isAlreadyFinalized || portalRow.edicion_habilitada)) {
         if (portalRow.edicion_habilitada) {
           const targetItemId = String(portalRow.edicion_item_id || '').trim();
           const targetIds = new Set(targetItemId.split(',').map(s => s.trim()).filter(Boolean));
@@ -1110,7 +1113,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
           created_at: new Date().toISOString()
         });
       }
-      portalRow.estado_carga_cliente = nextStatus;
+      portalRow.estado_carga_cliente = effectiveStatus;
       portalRow.edicion_habilitada = false;
       if (confirmFinal && !portalRow.confirmado_at) {
         portalRow.confirmado_at = new Date().toISOString();
@@ -1119,7 +1122,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
       writeLocalFallback(raw);
       return res.json({
         ok: true,
-        estado_carga_cliente: nextStatus,
+        estado_carga_cliente: effectiveStatus,
         edicion_habilitada: false,
         confirmado_at: portalRow.confirmado_at || null,
         items: portal.items.filter(i => i.pedido_id === portalRow.pedido_id),

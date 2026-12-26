@@ -487,10 +487,7 @@
 
                 <div id="editRequestBox" style="display: none; margin-top: 16px; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 14px;">
                     <div style="font-size: 0.85rem; font-weight: 800; color: #92400e; margin-bottom: 4px;">🔒 Estado y Solicitudes de Edición</div>
-                    <div id="editRequestTimerInfo" style="font-size: 0.78rem; font-weight: 700; color: #b45309; margin-bottom: 6px;"></div>
-                    <div id="editRequestExpiredNotice" style="display: none; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 8px; padding: 10px 12px; font-size: 0.82rem; font-weight: 700;">
-                        ⏱️ Plazo de 48 horas vencido: ya no es posible modificar ni solicitar cambios en las prendas enviadas.
-                    </div>
+                    <div style="font-size: 0.78rem; color: #78350f; margin-bottom: 6px;">Una vez enviados los talles, solo podés editarlos solicitando autorización desde el botón <strong>📝 Solicitar Edición</strong> en cada bloque.</div>
                     <div id="editRequestsHistoryList" style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;"></div>
                 </div>
             </section>
@@ -552,7 +549,7 @@
         </div>
     </div>
 
-    <!-- MODAL DE ADVERTENCIA 48HS ANTES DE CONFIRMAR Y ENVIAR -->
+    <!-- MODAL DE ADVERTENCIA ANTES DE CONFIRMAR Y ENVIAR -->
     <div id="confirm48hModal" class="welcome-overlay" style="z-index: 9850;">
         <div class="welcome-card" style="max-width: 480px;">
             <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; padding: 18px 20px; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
@@ -564,10 +561,10 @@
             </div>
             <div style="padding: 20px;">
                 <p style="margin: 0 0 12px 0; font-size: 0.9rem; color: #0f172a; line-height: 1.5;">
-                    Al confirmar, todos los talles, nombres y comprobantes cargados quedarán <strong>grabados y fijos</strong> en LIBERTY WEAR.
+                    Al confirmar, todos los talles y nombres cargados quedarán <strong>grabados y fijos</strong> en LIBERTY WEAR.
                 </p>
                 <div style="background: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 10px; padding: 12px 14px; font-size: 0.84rem; color: #92400e; line-height: 1.45; margin-bottom: 16px;">
-                    ⏱️ <strong>Plazo máximo de 48 horas:</strong> si necesitás corregir algún producto, tendrás un lapso de <strong>48 horas</strong> desde este envío para solicitar la edición desde el portal. <strong>Una vez pasadas las 48 hs, no se podrá modificar ni solicitar cambios.</strong>
+                    🔒 <strong>Carga única de talles:</strong> una vez enviado, la carga de talles queda cerrada y no podrás agregar ni modificar prendas por tu cuenta. Si necesitás corregir algún dato después, podrás <strong>solicitar la edición</strong> desde el listado del portal. Los comprobantes de pago que cargues quedarán grabados.
                 </div>
                 <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
                     <button type="button" id="confirm48hCancelBtn" class="btn btn-outline">Revisar antes</button>
@@ -737,9 +734,32 @@
                 }).join('');
             }
 
+            function isPortalFinalSent() {
+                return Boolean(portalData && (portalData.confirmado_at || portalData.estado_carga_cliente === 'Completado por cliente'));
+            }
+
+            function isPortalEditUnlocked() {
+                return Boolean(portalData && portalData.edicion_habilitada);
+            }
+
             function updateAddButtonQuotaUI() {
                 const addBtn = document.getElementById('addItemRowBtn');
+                const saveProgBtn = document.getElementById('saveProgressBtn');
+                const confirmBtn = document.getElementById('confirmAllBtn');
+                const lockedByFinalSend = isPortalFinalSent() && !isPortalEditUnlocked();
+
+                if (saveProgBtn) {
+                    saveProgBtn.style.display = lockedByFinalSend ? 'none' : 'inline-flex';
+                    saveProgBtn.textContent = isPortalEditUnlocked() ? '💾 Guardar Cambios Autorizados' : '💾 Guardar Bloque / Avance';
+                }
+                if (confirmBtn) {
+                    confirmBtn.style.display = isPortalFinalSent() ? 'none' : 'block';
+                }
                 if (!addBtn) return;
+                if (lockedByFinalSend || isPortalEditUnlocked()) {
+                    addBtn.style.display = 'none';
+                    return;
+                }
                 const prodOpts = getProductOptions();
                 const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
                 if (hasDefinedCaps) {
@@ -765,6 +785,13 @@
                 const prodOpts = getProductOptions();
                 const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
                 container.innerHTML = '';
+
+                if (isPortalFinalSent() && !isPortalEditUnlocked()) {
+                    container.innerHTML = '<div style="text-align:center; padding: 18px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; color:#1e3a8a; font-size:0.88rem; font-weight:700; line-height:1.45;">🔒 Carga de talles enviada y cerrada (se permite cargar una sola vez).<br><span style="font-weight:500; font-size:0.82rem; color:#334155;">Si necesitás modificar algún talle o prenda, solicitá la edición desde el listado al pie de la página. Podés seguir cargando comprobantes de pago abajo.</span></div>';
+                    renderLoadedItemsFooterList();
+                    updateTotalsUI();
+                    return;
+                }
 
                 if (currentItems.length === 0) {
                     container.innerHTML = '<div style="text-align:center; padding: 20px; background:#f8fafc; border:1px dashed #cbd5e1; border-radius:10px; color:#64748b; font-size:0.86rem;">Tocá <strong>"➕ Agregar Integrante / Prenda"</strong> para empezar a cargar los talles y nombres.</div>';
@@ -930,9 +957,6 @@
                     byOwnerMap.get(key).entries.push({ it, num });
                 });
 
-                const confirmedAtMs = (portalData && portalData.confirmado_at) ? new Date(portalData.confirmado_at).getTime() : 0;
-                const isExpired48h = confirmedAtMs > 0 && (Date.now() - confirmedAtMs) > 48 * 3600 * 1000;
-
                 listEl.innerHTML = Array.from(byOwnerMap.values()).map(group => {
                     const idsStr = group.entries.map(x => x.it.id).join(',');
                     const summary = group.entries.map(x => `${x.it.producto_id} Talle ${x.it.talle || '-'}`).join(' + ');
@@ -945,11 +969,9 @@
                             ${it.numero_dorsal ? `<span>· #${escapeHtml(it.numero_dorsal)}</span>` : ''}
                         </div>
                     `).join('');
-                    const reqBtnHtml = !isExpired48h
-                        ? `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #cbd5e1; display:flex; justify-content:flex-end;">
-                            <button type="button" class="btn btn-outline btn-sm" data-req-edit-ids="${escapeHtml(idsStr)}" data-req-edit-owner="${escapeHtml(group.ownerClean)}" data-req-edit-summary="${escapeHtml(summary)}" data-req-edit-label="${escapeHtml(fullLabel)}" style="font-size:0.74rem; padding:4px 10px; color:#92400e; border-color:#fcd34d; background:#fffbeb;">📝 Solicitar Edición</button>
-                           </div>`
-                        : '';
+                    const reqBtnHtml = `<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #cbd5e1; display:flex; justify-content:flex-end;">
+                        <button type="button" class="btn btn-outline btn-sm" data-req-edit-ids="${escapeHtml(idsStr)}" data-req-edit-owner="${escapeHtml(group.ownerClean)}" data-req-edit-summary="${escapeHtml(summary)}" data-req-edit-label="${escapeHtml(fullLabel)}" style="font-size:0.74rem; padding:4px 10px; color:#92400e; border-color:#fcd34d; background:#fffbeb;">📝 Solicitar Edición</button>
+                       </div>`;
                     return `
                         <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; padding:8px 11px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -977,6 +999,9 @@
                     const color = p.estado_verificacion === 'Aprobado' ? '#059669' : (p.estado_verificacion === 'Rechazado' ? '#dc2626' : '#b45309');
                     const bg = p.estado_verificacion === 'Aprobado' ? '#ecfdf5' : (p.estado_verificacion === 'Rechazado' ? '#fef2f2' : '#fffbeb');
                     const fechaStr = p.fecha_pago ? p.fecha_pago.split('-').reverse().join('/') : '-';
+                    const proofLinkHtml = p.comprobante_url
+                        ? `<a href="${escapeHtml(p.comprobante_url)}" target="_blank" rel="noopener" download="comprobante_${escapeHtml(p.id || 'pago')}" style="color:#1d4ed8; font-weight:700; text-decoration:underline; margin-left:4px;">📎 Comprobante guardado</a>`
+                        : '<span style="color:#94a3b8; margin-left:4px;">(Sin adjunto)</span>';
                     return `
                         <div style="background:#f8fafc; border:1px solid #cbd5e1; border-radius:7px; padding:6px 10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.77rem;">
                             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -984,7 +1009,8 @@
                                 <strong>${escapeHtml(p.titular_cuenta || 'Sin titular')}</strong>
                                 <span style="color:#64748b;">· 📅 ${escapeHtml(fechaStr)}</span>
                                 <span style="color:#0f172a; font-weight:700;">· ${formatMoney(p.monto)}</span>
-                                <span style="color:#64748b;">(${escapeHtml(p.medio_pago || 'Transferencia')})${p.comprobante_url ? ' 📎' : ''}</span>
+                                <span style="color:#64748b;">(${escapeHtml(p.medio_pago || 'Transferencia')})</span>
+                                ${proofLinkHtml}
                             </div>
                             <span style="font-weight:800; color:${color}; background:${bg}; padding:2px 7px; border-radius:999px; font-size:0.7rem;">${escapeHtml(p.estado_verificacion || 'Pendiente de revisión')}</span>
                         </div>
@@ -998,8 +1024,8 @@
                 const dateVal = document.getElementById('payDateInput').value;
                 const hasAnyPayInput = amountVal > 0 || Boolean(pendingProofDataUrl);
 
-                if (paymentOnlyMode && amountVal <= 0) {
-                    showToast('⚠️ Ingresá el monto abonado para guardar tu pago');
+                if ((paymentOnlyMode || pendingProofDataUrl) && amountVal <= 0) {
+                    showToast('⚠️ Ingresá el monto abonado para guardar tu pago y comprobante');
                     document.getElementById('payAmountInput').focus();
                     return;
                 }
@@ -1030,9 +1056,11 @@
                 btn.textContent = '⏳ Guardando...';
 
                 const isEditUnlocked = Boolean(portalData && portalData.edicion_habilitada);
-                const itemsPayload = isEditUnlocked
-                    ? currentItems.filter(it => Boolean(it.id) || String(it.talle || '').trim() !== '')
-                    : currentItems.filter(it => !it._locked && !it.id && String(it.talle || '').trim() !== '');
+                const itemsPayload = (isPortalFinalSent() && !isEditUnlocked)
+                    ? []
+                    : (isEditUnlocked
+                        ? currentItems.filter(it => Boolean(it.id) || String(it.talle || '').trim() !== '')
+                        : currentItems.filter(it => !it._locked && !it.id && String(it.talle || '').trim() !== ''));
 
                 const missingOwnerItem = itemsPayload.find(it =>
                     it._blockNum &&
@@ -1068,6 +1096,7 @@
                         portalData.edicion_habilitada = false;
                         portalData.edicion_item_id = '';
                         if (data.confirmado_at) portalData.confirmado_at = data.confirmado_at;
+                        if (data.estado_carga_cliente) portalData.estado_carga_cliente = data.estado_carga_cliente;
                     }
                     if (Array.isArray(data.items)) {
                         const lockedFromServer = data.items.map(it => ({ ...it, _locked: true }));
@@ -1084,7 +1113,7 @@
                         document.getElementById('payFileNamePreview').textContent = '';
                         pendingProofDataUrl = '';
                     }
-                    document.getElementById('portalStatusBadge').textContent = confirmFinal ? '✅ Completado por cliente' : '🟡 En carga parcial';
+                    document.getElementById('portalStatusBadge').textContent = (confirmFinal || isPortalFinalSent()) ? '✅ Completado por cliente' : '🟡 En carga parcial';
                     renderItemsList();
                     renderPaymentsList();
                     renderEditRequestUI();
@@ -1337,38 +1366,17 @@
             function renderEditRequestUI() {
                 const unlockedBanner = document.getElementById('editUnlockedBanner');
                 const reqBox = document.getElementById('editRequestBox');
-                const formWrap = document.getElementById('editRequestFormWrap');
-                const expiredNotice = document.getElementById('editRequestExpiredNotice');
-                const timerInfo = document.getElementById('editRequestTimerInfo');
-                const itemSelect = document.getElementById('editRequestItemSelect');
                 const histList = document.getElementById('editRequestsHistoryList');
                 const isUnlocked = Boolean(portalData && portalData.edicion_habilitada);
                 const hasLocked = currentItems.some(it => it._locked);
 
-                const confirmedAtMs = (portalData && portalData.confirmado_at) ? new Date(portalData.confirmado_at).getTime() : 0;
-                const limitMs = 48 * 3600 * 1000;
-                const elapsedMs = confirmedAtMs > 0 ? (Date.now() - confirmedAtMs) : 0;
-                const isExpired48h = confirmedAtMs > 0 && elapsedMs > limitMs;
-
                 if (unlockedBanner) {
-                    unlockedBanner.style.display = (isUnlocked && !isExpired48h) ? 'block' : 'none';
+                    unlockedBanner.style.display = isUnlocked ? 'block' : 'none';
                     if (isUnlocked && portalData && portalData.edicion_item_id) {
                         unlockedBanner.textContent = '🔓 Edición habilitada solo para la prenda autorizada. Modificala y volvé a guardar para fijarla.';
                     }
                 }
-                if (reqBox) reqBox.style.display = ((!isUnlocked || isExpired48h) && hasLocked) ? 'block' : 'none';
-                if (expiredNotice) expiredNotice.style.display = isExpired48h ? 'block' : 'none';
-                if (timerInfo) {
-                    if (confirmedAtMs > 0 && !isExpired48h) {
-                        const remMs = Math.max(0, limitMs - elapsedMs);
-                        const remH = Math.floor(remMs / 3600000);
-                        const remM = Math.floor((remMs % 3600000) / 60000);
-                        timerInfo.textContent = `⏳ Tiempo restante para solicitar edición: ${remH}h ${remM}m (límite 48 hs).`;
-                        timerInfo.style.display = 'block';
-                    } else {
-                        timerInfo.style.display = 'none';
-                    }
-                }
+                if (reqBox) reqBox.style.display = (!isUnlocked && hasLocked) ? 'block' : 'none';
 
                 if (histList) {
                     const reqs = Array.isArray(window._portalEditRequests) ? window._portalEditRequests : [];
@@ -1456,14 +1464,14 @@
                 },
                 {
                     targetId: 'confirmAllBtn',
-                    title: '5️⃣ Paso 5: Confirmar y Enviar (Plazo 48 hs)',
-                    desc: 'Cuando esté todo cargado, tocá "✅ Confirmar y Enviar a LIBERTY WEAR". Importante: una vez confirmado, tendrás un plazo máximo de 48 horas para solicitar modificaciones.'
+                    title: '5️⃣ Paso 5: Confirmar y Enviar',
+                    desc: 'Cuando esté todo cargado, tocá "✅ Confirmar y Enviar a LIBERTY WEAR". Importante: la carga de talles se realiza una sola vez; una vez enviado, solo se puede modificar solicitando edición.'
                 },
                 {
                     targetId: 'loadedItemsFooterSection',
                     fallbackId: 'confirmAllBtn',
                     title: '6️⃣ Paso 6: Ver Listado y Solicitar Edición',
-                    desc: 'Al pie de la página aparece el Listado de Prendas Cargadas por cada persona. Si dentro de las 48 hs necesitás corregir tu bloque, tocá "📝 Solicitar Edición" directo en ese bloque.'
+                    desc: 'Al pie de la página aparece el Listado de Prendas Cargadas por cada persona. Si después de enviar necesitás corregir tu bloque, tocá "📝 Solicitar Edición" directo en ese bloque.'
                 }
             ];
             let currentTourIdx = 0;
