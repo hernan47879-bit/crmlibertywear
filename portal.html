@@ -797,27 +797,41 @@
                 return Boolean(portalData && portalData.edicion_habilitada);
             }
 
+            function areAllBudgetItemsCompleted() {
+                const prodOpts = getProductOptions();
+                const capped = prodOpts.filter(p => p.maxQty > 0);
+                if (capped.length === 0) return false;
+                return capped.every(p => getLoadedCountForProduct(p.name) >= p.maxQty);
+            }
+
+            function isPortalClosedForAdding() {
+                if (isPortalEditUnlocked()) return false;
+                const prodOpts = getProductOptions();
+                const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
+                if (hasDefinedCaps) {
+                    return areAllBudgetItemsCompleted();
+                }
+                return isPortalFinalSent();
+            }
+
             function updateAddButtonQuotaUI() {
                 const addBtn = document.getElementById('addItemRowBtn');
                 const saveProgBtn = document.getElementById('saveProgressBtn');
                 const confirmBtn = document.getElementById('confirmAllBtn');
-                const lockedByFinalSend = isPortalFinalSent() && !isPortalEditUnlocked();
+                const prodOpts = getProductOptions();
+                const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
+                const lockedByClose = isPortalClosedForAdding();
 
                 if (saveProgBtn) {
-                    saveProgBtn.style.display = lockedByFinalSend ? 'none' : 'inline-flex';
+                    saveProgBtn.style.display = lockedByClose ? 'none' : 'inline-flex';
                     saveProgBtn.textContent = isPortalEditUnlocked() ? '💾 Guardar Cambios Autorizados' : '💾 Guardar Bloque / Avance';
                 }
                 if (confirmBtn) {
-                    confirmBtn.style.display = isPortalFinalSent() ? 'none' : 'block';
+                    const showConfirm = !lockedByClose && (!hasDefinedCaps || areAllBudgetItemsCompleted());
+                    confirmBtn.style.display = showConfirm ? 'block' : 'none';
                 }
                 if (!addBtn) return;
-                if (lockedByFinalSend || isPortalEditUnlocked()) {
-                    addBtn.style.display = 'none';
-                    return;
-                }
-                const prodOpts = getProductOptions();
-                const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
-                if (hasDefinedCaps) {
+                if (lockedByClose || isPortalEditUnlocked() || hasDefinedCaps) {
                     addBtn.style.display = 'none';
                     return;
                 }
@@ -841,8 +855,8 @@
                 const hasDefinedCaps = prodOpts.some(p => p.maxQty > 0);
                 container.innerHTML = '';
 
-                if (isPortalFinalSent() && !isPortalEditUnlocked()) {
-                    container.innerHTML = '<div style="text-align:center; padding: 18px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; color:#1e3a8a; font-size:0.88rem; font-weight:700; line-height:1.45;">🔒 Carga de talles enviada y cerrada (se permite cargar una sola vez).<br><span style="font-weight:500; font-size:0.82rem; color:#334155;">Si necesitás modificar algún talle o prenda, solicitá la edición desde el listado al pie de la página. Podés seguir cargando comprobantes de pago abajo.</span></div>';
+                if (isPortalClosedForAdding()) {
+                    container.innerHTML = '<div style="text-align:center; padding: 18px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:10px; color:#1e3a8a; font-size:0.88rem; font-weight:700; line-height:1.45;">🔒 Carga de talles completada y cerrada.<br><span style="font-weight:500; font-size:0.82rem; color:#334155;">Si necesitás modificar algún talle o prenda, solicitá la edición desde el listado al pie de la página. Podés seguir cargando comprobantes de pago abajo.</span></div>';
                     renderLoadedItemsFooterList();
                     updateTotalsUI();
                     return;
@@ -1111,7 +1125,7 @@
                 btn.textContent = '⏳ Guardando...';
 
                 const isEditUnlocked = Boolean(portalData && portalData.edicion_habilitada);
-                const itemsPayload = (isPortalFinalSent() && !isEditUnlocked)
+                const itemsPayload = isPortalClosedForAdding()
                     ? []
                     : (isEditUnlocked
                         ? currentItems.filter(it => Boolean(it.id) || String(it.talle || '').trim() !== '')
@@ -1148,13 +1162,14 @@
                     }
 
                     if (portalData) {
-                        portalData.edicion_habilitada = false;
-                        portalData.edicion_item_id = '';
+                        portalData.edicion_habilitada = Boolean(data.edicion_habilitada);
+                        if (!portalData.edicion_habilitada) portalData.edicion_item_id = '';
                         if (data.confirmado_at) portalData.confirmado_at = data.confirmado_at;
                         if (data.estado_carga_cliente) portalData.estado_carga_cliente = data.estado_carga_cliente;
                     }
                     if (Array.isArray(data.items)) {
-                        const lockedFromServer = data.items.map(it => ({ ...it, _locked: true }));
+                        const unlockAll = Boolean(portalData && portalData.edicion_habilitada && !String(portalData.edicion_item_id || '').trim());
+                        const lockedFromServer = data.items.map(it => ({ ...it, _locked: !unlockAll }));
                         const keptDrafts = currentItems.filter(it => !it._locked && !it.id && String(it.talle || '').trim() === '');
                         currentItems = buildCorrelativeBlockItems(lockedFromServer, keptDrafts);
                     } else {
@@ -1168,7 +1183,8 @@
                         document.getElementById('payFileNamePreview').textContent = '';
                         pendingProofDataUrl = '';
                     }
-                    document.getElementById('portalStatusBadge').textContent = (confirmFinal || isPortalFinalSent()) ? '✅ Completado por cliente' : '🟡 En carga parcial';
+                    const nextBadgeText = (data.estado_carga_cliente === 'Completado por cliente') ? '✅ Completado por cliente' : '🟡 En carga parcial';
+                    document.getElementById('portalStatusBadge').textContent = nextBadgeText;
                     renderItemsList();
                     renderPaymentsList();
                     renderEditRequestUI();

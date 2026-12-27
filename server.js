@@ -663,13 +663,13 @@ app.get('/api/portal/admin/pedido/:pedidoId', async (req, res) => {
 app.post('/api/portal/admin/pedido/:pedidoId/items', async (req, res) => {
   try {
     const pedidoId = String(req.params.pedidoId);
-    const { items, estado_carga_cliente, portal_activo } = req.body || {};
+    const { items, estado_carga_cliente, portal_activo, edicion_habilitada, edicion_item_id } = req.body || {};
 
     if (pool) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
-        if (Array.isArray(items) && (!isAlreadyFinalized || portalRow.edicion_habilitada)) {
+        if (Array.isArray(items)) {
           await client.query('DELETE FROM pedido_items_detalle WHERE pedido_id = $1', [pedidoId]);
           for (const it of items) {
             const itemId = it.id || ('itm_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6));
@@ -680,14 +680,22 @@ app.post('/api/portal/admin/pedido/:pedidoId/items', async (req, res) => {
             );
           }
         }
-        if (estado_carga_cliente !== undefined || portal_activo !== undefined) {
+        if (estado_carga_cliente !== undefined || portal_activo !== undefined || edicion_habilitada !== undefined) {
           await client.query(
             `UPDATE portal_pedidos
              SET estado_carga_cliente = COALESCE($2, estado_carga_cliente),
                  portal_activo = COALESCE($3, portal_activo),
+                 edicion_habilitada = COALESCE($4, edicion_habilitada),
+                 edicion_item_id = CASE WHEN $4 IS NOT NULL THEN COALESCE($5, '') ELSE edicion_item_id END,
                  updated_at = NOW()
              WHERE pedido_id = $1`,
-            [pedidoId, estado_carga_cliente || null, portal_activo === undefined ? null : Boolean(portal_activo)]
+            [
+              pedidoId,
+              estado_carga_cliente || null,
+              portal_activo === undefined ? null : Boolean(portal_activo),
+              edicion_habilitada === undefined ? null : Boolean(edicion_habilitada),
+              edicion_item_id === undefined ? '' : String(edicion_item_id)
+            ]
           );
         }
         await client.query('COMMIT');
@@ -718,6 +726,10 @@ app.post('/api/portal/admin/pedido/:pedidoId/items', async (req, res) => {
       if (portal.pedidos[pedidoId]) {
         if (estado_carga_cliente !== undefined) portal.pedidos[pedidoId].estado_carga_cliente = estado_carga_cliente;
         if (portal_activo !== undefined) portal.pedidos[pedidoId].portal_activo = Boolean(portal_activo);
+        if (edicion_habilitada !== undefined) {
+          portal.pedidos[pedidoId].edicion_habilitada = Boolean(edicion_habilitada);
+          portal.pedidos[pedidoId].edicion_item_id = edicion_item_id === undefined ? '' : String(edicion_item_id);
+        }
       }
       writeLocalFallback(raw);
       return res.json({ ok: true });
@@ -886,29 +898,39 @@ app.post('/api/portal/:token/save', async (req, res) => {
       if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Portal desactivado.' });
       const isAlreadyFinalized = Boolean(portalRow.confirmado_at || portalRow.estado_carga_cliente === 'Completado por cliente');
       const hasNewPayment = Boolean(newPayment && Number(newPayment.monto) > 0);
-      if (isAlreadyFinalized && !portalRow.edicion_habilitada && !hasNewPayment && Array.isArray(items) && items.length > 0) {
-        return res.status(403).json({ ok: false, error: 'La carga de talles ya fue enviada y está cerrada. Solicitá edición desde el portal para modificarla.' });
-      }
-      const effectiveStatus = (confirmFinal || isAlreadyFinalized) ? 'Completado por cliente' : 'En carga parcial';
+      const snapPrendas = Array.isArray((portalRow.datos_snapshot || {}).prendas)
+        ? portalRow.datos_snapshot.prendas
+        : (Array.isArray((portalRow.datos_snapshot || {}).items) ? portalRow.datos_snapshot.items : []);
+      const maxByProd = {};
+      snapPrendas.forEach(p => {
+        const pName = String(p.nombre || p.description || p.name || '').trim();
+        const pQty = Number(p.cantidad || p.quantity || 0);
+        if (pName && pQty > 0) maxByProd[pName] = (maxByProd[pName] || 0) + pQty;
+      });
+      const hasBudgetCaps = Object.keys(maxByProd).length > 0;
+      const keepGlobalEditOpen = Boolean(portalRow.edicion_habilitada && String(portalRow.edicion_item_id || '').trim() === '');
 
       const client = await pool.connect();
+      let effectiveStatus = (confirmFinal || isAlreadyFinalized) ? 'Completado por cliente' : 'En carga parcial';
       try {
         await client.query('BEGIN');
-        const snapPrendas = Array.isArray((portalRow.datos_snapshot || {}).prendas)
-          ? portalRow.datos_snapshot.prendas
-          : (Array.isArray((portalRow.datos_snapshot || {}).items) ? portalRow.datos_snapshot.items : []);
-        const maxByProd = {};
-        snapPrendas.forEach(p => {
-          const pName = String(p.nombre || p.description || p.name || '').trim();
-          const pQty = Number(p.cantidad || p.quantity || 0);
-          if (pName && pQty > 0) maxByProd[pName] = (maxByProd[pName] || 0) + pQty;
+        const currentRows = (await client.query('SELECT id, producto_id FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id])).rows;
+        const currentCounts = {};
+        currentRows.forEach(r => {
+          const k = String(r.producto_id || '').trim();
+          currentCounts[k] = (currentCounts[k] || 0) + 1;
         });
+        const allExistingBudgetCompleted = hasBudgetCaps && Object.entries(maxByProd).every(([k, maxQ]) => (currentCounts[k] || 0) >= maxQ);
+        const isClosedForAdding = isAlreadyFinalized && !portalRow.edicion_habilitada && (!hasBudgetCaps || allExistingBudgetCompleted);
 
-        if (Array.isArray(items) && (!isAlreadyFinalized || portalRow.edicion_habilitada)) {
-          if (Object.keys(maxByProd).length > 0) {
-            const existingRows = portalRow.edicion_habilitada
-              ? []
-              : (await client.query('SELECT id, producto_id FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id])).rows;
+        if (isClosedForAdding && !hasNewPayment && Array.isArray(items) && items.length > 0) {
+          await client.query('ROLLBACK');
+          return res.status(403).json({ ok: false, error: 'La carga de talles ya fue completada y está cerrada. Solicitá edición desde el portal para modificarla.' });
+        }
+
+        if (Array.isArray(items) && !isClosedForAdding) {
+          if (hasBudgetCaps) {
+            const existingRows = portalRow.edicion_habilitada ? [] : currentRows;
             const existingIds = new Set(existingRows.map(r => String(r.id)));
             const counts = {};
             existingRows.forEach(r => {
@@ -983,16 +1005,26 @@ app.post('/api/portal/:token/save', async (req, res) => {
             [payId, portalRow.pedido_id, Number(newPayment.monto) || 0, newPayment.medio_pago || '', newPayment.titular_cuenta || '', newPayment.fecha_pago || '', newPayment.comprobante_url || '']
           );
         }
+        if (hasBudgetCaps) {
+          const afterRows = (await client.query('SELECT producto_id FROM pedido_items_detalle WHERE pedido_id = $1', [portalRow.pedido_id])).rows;
+          const afterCounts = {};
+          afterRows.forEach(r => {
+            const k = String(r.producto_id || '').trim();
+            afterCounts[k] = (afterCounts[k] || 0) + 1;
+          });
+          const allDone = Object.entries(maxByProd).every(([k, maxQ]) => (afterCounts[k] || 0) >= maxQ);
+          effectiveStatus = allDone ? 'Completado por cliente' : 'En carga parcial';
+        }
         const updPortalRes = await client.query(
           `UPDATE portal_pedidos
            SET estado_carga_cliente = $2,
-               edicion_habilitada = FALSE,
+               edicion_habilitada = $4,
                edicion_item_id = '',
                confirmado_at = CASE WHEN $3 THEN COALESCE(confirmado_at, NOW()) ELSE confirmado_at END,
                updated_at = NOW()
            WHERE pedido_id = $1
            RETURNING confirmado_at`,
-          [portalRow.pedido_id, effectiveStatus, Boolean(confirmFinal)]
+          [portalRow.pedido_id, effectiveStatus, Boolean(confirmFinal && (!hasBudgetCaps || effectiveStatus === 'Completado por cliente')), keepGlobalEditOpen]
         );
         const savedConfirmadoAt = updPortalRes.rows[0] ? updPortalRes.rows[0].confirmado_at : portalRow.confirmado_at;
         await client.query('COMMIT');
@@ -1018,7 +1050,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
       return res.json({
         ok: true,
         estado_carga_cliente: effectiveStatus,
-        edicion_habilitada: false,
+        edicion_habilitada: keepGlobalEditOpen,
         confirmado_at: pAfter.rows[0] ? pAfter.rows[0].confirmado_at : null,
         items: iRes.rows,
         pagos: gRes.rows
@@ -1030,12 +1062,32 @@ app.post('/api/portal/:token/save', async (req, res) => {
       if (!portalRow.portal_activo) return res.status(403).json({ ok: false, error: 'Portal desactivado.' });
       const isAlreadyFinalized = Boolean(portalRow.confirmado_at || portalRow.estado_carga_cliente === 'Completado por cliente');
       const hasNewPayment = Boolean(newPayment && Number(newPayment.monto) > 0);
-      if (isAlreadyFinalized && !portalRow.edicion_habilitada && !hasNewPayment && Array.isArray(items) && items.length > 0) {
-        return res.status(403).json({ ok: false, error: 'La carga de talles ya fue enviada y está cerrada. Solicitá edición desde el portal para modificarla.' });
-      }
-      const effectiveStatus = (confirmFinal || isAlreadyFinalized) ? 'Completado por cliente' : 'En carga parcial';
+      const snapPrendas = Array.isArray((portalRow.datos_snapshot || {}).prendas)
+        ? portalRow.datos_snapshot.prendas
+        : (Array.isArray((portalRow.datos_snapshot || {}).items) ? portalRow.datos_snapshot.items : []);
+      const maxByProd = {};
+      snapPrendas.forEach(p => {
+        const pName = String(p.nombre || p.description || p.name || '').trim();
+        const pQty = Number(p.cantidad || p.quantity || 0);
+        if (pName && pQty > 0) maxByProd[pName] = (maxByProd[pName] || 0) + pQty;
+      });
+      const hasBudgetCaps = Object.keys(maxByProd).length > 0;
+      const keepGlobalEditOpen = Boolean(portalRow.edicion_habilitada && String(portalRow.edicion_item_id || '').trim() === '');
+      const currentRows = portal.items.filter(i => i.pedido_id === portalRow.pedido_id);
+      const currentCounts = {};
+      currentRows.forEach(r => {
+        const k = String(r.producto_id || '').trim();
+        currentCounts[k] = (currentCounts[k] || 0) + 1;
+      });
+      const allExistingBudgetCompleted = hasBudgetCaps && Object.entries(maxByProd).every(([k, maxQ]) => (currentCounts[k] || 0) >= maxQ);
+      const isClosedForAdding = isAlreadyFinalized && !portalRow.edicion_habilitada && (!hasBudgetCaps || allExistingBudgetCompleted);
 
-      if (Array.isArray(items) && (!isAlreadyFinalized || portalRow.edicion_habilitada)) {
+      if (isClosedForAdding && !hasNewPayment && Array.isArray(items) && items.length > 0) {
+        return res.status(403).json({ ok: false, error: 'La carga de talles ya fue completada y está cerrada. Solicitá edición desde el portal para modificarla.' });
+      }
+      let effectiveStatus = (confirmFinal || isAlreadyFinalized) ? 'Completado por cliente' : 'En carga parcial';
+
+      if (Array.isArray(items) && !isClosedForAdding) {
         if (portalRow.edicion_habilitada) {
           const targetItemId = String(portalRow.edicion_item_id || '').trim();
           const targetIds = new Set(targetItemId.split(',').map(s => s.trim()).filter(Boolean));
@@ -1113,9 +1165,19 @@ app.post('/api/portal/:token/save', async (req, res) => {
           created_at: new Date().toISOString()
         });
       }
+      if (hasBudgetCaps) {
+        const afterRows = portal.items.filter(i => i.pedido_id === portalRow.pedido_id);
+        const afterCounts = {};
+        afterRows.forEach(r => {
+          const k = String(r.producto_id || '').trim();
+          afterCounts[k] = (afterCounts[k] || 0) + 1;
+        });
+        const allDone = Object.entries(maxByProd).every(([k, maxQ]) => (afterCounts[k] || 0) >= maxQ);
+        effectiveStatus = allDone ? 'Completado por cliente' : 'En carga parcial';
+      }
       portalRow.estado_carga_cliente = effectiveStatus;
-      portalRow.edicion_habilitada = false;
-      if (confirmFinal && !portalRow.confirmado_at) {
+      portalRow.edicion_habilitada = keepGlobalEditOpen;
+      if (confirmFinal && (!hasBudgetCaps || effectiveStatus === 'Completado por cliente') && !portalRow.confirmado_at) {
         portalRow.confirmado_at = new Date().toISOString();
       }
       portalRow.updated_at = new Date().toISOString();
@@ -1123,7 +1185,7 @@ app.post('/api/portal/:token/save', async (req, res) => {
       return res.json({
         ok: true,
         estado_carga_cliente: effectiveStatus,
-        edicion_habilitada: false,
+        edicion_habilitada: keepGlobalEditOpen,
         confirmado_at: portalRow.confirmado_at || null,
         items: portal.items.filter(i => i.pedido_id === portalRow.pedido_id),
         pagos: portal.pagos.filter(pg => pg.pedido_id === portalRow.pedido_id)

@@ -4822,6 +4822,9 @@
                         <option value="Completado por cliente">Completado por cliente</option>
                         <option value="Aprobado por taller">Aprobado por taller</option>
                     </select>
+                    <button type="button" id="portalAdminToggleEditBtn" onclick="togglePortalEdicionAdmin()" class="btn-secondary" style="width: auto; padding: 7px 12px; font-size: 0.82rem; font-weight: 700;">
+                        🔓 Abrir Edición Padres
+                    </button>
                     <button type="button" id="portalAdminToggleActiveBtn" onclick="togglePortalActivoAdmin()" class="btn-secondary" style="width: auto; padding: 7px 12px; font-size: 0.82rem; font-weight: 700;">
                         🔒 Pausar Link
                     </button>
@@ -14614,6 +14617,13 @@
                     if (toggleActBtn) {
                         toggleActBtn.textContent = window._currentPortalIsActive ? '🔒 Pausar Link' : '🔓 Activar Link';
                     }
+                    const toggleEditBtn = document.getElementById('portalAdminToggleEditBtn');
+                    if (toggleEditBtn) {
+                        toggleEditBtn.textContent = window._currentPortalEditUnlocked ? '🔒 Cerrar Edición Padres' : '🔓 Abrir Edición Padres';
+                        toggleEditBtn.style.background = window._currentPortalEditUnlocked ? '#dcfce7' : '';
+                        toggleEditBtn.style.color = window._currentPortalEditUnlocked ? '#166534' : '';
+                        toggleEditBtn.style.borderColor = window._currentPortalEditUnlocked ? '#86efac' : '';
+                    }
                     const searchInp = document.getElementById('portalAdminItemsSearchInput');
                     if (searchInp) searchInp.value = '';
                     const estSel = document.getElementById('portalAdminEstadoSelect');
@@ -14800,6 +14810,37 @@
                 const fullText = `*${title}*\n${sumText}\n\n${lines.join('\n')}`;
                 if (navigator.clipboard) navigator.clipboard.writeText(fullText);
                 showSaveNotification('📋 Copiado para WhatsApp', 'Listado de talles y nombres copiado al portapapeles.', 'success');
+            };
+
+            window.togglePortalEdicionAdmin = async function() {
+                if (!currentPortalAdminOrderId) return;
+                const nextEdit = !Boolean(window._currentPortalEditUnlocked);
+                try {
+                    const res = await fetch(`/api/portal/admin/pedido/${encodeURIComponent(currentPortalAdminOrderId)}/items`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ edicion_habilitada: nextEdit, edicion_item_id: '' })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.ok) throw new Error('No se pudo actualizar');
+                    window._currentPortalEditUnlocked = nextEdit;
+                    const btn = document.getElementById('portalAdminToggleEditBtn');
+                    if (btn) {
+                        btn.textContent = nextEdit ? '🔒 Cerrar Edición Padres' : '🔓 Abrir Edición Padres';
+                        btn.style.background = nextEdit ? '#dcfce7' : '';
+                        btn.style.color = nextEdit ? '#166534' : '';
+                        btn.style.borderColor = nextEdit ? '#86efac' : '';
+                    }
+                    renderPortalAdminEditRequests();
+                    refreshPortalStatesMap();
+                    showSaveNotification(
+                        nextEdit ? '🔓 Edición Abierta para Padres' : '🔒 Edición Cerrada',
+                        nextEdit ? 'Los padres ahora pueden editar sus talles cargados hasta que cierres la edición.' : 'Se cerró la edición de talles ya cargados.',
+                        'success'
+                    );
+                } catch (err) {
+                    showSaveNotification('❌ Error', err.message || 'Error al cambiar permiso de edición', 'error');
+                }
             };
 
             window.togglePortalActivoAdmin = async function() {
