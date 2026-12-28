@@ -967,6 +967,7 @@
                         const ownerHeaderHtml = `<div style="margin-bottom:10px;background:#ffffff;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;">
                                 <label class="field-label" style="color:#1e3a8a;">👤 Nombre y Apellido *</label>
                                 <input type="text" class="form-control" data-block-owner="${bNum}" value="${escapeHtml(ownerClean)}" placeholder="Ej: Hernan Romano">
+                                <div data-dup-warning="${bNum}" style="display:none;margin-top:6px;background:#fef2f2;border:1.5px solid #ef4444;color:#991b1b;border-radius:8px;padding:8px 10px;font-size:0.8rem;font-weight:700;line-height:1.35;"></div>
                                </div>`;
                         blockCard.innerHTML = `
                             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
@@ -979,6 +980,7 @@
                             </div>
                         `;
                         container.appendChild(blockCard);
+                        updateDuplicateOwnerWarning(bNum, ownerClean);
                     }
                 } else {
                     const editableOnly = currentItems.filter(it => !it._locked);
@@ -1145,6 +1147,22 @@
                     return;
                 }
 
+                const duplicateOwnerItem = !paymentOnlyMode ? itemsPayload.find(it => {
+                    if (!it._blockNum || it._locked) return false;
+                    const oName = String(it.notas || '').replace(/^Bloque\s*\d+\s*·\s*/i, '').trim();
+                    return Boolean(findDuplicateBlockOwner(oName, it._blockNum));
+                }) : null;
+                if (duplicateOwnerItem) {
+                    btn.disabled = false;
+                    btn.textContent = prevText;
+                    const oName = String(duplicateOwnerItem.notas || '').replace(/^Bloque\s*\d+\s*·\s*/i, '').trim();
+                    updateDuplicateOwnerWarning(duplicateOwnerItem._blockNum, oName);
+                    showToast(`⚠️ Ya existe un bloque para "${oName}". Se generará un duplicado: cambiá el Nombre y Apellido para continuar.`);
+                    const inp = document.querySelector(`[data-block-owner="${duplicateOwnerItem._blockNum}"]`);
+                    if (inp) inp.focus();
+                    return;
+                }
+
                 try {
                     const res = await fetch(`/api/portal/${encodeURIComponent(token)}/save`, {
                         method: 'POST',
@@ -1241,6 +1259,42 @@
                 }
             });
 
+            function normalizeOwnerName(name) {
+                return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            }
+
+            function findDuplicateBlockOwner(ownerName, excludeBlockNum) {
+                const target = normalizeOwnerName(ownerName);
+                if (!target) return null;
+                for (const it of currentItems) {
+                    if (!it._locked) continue;
+                    if (excludeBlockNum && it._blockNum === excludeBlockNum) continue;
+                    const existingClean = String(it.notas || '').replace(/^Bloque\s*\d+\s*·\s*/i, '').trim();
+                    if (normalizeOwnerName(existingClean) === target) {
+                        return existingClean;
+                    }
+                }
+                return null;
+            }
+
+            function updateDuplicateOwnerWarning(bNum, ownerName) {
+                const warnEl = document.querySelector(`[data-dup-warning="${bNum}"]`);
+                const inpEl = document.querySelector(`[data-block-owner="${bNum}"]`);
+                const dup = findDuplicateBlockOwner(ownerName, bNum);
+                if (warnEl) {
+                    if (dup) {
+                        warnEl.textContent = `⚠️ Atención: ya existe un bloque cargado con el Nombre y Apellido "${dup}". Se generará un duplicado; cambialo para poder guardar.`;
+                        warnEl.style.display = 'block';
+                    } else {
+                        warnEl.style.display = 'none';
+                        warnEl.textContent = '';
+                    }
+                }
+                if (inpEl) {
+                    inpEl.style.borderColor = dup ? '#ef4444' : '';
+                }
+            }
+
             document.getElementById('itemsListContainer').addEventListener('input', (e) => {
                 const blockOwnerNum = e.target.getAttribute('data-block-owner');
                 if (blockOwnerNum !== null) {
@@ -1252,6 +1306,7 @@
                             it.notas = formatted;
                         }
                     });
+                    updateDuplicateOwnerWarning(bNum, ownerName);
                     return;
                 }
                 const idx = e.target.getAttribute('data-idx');

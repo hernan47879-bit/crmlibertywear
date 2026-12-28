@@ -4863,6 +4863,7 @@
                                     <th style="padding: 9px;">Nombre / Apodo</th>
                                     <th style="padding: 9px;">N° Dorsal</th>
                                     <th style="padding: 9px;">Bloque / Responsable</th>
+                                    <th style="padding: 9px; text-align: right;">Acciones</th>
                                 </tr>
                             </thead>
                             <tbody id="portalAdminItemsTbody"></tbody>
@@ -14743,10 +14744,13 @@
                     String(it.notas || '').toLowerCase().includes(q)
                 );
                 if (filtered.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:#64748b;">Todavía no hay talles cargados o que coincidan con la búsqueda.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;color:#64748b;">Todavía no hay talles cargados o que coincidan con la búsqueda.</td></tr>';
                     return;
                 }
-                tbody.innerHTML = filtered.map((it, idx) => `
+                tbody.innerHTML = filtered.map((it, idx) => {
+                    const realIdx = currentPortalAdminItems.indexOf(it);
+                    const hasBlock = Boolean(String(it.notas || '').trim());
+                    return `
                     <tr style="border-bottom:1px solid #e2e8f0; background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
                         <td style="padding:9px;font-weight:700;color:#64748b;">${idx + 1}</td>
                         <td style="padding:9px;font-weight:600;color:#0f172a;">${escapeHTML(it.producto_id || '-')}</td>
@@ -14754,8 +14758,13 @@
                         <td style="padding:9px;font-weight:700;color:#0f172a;">${escapeHTML(it.nombre_estampa || '-')}</td>
                         <td style="padding:9px;color:#334155;">${escapeHTML(it.numero_dorsal || '-')}</td>
                         <td style="padding:9px;color:#1e3a8a;font-weight:600;">${escapeHTML(it.notas || '-')}</td>
+                        <td style="padding:9px;text-align:right;white-space:nowrap;">
+                            ${hasBlock ? `<button type="button" onclick="removePortalAdminBlock(${realIdx})" title="Eliminar todo el bloque" style="background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:6px;padding:4px 8px;font-size:0.75rem;font-weight:700;cursor:pointer;margin-right:4px;">🗑️ Bloque</button>` : ''}
+                            <button type="button" onclick="removePortalAdminItemRow(${realIdx})" title="Eliminar solo esta prenda" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1;border-radius:6px;padding:4px 8px;font-size:0.75rem;font-weight:700;cursor:pointer;">✕</button>
+                        </td>
                     </tr>
-                `).join('');
+                `;
+                }).join('');
             }
 
             window.exportAllPortalsSummaryCSV = function() {
@@ -14873,9 +14882,25 @@
                 renderPortalAdminItemsTable();
             };
 
-            window.removePortalAdminItemRow = function(idx) {
+            window.removePortalAdminBlock = async function(idx) {
+                const item = currentPortalAdminItems[idx];
+                if (!item) return;
+                const blockKey = String(item.notas || '').trim();
+                if (!blockKey) return window.removePortalAdminItemRow(idx);
+                const count = currentPortalAdminItems.filter(it => String(it.notas || '').trim() === blockKey).length;
+                if (!confirm(`¿Eliminar el bloque "${blockKey}" (${count} prenda${count === 1 ? '' : 's'})? Esta acción actualizará el portal del cliente.`)) return;
+                currentPortalAdminItems = currentPortalAdminItems.filter(it => String(it.notas || '').trim() !== blockKey);
+                renderPortalAdminItemsTable();
+                await window.savePortalAdminItems(false);
+            };
+
+            window.removePortalAdminItemRow = async function(idx) {
+                const item = currentPortalAdminItems[idx];
+                if (!item) return;
+                if (!confirm(`¿Eliminar "${item.producto_id || 'Prenda'} (${item.talle || '-'})"?`)) return;
                 currentPortalAdminItems.splice(idx, 1);
                 renderPortalAdminItemsTable();
+                await window.savePortalAdminItems(false);
             };
 
             window.savePortalAdminItems = async function(silentStatusOnly) {
