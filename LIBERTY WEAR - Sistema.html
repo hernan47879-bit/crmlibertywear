@@ -11334,6 +11334,22 @@
                 });
             }
 
+            function formatShortOrderDescription(rawDesc) {
+                const raw = String(rawDesc || '').trim();
+                if (!raw) return '-';
+                // Quitar detalles extensos (Color, Talle, Obs) conservando cantidades (xN)
+                let cleaned = raw
+                    .replace(/\s*—\s*(?:Color|Talle|Obs)\s*:[^,(]*(?=\s*(?:\(x\d+\)|,|$))/gi, '')
+                    .replace(/\s*—\s*(?:Color|Talle|Obs)\s*:.*?(?=\s*\(x\d+\)|$)/gi, '')
+                    .replace(/\s{2,}/g, ' ')
+                    .replace(/\s+,/g, ',')
+                    .trim();
+                if (cleaned.length > 90) {
+                    cleaned = cleaned.slice(0, 87).trim() + '...';
+                }
+                return cleaned || raw.slice(0, 87) + (raw.length > 87 ? '...' : '');
+            }
+
             function renderOrdersControl() {
                 if (!ocTableBody) return;
                 // Sincronizar automáticamente todos los pedidos (CRM, Notas de Pedido, Presupuestos)
@@ -11428,7 +11444,7 @@
                         <td>📅 ${formatDateAR(order.startDate)}</td>
                         <td><strong>🚚 ${formatDateAR(order.deliveryDate)}</strong></td>
                         <td><strong>${escapeHTML(order.clientName)}</strong></td>
-                        <td style="max-width: 240px; color: #334155;">${escapeHTML(order.description)}</td>
+                        <td style="max-width: 240px; color: #334155; font-size: 0.82rem; line-height: 1.35;" title="${escapeHTML(order.description)}">${escapeHTML(formatShortOrderDescription(order.description))}</td>
                         <td>
                             <strong>${formatCurrency(total)}</strong>
                             <div style="font-size: 0.73rem; color: var(--color-text-muted);">50%: ${formatCurrency(half)}</div>
