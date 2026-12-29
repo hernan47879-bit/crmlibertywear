@@ -15056,10 +15056,9 @@
             async function loadPortalTallesIntoOrderNote({ orderId, budgetId, budgetNumber, orderNumber }) {
                 const container = document.getElementById('viewOrderPortalTallesContainer');
                 const tbody = document.getElementById('viewOrderPortalTallesTbody');
-                const sumEl = document.getElementById('viewOrderPortalTallesSummary');
-                if (!container || !tbody) return;
-                container.style.display = 'none';
-                tbody.innerHTML = '';
+                if (container) container.style.display = 'none';
+                if (tbody) tbody.innerHTML = '';
+                return;
 
                 if (typeof canUseServerApi !== 'function' || !canUseServerApi()) return;
                 try {
