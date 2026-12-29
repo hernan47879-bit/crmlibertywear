@@ -1195,7 +1195,10 @@
                     }
                     currentPayments = data.pagos || currentPayments;
                     if (newPayment) {
-                        document.getElementById('payAmountInput').value = '';
+                        const amtInp = document.getElementById('payAmountInput');
+                        amtInp.value = '';
+                        amtInp.readOnly = false;
+                        amtInp.style.background = '';
                         document.getElementById('payHolderInput').value = '';
                         document.getElementById('payFileInput').value = '';
                         document.getElementById('payFileNamePreview').textContent = '';
@@ -1324,13 +1327,157 @@
                 }
             });
 
+            function loadExternalScriptOnce(src) {
+                window._loadedExtScripts = window._loadedExtScripts || {};
+                if (window._loadedExtScripts[src]) return window._loadedExtScripts[src];
+                window._loadedExtScripts[src] = new Promise((resolve, reject) => {
+                    const s = document.createElement('script');
+                    s.src = src;
+                    s.async = true;
+                    s.onload = () => resolve();
+                    s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+                    document.head.appendChild(s);
+                });
+                return window._loadedExtScripts[src];
+            }
+
+            function parseArgentineReceiptAmount(rawText) {
+                const text = String(rawText || '').replace(/\u00A0/g, ' ');
+                if (!text.trim()) return 0;
+
+                const normalizeNum = (str) => {
+                    let s = String(str || '').trim().replace(/[^\d.,]/g, '');
+                    if (!s) return 0;
+                    if (s.includes(',') && s.includes('.')) {
+                        s = s.replace(/\./g, '').replace(',', '.');
+                    } else if (s.includes(',')) {
+                        const parts = s.split(',');
+                        if (parts[parts.length - 1].length === 3 && parts.length === 2) {
+                            s = s.replace(/,/g, '');
+                        } else {
+                            s = s.replace(/,/g, '.');
+                        }
+                    } else if (s.includes('.')) {
+                        const parts = s.split('.');
+                        if (parts[parts.length - 1].length === 3) {
+                            s = s.replace(/\./g, '');
+                        }
+                    }
+                    const val = parseFloat(s);
+                    return (Number.isFinite(val) && val > 0 && val < 1000000000) ? Math.round(val * 100) / 100 : 0;
+                };
+
+                const highPriorityRegex = /(?:transferiste|pagaste|importe|monto|total|valor|ars|\$)\s*:?\s*\$?\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/gi;
+                const candidates = [];
+                let m;
+                while ((m = highPriorityRegex.exec(text)) !== null) {
+                    const rawNum = m[1].replace(/\s+/g, '');
+                    if (/^\d{11,}$/.test(rawNum.replace(/[.,]/g, ''))) continue;
+                    const val = normalizeNum(rawNum);
+                    if (val >= 100) {
+                        const ctx = m[0].toLowerCase();
+                        const score = (ctx.includes('transfer') || ctx.includes('total') || ctx.includes('importe') || ctx.includes('monto') || ctx.includes('pagaste')) ? 3 : 2;
+                        candidates.push({ val, score });
+                    }
+                }
+                if (candidates.length > 0) {
+                    candidates.sort((a, b) => b.score - a.score || b.val - a.val);
+                    return candidates[0].val;
+                }
+
+                const fallbackRegex = /\b(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)\b/g;
+                const fb = [];
+                while ((m = fallbackRegex.exec(text)) !== null) {
+                    const val = normalizeNum(m[1]);
+                    if (val >= 100) fb.push(val);
+                }
+                return fb.length > 0 ? Math.max(...fb) : 0;
+            }
+
+            async function extractAmountFromReceiptDataUrl(dataUrl) {
+                const src = String(dataUrl || '');
+                if (!src) return 0;
+                try {
+                    if (src.startsWith('data:application/pdf')) {
+                        await loadExternalScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+                        if (window.pdfjsLib) {
+                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                            const base64 = src.split(',')[1] || '';
+                            const bin = atob(base64);
+                            const bytes = new Uint8Array(bin.length);
+                            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                            const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+                            let fullText = '';
+                            for (let p = 1; p <= Math.min(pdf.numPages, 3); p++) {
+                                const page = await pdf.getPage(p);
+                                const tc = await page.getTextContent();
+                                fullText += ' ' + tc.items.map(it => it.str).join(' ');
+                            }
+                            const fromPdfText = parseArgentineReceiptAmount(fullText);
+                            if (fromPdfText > 0) return fromPdfText;
+
+                            const page1 = await pdf.getPage(1);
+                            const vp = page1.getViewport({ scale: 2.0 });
+                            const canvas = document.createElement('canvas');
+                            canvas.width = vp.width;
+                            canvas.height = vp.height;
+                            await page1.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+                            await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+                            if (window.Tesseract) {
+                                const res = await window.Tesseract.recognize(canvas.toDataURL('image/png'), 'spa');
+                                return parseArgentineReceiptAmount(res && res.data ? res.data.text : '');
+                            }
+                        }
+                        return 0;
+                    }
+                    await loadExternalScriptOnce('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+                    if (window.Tesseract) {
+                        const res = await window.Tesseract.recognize(src, 'spa');
+                        return parseArgentineReceiptAmount(res && res.data ? res.data.text : '');
+                    }
+                } catch (e) {}
+                return 0;
+            }
+
             document.getElementById('payFileInput').addEventListener('change', (e) => {
                 const file = e.target.files[0];
-                if (!file) { pendingProofDataUrl = ''; return; }
+                const amtInp = document.getElementById('payAmountInput');
+                const previewEl = document.getElementById('payFileNamePreview');
+                if (!file) {
+                    pendingProofDataUrl = '';
+                    if (amtInp) { amtInp.readOnly = false; amtInp.style.background = ''; }
+                    if (previewEl) previewEl.textContent = '';
+                    return;
+                }
                 const reader = new FileReader();
-                reader.onload = () => {
+                reader.onload = async () => {
                     pendingProofDataUrl = String(reader.result || '');
-                    document.getElementById('payFileNamePreview').textContent = '✅ Archivo adjunto: ' + file.name;
+                    if (previewEl) {
+                        previewEl.style.color = '#1d4ed8';
+                        previewEl.textContent = `⏳ Leyendo comprobante "${file.name}" para detectar el monto...`;
+                    }
+                    const detectedAmt = await extractAmountFromReceiptDataUrl(pendingProofDataUrl);
+                    if (detectedAmt > 0) {
+                        if (amtInp) {
+                            amtInp.value = String(detectedAmt);
+                            amtInp.readOnly = true;
+                            amtInp.style.background = '#ecfdf5';
+                        }
+                        if (previewEl) {
+                            previewEl.style.color = '#059669';
+                            previewEl.textContent = `✅ Comprobante leído (${file.name}): $ ${Number(detectedAmt).toLocaleString('es-AR')} detectados automáticamente.`;
+                        }
+                        showToast(`🔍 Monto leído del comprobante: $ ${Number(detectedAmt).toLocaleString('es-AR')}`);
+                    } else {
+                        if (amtInp) {
+                            amtInp.readOnly = false;
+                            amtInp.style.background = '';
+                        }
+                        if (previewEl) {
+                            previewEl.style.color = '#b45309';
+                            previewEl.textContent = `⚠️ Archivo adjunto (${file.name}). No se pudo leer el monto automáticamente; ingresalo manualmente.`;
+                        }
+                    }
                 };
                 reader.readAsDataURL(file);
             });

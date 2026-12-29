@@ -15004,7 +15004,8 @@
                                     <strong>Medio:</strong> ${escapeHTML(p.medio_pago || '-')} · <strong>Titular:</strong> ${escapeHTML(p.titular_cuenta || '-')} · <strong>Fecha:</strong> ${escapeHTML(p.fecha_pago || '-')}
                                 </div>
                                 <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-                                    ${p.estado_verificacion !== 'Aprobado' ? `<button type="button" onclick="updatePortalPagoEstado('${p.id}', 'Aprobado')" class="btn-submit" style="width:auto;padding:7px 14px;background:#16a34a;font-size:0.82rem;font-weight:800;">✅ Aprobar Pago</button>` : ''}
+                                    ${p.comprobante_url ? `<button type="button" onclick="readPortalPagoReceiptOCR('${p.id}')" class="btn-secondary" style="width:auto;padding:7px 12px;font-size:0.82rem;font-weight:700;color:#1d4ed8;border-color:#93c5fd;background:#eff6ff;">🔍 Leer Comprobante</button>` : ''}
+                                    ${p.estado_verificacion !== 'Aprobado' ? `<button type="button" onclick="updatePortalPagoEstado('${p.id}', 'Aprobado')" class="btn-submit" style="width:auto;padding:7px 14px;background:#16a34a;font-size:0.82rem;font-weight:800;">✅ Aprobar y Sumar a Pedidos</button>` : ''}
                                     ${p.estado_verificacion !== 'Rechazado' ? `<button type="button" onclick="updatePortalPagoEstado('${p.id}', 'Rechazado')" class="btn-secondary" style="width:auto;padding:7px 14px;color:#b91c1c;border-color:#fca5a5;font-size:0.82rem;font-weight:700;">✕ Rechazar</button>` : ''}
                                 </div>
                             </div>
@@ -15014,25 +15015,164 @@
                 }).join('');
             }
 
+            function loadExternalScriptOnceCRM(src) {
+                window._loadedExtScriptsCRM = window._loadedExtScriptsCRM || {};
+                if (window._loadedExtScriptsCRM[src]) return window._loadedExtScriptsCRM[src];
+                window._loadedExtScriptsCRM[src] = new Promise((resolve, reject) => {
+                    const s = document.createElement('script');
+                    s.src = src;
+                    s.async = true;
+                    s.onload = () => resolve();
+                    s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+                    document.head.appendChild(s);
+                });
+                return window._loadedExtScriptsCRM[src];
+            }
+
+            function parseArgentineReceiptAmountCRM(rawText) {
+                const text = String(rawText || '').replace(/\u00A0/g, ' ');
+                if (!text.trim()) return 0;
+                const normalizeNum = (str) => {
+                    let s = String(str || '').trim().replace(/[^\d.,]/g, '');
+                    if (!s) return 0;
+                    if (s.includes(',') && s.includes('.')) {
+                        s = s.replace(/\./g, '').replace(',', '.');
+                    } else if (s.includes(',')) {
+                        const parts = s.split(',');
+                        s = (parts[parts.length - 1].length === 3 && parts.length === 2) ? s.replace(/,/g, '') : s.replace(/,/g, '.');
+                    } else if (s.includes('.')) {
+                        const parts = s.split('.');
+                        if (parts[parts.length - 1].length === 3) s = s.replace(/\./g, '');
+                    }
+                    const val = parseFloat(s);
+                    return (Number.isFinite(val) && val > 0 && val < 1000000000) ? Math.round(val * 100) / 100 : 0;
+                };
+                const highPriorityRegex = /(?:transferiste|pagaste|importe|monto|total|valor|ars|\$)\s*:?\s*\$?\s*(\d{1,3}(?:[.\s]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/gi;
+                const candidates = [];
+                let m;
+                while ((m = highPriorityRegex.exec(text)) !== null) {
+                    const rawNum = m[1].replace(/\s+/g, '');
+                    if (/^\d{11,}$/.test(rawNum.replace(/[.,]/g, ''))) continue;
+                    const val = normalizeNum(rawNum);
+                    if (val >= 100) {
+                        const ctx = m[0].toLowerCase();
+                        const score = (ctx.includes('transfer') || ctx.includes('total') || ctx.includes('importe') || ctx.includes('monto') || ctx.includes('pagaste')) ? 3 : 2;
+                        candidates.push({ val, score });
+                    }
+                }
+                if (candidates.length > 0) {
+                    candidates.sort((a, b) => b.score - a.score || b.val - a.val);
+                    return candidates[0].val;
+                }
+                const fallbackRegex = /\b(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)\b/g;
+                const fb = [];
+                while ((m = fallbackRegex.exec(text)) !== null) {
+                    const val = normalizeNum(m[1]);
+                    if (val >= 100) fb.push(val);
+                }
+                return fb.length > 0 ? Math.max(...fb) : 0;
+            }
+
+            async function extractAmountFromReceiptDataUrlCRM(dataUrl) {
+                const src = String(dataUrl || '');
+                if (!src) return 0;
+                try {
+                    if (src.startsWith('data:application/pdf')) {
+                        await loadExternalScriptOnceCRM('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+                        if (window.pdfjsLib) {
+                            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                            const base64 = src.split(',')[1] || '';
+                            const bin = atob(base64);
+                            const bytes = new Uint8Array(bin.length);
+                            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                            const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+                            let fullText = '';
+                            for (let p = 1; p <= Math.min(pdf.numPages, 3); p++) {
+                                const page = await pdf.getPage(p);
+                                const tc = await page.getTextContent();
+                                fullText += ' ' + tc.items.map(it => it.str).join(' ');
+                            }
+                            const fromPdfText = parseArgentineReceiptAmountCRM(fullText);
+                            if (fromPdfText > 0) return fromPdfText;
+
+                            const page1 = await pdf.getPage(1);
+                            const vp = page1.getViewport({ scale: 2.0 });
+                            const canvas = document.createElement('canvas');
+                            canvas.width = vp.width;
+                            canvas.height = vp.height;
+                            await page1.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+                            await loadExternalScriptOnceCRM('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+                            if (window.Tesseract) {
+                                const res = await window.Tesseract.recognize(canvas.toDataURL('image/png'), 'spa');
+                                return parseArgentineReceiptAmountCRM(res && res.data ? res.data.text : '');
+                            }
+                        }
+                        return 0;
+                    }
+                    await loadExternalScriptOnceCRM('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js');
+                    if (window.Tesseract) {
+                        const res = await window.Tesseract.recognize(src, 'spa');
+                        return parseArgentineReceiptAmountCRM(res && res.data ? res.data.text : '');
+                    }
+                } catch (e) {}
+                return 0;
+            }
+
+            window.readPortalPagoReceiptOCR = async function(pagoId) {
+                const pagoObj = currentPortalAdminPagos.find(x => x.id === pagoId);
+                if (!pagoObj || !pagoObj.comprobante_url) return;
+                showSaveNotification('🔍 Leyendo comprobante...', 'Analizando la imagen/PDF del comprobante para extraer el monto real.', 'info');
+                const detected = await extractAmountFromReceiptDataUrlCRM(pagoObj.comprobante_url);
+                pagoObj._ocrChecked = true;
+                if (detected > 0) {
+                    const prevMonto = Number(pagoObj.monto || 0);
+                    pagoObj.monto = detected;
+                    try {
+                        await fetch(`/api/portal/admin/pago/${encodeURIComponent(pagoId)}/estado`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ estado: pagoObj.estado_verificacion || 'Pendiente de revisión', monto: detected })
+                        });
+                    } catch (e) {}
+                    renderPortalAdminPagosList();
+                    refreshPortalStatesMap();
+                    showSaveNotification('✅ Comprobante Leído', `Monto detectado en el comprobante: ${formatCurrency(detected)}${prevMonto !== detected ? ` (antes figuraba ${formatCurrency(prevMonto)})` : ''}.`, 'success');
+                } else {
+                    showSaveNotification('⚠️ Sin lectura automática', 'No se pudo detectar el monto en la imagen/PDF. Verificalo visualmente.', 'warning');
+                }
+            };
+
             window.updatePortalPagoEstado = async function(pagoId, nuevoEstado) {
                 try {
+                    const pagoObj = currentPortalAdminPagos.find(x => x.id === pagoId);
+                    const wasApproved = pagoObj && pagoObj.estado_verificacion === 'Aprobado';
+                    let verifiedMonto = pagoObj ? Number(pagoObj.monto || 0) : 0;
+
+                    if (nuevoEstado === 'Aprobado' && !wasApproved && pagoObj && pagoObj.comprobante_url && !pagoObj._ocrChecked) {
+                        showSaveNotification('🔍 Leyendo comprobante...', 'Verificando el monto real del comprobante antes de sumar a Pedidos.', 'info');
+                        const detected = await extractAmountFromReceiptDataUrlCRM(pagoObj.comprobante_url);
+                        pagoObj._ocrChecked = true;
+                        if (detected > 0) {
+                            verifiedMonto = detected;
+                            pagoObj.monto = detected;
+                        }
+                    }
+
                     const res = await fetch(`/api/portal/admin/pago/${encodeURIComponent(pagoId)}/estado`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ estado: nuevoEstado })
+                        body: JSON.stringify({ estado: nuevoEstado, monto: verifiedMonto > 0 ? verifiedMonto : undefined })
                     });
                     const data = await res.json();
                     if (!data || !data.ok) throw new Error('Error al actualizar estado');
-                    const pagoObj = currentPortalAdminPagos.find(x => x.id === pagoId);
-                    const wasApproved = pagoObj && pagoObj.estado_verificacion === 'Aprobado';
                     if (pagoObj) pagoObj.estado_verificacion = nuevoEstado;
 
                     // Si se aprueba por primera vez, sumar automáticamente al saldo abonado del pedido
                     if (nuevoEstado === 'Aprobado' && !wasApproved && pagoObj) {
                         const orders = getOrdersControl();
-                        const idx = orders.findIndex(o => o.id === currentPortalAdminOrderId);
+                        const idx = orders.findIndex(o => o.id === currentPortalAdminOrderId || o.budgetId === currentPortalAdminOrderId);
                         if (idx !== -1) {
-                            const amount = Number(pagoObj.monto || 0);
+                            const amount = Number(verifiedMonto || pagoObj.monto || 0);
                             const todayStr = new Date().toISOString().split('T')[0];
                             if (!Number(orders[idx].firstPaymentAmount || 0)) {
                                 orders[idx].firstPaymentAmount = amount;
@@ -15045,7 +15185,7 @@
                             saveOrdersControl(orders);
                             if (typeof renderOrdersControl === 'function') renderOrdersControl();
                         }
-                        showSaveNotification('✅ Pago Aprobado', 'El monto se sumó automáticamente al saldo abonado del pedido.', 'success');
+                        showSaveNotification('✅ Pago Aprobado', `Se registró ${formatCurrency(verifiedMonto)} del comprobante y se sumó al sector Pedidos.`, 'success');
                     } else {
                         showSaveNotification('💳 Estado Actualizado', `Pago marcado como: ${nuevoEstado}`, 'success');
                     }

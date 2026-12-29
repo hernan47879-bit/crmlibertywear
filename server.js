@@ -743,16 +743,22 @@ app.post('/api/portal/admin/pedido/:pedidoId/items', async (req, res) => {
 app.post('/api/portal/admin/pago/:pagoId/estado', async (req, res) => {
   try {
     const pagoId = String(req.params.pagoId);
-    const { estado } = req.body || {};
+    const { estado, monto } = req.body || {};
     if (!['Pendiente de revisión', 'Aprobado', 'Rechazado'].includes(estado)) {
       return res.status(400).json({ ok: false, error: 'Estado inválido' });
     }
+    const hasVerifiedMonto = monto !== undefined && monto !== null && Number(monto) > 0;
 
     if (pool) {
-      const upd = await pool.query(
-        'UPDATE pedido_pagos_cliente SET estado_verificacion = $2 WHERE id = $1 RETURNING *',
-        [pagoId, estado]
-      );
+      const upd = hasVerifiedMonto
+        ? await pool.query(
+            'UPDATE pedido_pagos_cliente SET estado_verificacion = $2, monto = $3 WHERE id = $1 RETURNING *',
+            [pagoId, estado, Number(monto)]
+          )
+        : await pool.query(
+            'UPDATE pedido_pagos_cliente SET estado_verificacion = $2 WHERE id = $1 RETURNING *',
+            [pagoId, estado]
+          );
       if (upd.rows.length === 0) return res.status(404).json({ ok: false, error: 'Pago no encontrado' });
       return res.json({ ok: true, pago: upd.rows[0] });
     } else {
@@ -760,6 +766,7 @@ app.post('/api/portal/admin/pago/:pagoId/estado', async (req, res) => {
       const idx = portal.pagos.findIndex(pg => pg.id === pagoId);
       if (idx === -1) return res.status(404).json({ ok: false, error: 'Pago no encontrado' });
       portal.pagos[idx].estado_verificacion = estado;
+      if (hasVerifiedMonto) portal.pagos[idx].monto = Number(monto);
       writeLocalFallback(raw);
       return res.json({ ok: true, pago: portal.pagos[idx] });
     }
