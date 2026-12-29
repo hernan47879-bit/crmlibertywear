@@ -14983,7 +14983,18 @@
                     box.innerHTML = '<div style="text-align:center;padding:28px;color:#64748b;background:#f8fafc;border-radius:10px;">El cliente todavía no informó ningún pago o seña desde el portal.</div>';
                     return;
                 }
-                box.innerHTML = currentPortalAdminPagos.map(p => {
+                const totalAprobado = currentPortalAdminPagos.filter(x => x.estado_verificacion === 'Aprobado').reduce((acc, x) => acc + (Number(x.monto) || 0), 0);
+                const summaryBarHtml = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;">
+                        <div style="font-size:0.86rem;color:#1e3a8a;font-weight:700;">
+                            🧾 Total Aprobado en Comprobantes: <span style="font-size:1rem;">${formatCurrency(totalAprobado)}</span> (${currentPortalAdminPagos.length} comprobantes)
+                        </div>
+                        <button type="button" onclick="syncAllApprovedPortalPagosToFirstPayment()" class="btn-submit" style="width:auto;padding:7px 14px;font-size:0.82rem;font-weight:800;background:#1d4ed8;">
+                            📥 Cargar Todos al 1er Pago
+                        </button>
+                    </div>
+                `;
+                box.innerHTML = summaryBarHtml + currentPortalAdminPagos.map(p => {
                     const isPdf = String(p.comprobante_url || '').startsWith('data:application/pdf');
                     const previewHtml = p.comprobante_url
                         ? (isPdf
@@ -15142,6 +15153,27 @@
                 }
             };
 
+            window.syncAllApprovedPortalPagosToFirstPayment = function() {
+                if (!currentPortalAdminOrderId) return;
+                const aprobados = currentPortalAdminPagos.filter(x => x.estado_verificacion === 'Aprobado');
+                const total = aprobados.reduce((acc, x) => acc + (Number(x.monto) || 0), 0);
+                const latestDate = aprobados.map(x => x.fecha_pago || '').filter(Boolean).sort().pop() || new Date().toISOString().split('T')[0];
+                const orders = getOrdersControl();
+                const idx = orders.findIndex(o => o.id === currentPortalAdminOrderId || o.budgetId === currentPortalAdminOrderId);
+                if (idx === -1) {
+                    showSaveNotification('⚠️ Pedido no encontrado', 'No se encontró el pedido en el sector Pedidos.', 'warning');
+                    return;
+                }
+                orders[idx].firstPaymentAmount = total;
+                orders[idx].firstPaymentDate = latestDate;
+                orders[idx].secondPaymentAmount = 0;
+                orders[idx].secondPaymentDate = '';
+                orders[idx].updatedAt = new Date().toISOString();
+                saveOrdersControl(orders);
+                if (typeof renderOrdersControl === 'function') renderOrdersControl();
+                showSaveNotification('✅ Cargado al 1er Pago', `Se cargó ${formatCurrency(total)} (${aprobados.length} comprobantes) en el 1er Pago del pedido.`, 'success');
+            };
+
             window.updatePortalPagoEstado = async function(pagoId, nuevoEstado) {
                 try {
                     const pagoObj = currentPortalAdminPagos.find(x => x.id === pagoId);
@@ -15167,25 +15199,20 @@
                     if (!data || !data.ok) throw new Error('Error al actualizar estado');
                     if (pagoObj) pagoObj.estado_verificacion = nuevoEstado;
 
-                    // Si se aprueba por primera vez, sumar automáticamente al saldo abonado del pedido
+                    // Si se aprueba por primera vez, sumar automáticamente al 1er Pago del pedido
                     if (nuevoEstado === 'Aprobado' && !wasApproved && pagoObj) {
                         const orders = getOrdersControl();
                         const idx = orders.findIndex(o => o.id === currentPortalAdminOrderId || o.budgetId === currentPortalAdminOrderId);
                         if (idx !== -1) {
                             const amount = Number(verifiedMonto || pagoObj.monto || 0);
                             const todayStr = new Date().toISOString().split('T')[0];
-                            if (!Number(orders[idx].firstPaymentAmount || 0)) {
-                                orders[idx].firstPaymentAmount = amount;
-                                orders[idx].firstPaymentDate = pagoObj.fecha_pago || todayStr;
-                            } else {
-                                orders[idx].secondPaymentAmount = Number(orders[idx].secondPaymentAmount || 0) + amount;
-                                orders[idx].secondPaymentDate = pagoObj.fecha_pago || todayStr;
-                            }
+                            orders[idx].firstPaymentAmount = Number(orders[idx].firstPaymentAmount || 0) + amount;
+                            orders[idx].firstPaymentDate = pagoObj.fecha_pago || todayStr;
                             orders[idx].updatedAt = new Date().toISOString();
                             saveOrdersControl(orders);
                             if (typeof renderOrdersControl === 'function') renderOrdersControl();
                         }
-                        showSaveNotification('✅ Pago Aprobado', `Se registró ${formatCurrency(verifiedMonto)} del comprobante y se sumó al sector Pedidos.`, 'success');
+                        showSaveNotification('✅ Pago Aprobado', `Se registró ${formatCurrency(verifiedMonto)} del comprobante y se sumó al 1er Pago en Pedidos.`, 'success');
                     } else {
                         showSaveNotification('💳 Estado Actualizado', `Pago marcado como: ${nuevoEstado}`, 'success');
                     }
