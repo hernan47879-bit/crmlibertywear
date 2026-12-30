@@ -4877,6 +4877,34 @@
         </div>
     </div>
 
+    <!-- VENTANA EMERGENTE MINIMIZABLE DE TAREAS -->
+    <div id="tasksFloatingPopup" class="no-print" style="display: none; position: fixed; bottom: 20px; right: 20px; width: 470px; max-width: calc(100vw - 32px); max-height: 74vh; z-index: 9500; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 14px; box-shadow: 0 20px 45px rgba(15, 23, 42, 0.28); flex-direction: column; overflow: hidden;">
+        <div style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-size: 1rem; font-weight: 800;">📋 Tareas del Equipo</span>
+                <span id="tasksFloatingCountBadge" style="background: #f59e0b; color: #0f172a; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 800;">0</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+                <button type="button" onclick="minimizeTasksFloatingPopup()" title="Minimizar ventana" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); color: #ffffff; width: 28px; height: 28px; border-radius: 7px; font-weight: 800; cursor: pointer; line-height: 1;">—</button>
+                <button type="button" onclick="closeTasksFloatingPopup()" title="Cerrar" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); color: #ffffff; width: 28px; height: 28px; border-radius: 7px; font-weight: 800; cursor: pointer; line-height: 1;">✕</button>
+            </div>
+        </div>
+        <div id="tasksFloatingBody" style="padding: 12px 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px; background: #f8fafc;"></div>
+        <div style="padding: 10px 14px; border-top: 1px solid #e2e8f0; background: #ffffff; display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+            <button type="button" onclick="switchSection('tasksSection'); minimizeTasksFloatingPopup();" class="btn-secondary" style="width: auto; padding: 6px 12px; font-size: 0.8rem; font-weight: 700;">📂 Abrir Sección Tareas</button>
+            <button type="button" onclick="minimizeTasksFloatingPopup()" class="btn-secondary" style="width: auto; padding: 6px 12px; font-size: 0.8rem; font-weight: 700;">— Minimizar</button>
+        </div>
+    </div>
+
+    <div id="tasksFloatingMiniBar" class="no-print" style="display: none; position: fixed; bottom: 18px; right: 20px; z-index: 9500; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%); color: #ffffff; border-radius: 999px; padding: 8px 14px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.3); align-items: center; gap: 10px; border: 1.5px solid rgba(255,255,255,0.25);">
+        <button type="button" onclick="openTasksFloatingPopup()" style="background: none; border: none; color: #ffffff; font-weight: 800; font-size: 0.84rem; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 0;">
+            <span>📋 Tareas</span>
+            <span id="tasksFloatingMiniBadge" style="background: #f59e0b; color: #0f172a; padding: 1px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 800;">0</span>
+            <span style="font-size: 0.76rem; color: #bfdbfe;">🔼 Expandir</span>
+        </button>
+        <button type="button" onclick="closeTasksFloatingPopup()" title="Cerrar" style="background: rgba(255,255,255,0.18); border: none; color: #ffffff; width: 22px; height: 22px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; cursor: pointer;">✕</button>
+    </div>
+
     <!-- CONTENEDOR FLOTANTE DE NOTIFICACIONES DE GUARDADO Y ALERTAS DE DUPLICADOS -->
     <div id="systemToastContainer" class="no-print" style="position: fixed; top: 20px; right: 20px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; max-width: 420px; width: calc(100% - 40px); pointer-events: none;"></div>
 
@@ -12619,7 +12647,8 @@
                     authLoginOverlay.style.display = 'none';
                 }
 
-                switchSection('tasksSection');
+                switchSection('agendaSection');
+                if (typeof openTasksFloatingPopup === 'function') openTasksFloatingPopup();
 
                 showSaveNotification(
                     `👋 ¡Bienvenido/a, ${currentLoggedUser.firstName} ${currentLoggedUser.lastName}!`,
@@ -13592,7 +13621,71 @@
                     `;
                     teamTasksTableBody.appendChild(tr);
                 });
+                if (typeof renderTasksFloatingPopup === 'function') renderTasksFloatingPopup();
             }
+
+            window.renderTasksFloatingPopup = function() {
+                const body = document.getElementById('tasksFloatingBody');
+                const badge = document.getElementById('tasksFloatingCountBadge');
+                const miniBadge = document.getElementById('tasksFloatingMiniBadge');
+                if (!body) return;
+                const tasks = getTeamTasks().filter(t => t.status !== 'Completada');
+                const prioOrder = { 'Alta': 0, 'Media': 1, 'Baja': 2 };
+                tasks.sort((a, b) => (prioOrder[a.priority] ?? 1) - (prioOrder[b.priority] ?? 1));
+                if (badge) badge.textContent = String(tasks.length);
+                if (miniBadge) miniBadge.textContent = String(tasks.length);
+
+                if (tasks.length === 0) {
+                    body.innerHTML = '<div style="text-align:center;padding:22px;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;font-weight:700;font-size:0.86rem;">✅ ¡No hay tareas pendientes!</div>';
+                    return;
+                }
+                body.innerHTML = tasks.map(t => {
+                    const prioColor = t.priority === 'Alta' ? '#dc2626' : (t.priority === 'Baja' ? '#166534' : '#854d0e');
+                    const prioBg = t.priority === 'Alta' ? '#fee2e2' : (t.priority === 'Baja' ? '#dcfce7' : '#fef9c3');
+                    const stBg = t.status === 'En Proceso' ? '#e0e7ff' : '#fef3c7';
+                    const stCol = t.status === 'En Proceso' ? '#3730a3' : '#92400e';
+                    return `
+                        <div style="background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                                <span style="background:${prioBg};color:${prioColor};padding:2px 7px;border-radius:999px;font-size:0.71rem;font-weight:800;">${escapeHTML(t.priority || 'Media')}</span>
+                                <span style="background:${stBg};color:${stCol};padding:2px 7px;border-radius:999px;font-size:0.71rem;font-weight:800;">${escapeHTML(t.status || 'Pendiente')}</span>
+                            </div>
+                            <strong style="font-size:0.86rem;color:#0f172a;line-height:1.35;">${escapeHTML(t.title)}</strong>
+                            ${t.notes ? `<div style="font-size:0.77rem;color:#475569;line-height:1.35;">📝 ${escapeHTML(t.notes)}</div>` : ''}
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:3px;padding-top:5px;border-top:1px dashed #e2e8f0;font-size:0.75rem;color:#64748b;">
+                                <span>👤 ${escapeHTML(t.assigneeName || 'Todo el Equipo')}${t.dueDate ? ` · 📅 ${formatDateAR(t.dueDate)}` : ''}</span>
+                                <div style="display:flex;gap:4px;">
+                                    ${t.status !== 'En Proceso' ? `<button type="button" onclick="window.cycleTeamTaskStatus('${t.id}', 'En Proceso')" title="En Proceso" style="background:#e0e7ff;color:#3730a3;border:1px solid #a5b4fc;border-radius:6px;padding:2px 7px;font-size:0.74rem;cursor:pointer;font-weight:700;">🔄</button>` : ''}
+                                    <button type="button" onclick="window.cycleTeamTaskStatus('${t.id}', 'Completada')" title="Completar" style="background:#ecfdf5;color:#047857;border:1px solid #6ee7b7;border-radius:6px;padding:2px 7px;font-size:0.74rem;cursor:pointer;font-weight:700;">✅</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            };
+
+            window.openTasksFloatingPopup = function() {
+                const pop = document.getElementById('tasksFloatingPopup');
+                const mini = document.getElementById('tasksFloatingMiniBar');
+                if (typeof renderTasksFloatingPopup === 'function') renderTasksFloatingPopup();
+                if (pop) pop.style.display = 'flex';
+                if (mini) mini.style.display = 'none';
+            };
+
+            window.minimizeTasksFloatingPopup = function() {
+                const pop = document.getElementById('tasksFloatingPopup');
+                const mini = document.getElementById('tasksFloatingMiniBar');
+                if (typeof renderTasksFloatingPopup === 'function') renderTasksFloatingPopup();
+                if (pop) pop.style.display = 'none';
+                if (mini) mini.style.display = 'flex';
+            };
+
+            window.closeTasksFloatingPopup = function() {
+                const pop = document.getElementById('tasksFloatingPopup');
+                const mini = document.getElementById('tasksFloatingMiniBar');
+                if (pop) pop.style.display = 'none';
+                if (mini) mini.style.display = 'none';
+            };
 
             if (teamTaskFilterSelect) {
                 teamTaskFilterSelect.addEventListener('change', renderTeamTasksSection);
@@ -14155,7 +14248,7 @@
             }
 
             // RESTAURAR SECCIÓN Y SESIÓN ACTIVA (SI SE ACTUALIZA CON F5 NO SE CIERRA LA SESIÓN)
-            let initialSection = 'tasksSection';
+            let initialSection = 'agendaSection';
             try {
                 const savedSection = sessionStorage.getItem(SESSION_SECTION_STORAGE_KEY);
                 if (savedSection && document.getElementById(savedSection)) {
@@ -14167,6 +14260,8 @@
 
             if (!restoreActiveSessionOnLoad()) {
                 openLoginScreenOnStart();
+            } else {
+                if (typeof openTasksFloatingPopup === 'function') openTasksFloatingPopup();
             }
 
             syncStateWithServerOnStartup();
