@@ -16,6 +16,7 @@ const ALLOWED_KEYS = new Set([
   'liberty_wear_clientes',
   'presupuestos',
   'liberty_wear_pedidos_control',
+  'liberty_wear_deleted_orders_refs',
   'liberty_wear_order_notes',
   'liberty_wear_users',
   'liberty_wear_team_tasks',

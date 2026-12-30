@@ -11020,7 +11020,16 @@
                 if (order.budgetId) refs.add('budget:' + order.budgetId);
                 if (order.orderNoteId) refs.add('note:' + order.orderNoteId);
                 if (order.leadId) refs.add('lead:' + order.leadId);
-                try { localStorage.setItem(DELETED_ORDERS_REFS_KEY, JSON.stringify([...refs])); } catch (e) {}
+                const normClient = String(order.clientName || '').trim().toLowerCase();
+                const normNum = String(order.orderNumber || '').replace(/\D/g, '');
+                if (normClient && normNum) refs.add('client:' + normClient + '|num:' + normNum);
+                if (normClient && order.budgetId) refs.add('client:' + normClient + '|budget:' + order.budgetId);
+                if (normClient && !order.budgetId && !order.orderNoteId) refs.add('client:' + normClient);
+                const arr = [...refs];
+                try { localStorage.setItem(DELETED_ORDERS_REFS_KEY, JSON.stringify(arr)); } catch (e) {}
+                if (typeof pushStateToServerDatabase === 'function') {
+                    pushStateToServerDatabase({ [DELETED_ORDERS_REFS_KEY]: arr });
+                }
             }
 
             function syncAllOrdersIntoControl(notify = false) {
@@ -11038,9 +11047,16 @@
                     const clientBudgets = typeof getClientBudgets === 'function' ? getClientBudgets(l) : [];
 
                     // Si tiene presupuestos, verificar si cada presupuesto tiene su pedido registrado
+                    const normLeadClient = String(l.clientName || '').trim().toLowerCase();
                     if (clientBudgets.length > 0) {
                         clientBudgets.forEach(b => {
-                            if (deletedRefs.has('budget:' + b.id) || deletedRefs.has('id:ord_sync_b_' + b.id)) return;
+                            const normBudNum = String(b.numeroPresupuesto || '').replace(/\D/g, '');
+                            if (
+                                deletedRefs.has('budget:' + b.id) ||
+                                deletedRefs.has('id:ord_sync_b_' + b.id) ||
+                                (normLeadClient && deletedRefs.has('client:' + normLeadClient + '|budget:' + b.id)) ||
+                                (normLeadClient && normBudNum && deletedRefs.has('client:' + normLeadClient + '|num:' + normBudNum))
+                            ) return;
                             const found = orders.some(o =>
                                 (o.budgetId && o.budgetId === b.id) ||
                                 (o.leadId === l.id && String(o.orderNumber || '').replace(/\D/g, '') === String(b.numeroPresupuesto || '').replace(/\D/g, ''))
@@ -11081,7 +11097,7 @@
                         (o.leadId && o.leadId === l.id) ||
                         ((o.clientName || '').trim().toLowerCase() === (l.clientName || '').trim().toLowerCase() && o.status !== 'Anulado')
                     );
-                    if (!clientHasAnyOrder && !deletedRefs.has('lead:' + l.id) && !deletedRefs.has('id:ord_sync_l_' + l.id)) {
+                    if (!clientHasAnyOrder && !deletedRefs.has('lead:' + l.id) && !deletedRefs.has('id:ord_sync_l_' + l.id) && !(normLeadClient && deletedRefs.has('client:' + normLeadClient))) {
                         const totalVal = Number(l.totalValue) || 0;
                         const advVal = Number(l.advancePayment) || 0;
                         const newOrd = {
@@ -11109,7 +11125,13 @@
 
                 // 2. Sincronizar todas las Notas de Pedido guardadas (liberty_wear_order_notes)
                 notes.forEach(n => {
-                    if (deletedRefs.has('note:' + n.id) || deletedRefs.has('id:ord_note_' + n.id)) return;
+                    const normNoteClient = String(n.clientName || '').trim().toLowerCase();
+                    const normNoteNum = String(n.orderNumber || '').replace(/\D/g, '');
+                    if (
+                        deletedRefs.has('note:' + n.id) ||
+                        deletedRefs.has('id:ord_note_' + n.id) ||
+                        (normNoteClient && normNoteNum && deletedRefs.has('client:' + normNoteClient + '|num:' + normNoteNum))
+                    ) return;
                     const existing = orders.find(o =>
                         (o.orderNoteId && o.orderNoteId === n.id) ||
                         (n.orderNumber && String(o.orderNumber || '').replace(/\D/g, '') === String(n.orderNumber || '').replace(/\D/g, '') && (o.clientName || '').trim().toLowerCase() === (n.clientName || '').trim().toLowerCase())
