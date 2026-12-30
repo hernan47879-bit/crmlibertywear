@@ -2030,17 +2030,6 @@
                     <h2 class="card-title">📄 Presupuestos</h2>
                     <p class="card-description">Cotizador comercial, historial de presupuestos, conversión a pedido y exportación PDF.</p>
                 </div>
-                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                    <button type="button" id="newBudgetBtn" class="btn-secondary" style="width: auto;" title="Nuevo presupuesto en blanco">
-                        📄 Nuevo Presupuesto
-                    </button>
-                    <button type="button" id="headerPassBudgetToOrderBtn" class="btn-submit" style="width: auto; background-color: #16a34a; padding: 10px 18px; font-weight: 800;" title="Pasar este Presupuesto a Nota de Pedido">
-                        📦 Pasar a Pedido
-                    </button>
-                    <button type="button" id="printBudgetBtn" class="btn-print" title="Exportar o imprimir documento en formato PDF">
-                        🖨️ Exportar PDF
-                    </button>
-                </div>
             </div>
 
             <!-- Alerta Presupuesto -->
@@ -2077,14 +2066,6 @@
                     <div style="display: flex; align-items: center; gap: 8px; font-size: 0.9rem; color: #854d0e; font-weight: 800;">
                         <span>📄 PRESUPUESTO ABIERTO:</span>
                         <span id="budgetEditModeText">Editando Presupuesto N.º 0001</span>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                        <button type="button" id="bannerPassBudgetToOrderBtn" class="btn-submit" style="width: auto; padding: 6px 14px; font-size: 0.82rem; font-weight: 800; background-color: #16a34a;">
-                            📦 Pasar a Pedido
-                        </button>
-                        <button type="button" id="cancelBudgetEditModeBtn" class="btn-secondary" style="width: auto; padding: 5px 12px; font-size: 0.78rem; font-weight: 700; background: #ffffff;">
-                            ✕ Salir de Edición (Crear Nuevo)
-                        </button>
                     </div>
                 </div>
 
@@ -2248,25 +2229,31 @@
                         </div>
                     </div>
 
-                    <div style="display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap;">
-                        <button type="button" id="saveBudgetBtn" class="btn-submit" style="background-color: var(--color-primary);">
+                    <div style="display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; align-items: center;">
+                        <button type="button" id="saveBudgetBtn" class="btn-submit" style="background-color: var(--color-primary); flex: 1; min-width: 240px;">
                             💾 Guardar Presupuesto en Historial del Cliente
                         </button>
-                        <button type="button" id="passBudgetToOrderBtn" class="btn-submit" style="background-color: #16a34a;">
-                            📦 Pasar a Pedido (Generar Nota de Pedido sin Precios)
-                        </button>
+                        <div class="task-dropdown-container" style="position: relative;">
+                            <button type="button" id="budgetActionsDropdownBtn" class="btn-submit" style="width: auto; background-color: #0f172a; padding: 12px 20px; font-weight: 800;">
+                                ⚙️ Acciones ▾
+                            </button>
+                            <div id="budgetActionsDropdownMenu" style="display: none; position: absolute; right: 0; bottom: calc(100% + 6px); min-width: 270px; background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 10px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.2); z-index: 2500; padding: 6px; flex-direction: column; gap: 4px;">
+                                <button type="button" id="printBudgetBtn" class="task-dropdown-item" style="width: 100%; text-align: left; padding: 9px 12px; border-radius: 7px; border: none; background: transparent; cursor: pointer; font-weight: 700; font-size: 0.85rem; color: #b91c1c;">
+                                    🖨️ Exportar Presupuesto (PDF)
+                                </button>
+                                <button type="button" id="passBudgetToOrderBtn" class="task-dropdown-item" style="width: 100%; text-align: left; padding: 9px 12px; border-radius: 7px; border: none; background: transparent; cursor: pointer; font-weight: 700; font-size: 0.85rem; color: #15803d;">
+                                    📦 Pasar a Pedido (Nota sin Precios)
+                                </button>
+                                <button type="button" id="newBudgetBtn" class="task-dropdown-item" style="width: 100%; text-align: left; padding: 9px 12px; border-radius: 7px; border: none; background: transparent; cursor: pointer; font-weight: 700; font-size: 0.85rem; color: #1e3a8a;">
+                                    📄 Nuevo Presupuesto
+                                </button>
+                                <button type="button" id="cancelBudgetEditModeBtn" class="task-dropdown-item" style="width: 100%; text-align: left; padding: 9px 12px; border-radius: 7px; border: none; background: transparent; cursor: pointer; font-weight: 700; font-size: 0.85rem; color: #475569;">
+                                    ✕ Salir de Edición (Crear Nuevo)
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </form>
-            </div>
-
-            <!-- BARRA DE ACCIÓN DEL PRESUPUESTO ARRIBA DE LA VISTA PREVIA -->
-            <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 8px; padding: 12px 18px; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
-                <div style="font-size: 0.88rem; color: #166534; font-weight: 700;">
-                    ✅ ¿El cliente confirmó este presupuesto? Pasalo directamente a Nota de Pedido desde aquí:
-                </div>
-                <button type="button" id="previewPassBudgetToOrderBtn" class="btn-submit" style="width: auto; background-color: #16a34a; padding: 9px 20px; font-size: 0.88rem; font-weight: 800;">
-                    📦 Pasar a Pedido
-                </button>
             </div>
 
             <!-- VISTA PREVIA DE LA PLANTILLA OFICIAL (PDF) -->
@@ -6932,6 +6919,24 @@
                     }
                 }
             });
+
+            const budgetActionsDropdownBtn = document.getElementById('budgetActionsDropdownBtn');
+            const budgetActionsDropdownMenu = document.getElementById('budgetActionsDropdownMenu');
+            if (budgetActionsDropdownBtn && budgetActionsDropdownMenu) {
+                budgetActionsDropdownBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isOpen = budgetActionsDropdownMenu.style.display === 'flex';
+                    budgetActionsDropdownMenu.style.display = isOpen ? 'none' : 'flex';
+                });
+                budgetActionsDropdownMenu.addEventListener('click', () => {
+                    budgetActionsDropdownMenu.style.display = 'none';
+                });
+                document.addEventListener('click', (e) => {
+                    if (!e.target.closest('#budgetActionsDropdownBtn') && !e.target.closest('#budgetActionsDropdownMenu')) {
+                        budgetActionsDropdownMenu.style.display = 'none';
+                    }
+                });
+            }
 
             newBudgetBtn.addEventListener('click', () => {
                 resetBudgetForm();
