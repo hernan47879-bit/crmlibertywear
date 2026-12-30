@@ -6834,6 +6834,10 @@
                                         <span>📄</span>
                                         <span>Entrar / Editar</span>
                                     </button>
+                                    <button type="button" class="task-dropdown-item" data-b-export-id="${b.id}" title="Exportar este presupuesto en PDF" style="color: #b91c1c;">
+                                        <span>🖨️</span>
+                                        <span>Exportar Presupuesto (PDF)</span>
+                                    </button>
                                     <button type="button" class="task-dropdown-item" onclick="openPortalShareForBudgetId('${b.id}')" title="Generar link público de autogestión (talles y pago) para el cliente">
                                         <span>🔗</span>
                                         <span>Link Cliente (Talles y Pago)</span>
@@ -6865,8 +6869,21 @@
 
             budgetHistoryTableBody.addEventListener('click', async (e) => {
                 const loadBtn = e.target.closest('[data-b-load-id]');
+                const exportBtn = e.target.closest('[data-b-export-id]');
                 const orderBtn = e.target.closest('[data-b-order-id]');
                 const deleteBtn = e.target.closest('[data-b-delete-id]');
+
+                if (exportBtn) {
+                    closeAllTaskDropdowns();
+                    const exportId = exportBtn.getAttribute('data-b-export-id');
+                    const presupuestos = getPresupuestos();
+                    const target = presupuestos.find(p => p.id === exportId);
+                    if (target) {
+                        loadBudgetIntoEditor(target);
+                        setTimeout(() => { window.print(); }, 150);
+                    }
+                    return;
+                }
 
                 if (loadBtn) {
                     closeAllTaskDropdowns();
