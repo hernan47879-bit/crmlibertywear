@@ -12619,6 +12619,8 @@
                     authLoginOverlay.style.display = 'none';
                 }
 
+                switchSection('tasksSection');
+
                 showSaveNotification(
                     `👋 ¡Bienvenido/a, ${currentLoggedUser.firstName} ${currentLoggedUser.lastName}!`,
                     `Sesión iniciada como @${currentLoggedUser.username} (DNI: ${currentLoggedUser.dni}).`,
@@ -14153,7 +14155,7 @@
             }
 
             // RESTAURAR SECCIÓN Y SESIÓN ACTIVA (SI SE ACTUALIZA CON F5 NO SE CIERRA LA SESIÓN)
-            let initialSection = 'agendaSection';
+            let initialSection = 'tasksSection';
             try {
                 const savedSection = sessionStorage.getItem(SESSION_SECTION_STORAGE_KEY);
                 if (savedSection && document.getElementById(savedSection)) {
